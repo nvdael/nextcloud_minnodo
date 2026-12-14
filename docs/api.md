@@ -1,0 +1,179 @@
+# API
+
+The HTTP API of the Nextcloud app, used by the web client and Android alike. The rules behind
+`/sync` are in [sync.md](sync.md); the fields are in [data-model.md](data-model.md).
+
+The authoritative description is `nextcloud/openapi.json`, generated from the controllers with
+Nextcloud's `openapi-extractor`. This page explains the API; when the two differ, the code and
+`openapi.json` are right and this page must be fixed.
+
+## Basics
+
+- **Base URL**: `https://<server>/ocs/v2.php/apps/minnodo/api/v1`
+- **Format**: JSON in and out. Every response is wrapped in Nextcloud's OCS envelope:
+
+  ```json
+  { "ocs": { "meta": { "status": "ok", "statuscode": 200, "message": "OK" },
+             "data": { … } } }
+  ```
+
+- **Headers** on every request: `OCS-APIRequest: true` and `Accept: application/json`.
+- **Authentication**:
+  - web client: the Nextcloud session, with the `requesttoken` header (`@nextcloud/axios` adds
+    both);
+  - Android: HTTP Basic with the login name and the app password from Login Flow v2.
+- **Unknown fields**: clients ignore fields they do not know. The server may add fields and
+  endpoints within version 1 without notice.
+
+## Capabilities
+
+Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capabilities`:
+
+```json
+"minnodo": {
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "pollInterval": 5,
+  "maxAttachmentSize": 26214400
+}
+```
+
+- Without a `minnodo` entry, Minnodo is not installed or not enabled for the user: Android says so
+  after login.
+- `apiVersion` is the highest API version the server offers. A client that needs a newer one
+  asks the user to update Minnodo on the server.
+- `pollInterval` (seconds) and `maxAttachmentSize` (bytes) are the administrator's settings.
+
+## Sync
+
+### `GET /sync`
+
+| Parameter | |
+|---|---|
+| `cursor` | The cursor from the previous response; empty for a first sync. |
+| `limit` | Rows per response, 1–5,000; 1,000 by default. |
+
+```json
+{
+  "cursor": "c2VxOjQ4MjE",
+  "hasMore": false,
+  "resyncRequired": false,
+  "serverTime": "2026-12-14T09:30:00.123Z",
+  "lists":       [ { "id": "…", "ownerId": "anna", "name": "🛒 Groceries", "theme": "color:green",
+                     "isDefault": false, "inviteToken": null, "createdAt": "…",
+                     "seq": 4810, "deletedAt": null } ],
+  "members":     [ … ],
+  "access":      [ { "listId": "…", "role": "member", "granted": true, "seq": 4811 } ],
+  "listPrefs":   [ … ],
+  "listGroups":  [ … ],
+  "tasks":       [ … ],
+  "steps":       [ … ],
+  "taskPrefs":   [ … ],
+  "categories":  [ … ],
+  "attachments": [ … ],
+  "settings":    [ { "key": "addToTop", "value": true, "seq": 4790 } ],
+  "events":      [ … ],
+  "taskMoves":   [ { "taskId": "…", "fromListId": "…", "seq": 4815 } ],
+  "people":      { "anna": "Anna de Vries", "bram": "Bram" }
+}
+```
+
+Every row carries `seq`, and `deletedAt` where rows can be deleted. Rows never include
+`field_clock`.
+
+### `POST /sync`
+
+The body is the batch of mutations described in [sync.md](sync.md#sending-changes); at most 500
+per batch. The response:
+
+```json
+{
+  "serverTime": "2026-12-14T09:30:01.002Z",
+  "results": [
+    { "status": "applied" },
+    { "status": "applied" },
+    { "status": "rejected", "reason": "forbidden" }
+  ]
+}
+```
+
+`results` has one entry per mutation, in the same order.
+
+### `GET /lists/{listId}/snapshot`
+
+Everything of one list the caller may see, in the same shape as `GET /sync`: the list, its
+members, tasks, steps and attachments, the caller's preferences for the list and its tasks, and
+the people. Used when access to a list is granted (see [sync.md](sync.md#access-that-changes)).
+Deleted rows are left out.
+
+## Sharing
+
+These need the server there and then, so they are endpoints of their own and not mutations.
+Their effects reach every client through `/sync`. Only the owner may add or remove members and
+manage the link.
+
+| Request | Does |
+|---|---|
+| `GET /sharees?search=<text>` | Finds users and groups to share with, following the server's sharing settings. Returns `[{ "type": "user", "id": "bram", "displayName": "Bram" }, …]`. |
+| `POST /lists/{listId}/members` | Body `{ "type": "user" \| "group", "principal": "<id>" }`. Adds a member and notifies whoever gains access. |
+| `DELETE /lists/{listId}/members/{memberId}` | Removes a member. |
+| `POST /lists/{listId}/leave` | The caller leaves the list (also when they have it through a group). Not for the owner. |
+| `POST /lists/{listId}/stop-sharing` | Removes all members and turns the link off. |
+| `POST /lists/{listId}/invite` | Turns the link on, or makes a new one (the old one stops working). Returns `{ "token": "…", "url": "https://<server>/apps/minnodo/invite/<token>" }`. |
+| `DELETE /lists/{listId}/invite` | Turns the link off. |
+| `GET /invites/{token}` | What the link is for: `{ "listId", "name", "ownerId", "ownerName", "memberCount", "isMember" }`. |
+| `POST /invites/{token}/join` | The caller joins the list. |
+
+The default list cannot be shared: adding a member to it, or making a link for it, returns 400.
+`GET` and `POST /invites/{token}…` are protected by Nextcloud's brute-force protection.
+
+## Attachments
+
+| Request | Does |
+|---|---|
+| `POST /tasks/{taskId}/attachments` | `multipart/form-data` with `id` (the new UUID) and `file`. Stores the file and creates the attachment row; returns the row. Sending the same `id` again returns the existing row. |
+| `GET /attachments/{attachmentId}/content` | Downloads the file, with `Content-Disposition: attachment`. Not wrapped in the OCS envelope. |
+
+Deleting an attachment is a mutation. The PHP settings `upload_max_filesize` and `post_max_size`
+must allow the administrator's limit; the administration page warns when they do not.
+
+## Tasks
+
+| Request | Does |
+|---|---|
+| `POST /tasks/{taskId}/complete` | Marks the task completed, with the server's clock. Used by the *Mark as completed* button of a Nextcloud notification. |
+
+## Administration
+
+Only for Nextcloud administrators.
+
+| Request | Does |
+|---|---|
+| `GET /admin/settings` | Returns `{ "pollInterval": 5, "maxAttachmentSize": 26214400, "phpUploadLimit": 536870912 }`. |
+| `PUT /admin/settings` | Body with `pollInterval` (2–60) and/or `maxAttachmentSize` (bytes). |
+
+## Errors
+
+Errors use the HTTP status, with an OCS envelope whose `data` has `error` (a fixed code) and
+`message` (English, for logs; clients show their own translated text).
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `invalid` | A parameter or body is not valid. |
+| 400 | `defaultList` | The default list cannot be shared or deleted. |
+| 401 | | Not logged in, or the app password was revoked. Android then asks to log in again. |
+| 403 | `forbidden` | The caller has no access, or is not the owner. |
+| 404 | `notFound` | The list, task, attachment or invite does not exist, or the caller may not know it exists. |
+| 413 | `tooLarge` | The attachment is above the limit. |
+| 429 | | Too many attempts (brute-force protection). |
+
+Problems with single mutations in `POST /sync` are not HTTP errors: the request returns 200 and
+the result of that mutation says `rejected` (see [sync.md](sync.md#sending-changes)).
+
+## Versions of the API
+
+- **Version 1** stays compatible: fields and endpoints are added, never removed or changed in
+  meaning.
+- A change that breaks this gets `/api/v2`. The server then offers v1 and v2 side by side for at
+  least six months, so that Android apps can be updated.
+- Android reads `apiVersion` from the capabilities and uses the highest version both sides know.

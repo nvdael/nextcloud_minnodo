@@ -1,0 +1,466 @@
+# Minnodo specification
+
+Draft, started 14 December 2026. This document says **what** Minnodo does. How it is built is in
+the other documents in this folder (see the [index](README.md)).
+
+Each point is marked:
+
+- **Decided:** agreed with the owner.
+- **Proposed:** a default to build unless the owner changes it.
+- **Open:** still to be decided; ask before building it.
+
+Where this specification says nothing, Minnodo does what Microsoft To Do does.
+
+## Contents
+
+- [Direction](#direction)
+- [The parts](#the-parts)
+- [Smart lists](#smart-lists)
+- [Lists](#lists)
+- [Tasks](#tasks)
+- [My Day](#my-day)
+- [Repeating tasks](#repeating-tasks)
+- [Sharing and assigning](#sharing-and-assigning)
+- [Reminders and notifications](#reminders-and-notifications)
+- [Search](#search)
+- [Settings](#settings)
+- [Web client](#web-client)
+- [Android app](#android-app)
+- [Nextcloud integration](#nextcloud-integration)
+- [Languages](#languages)
+- [Supported versions](#supported-versions)
+- [Later](#later)
+- [Never](#never)
+- [Open questions](#open-questions)
+
+## Direction
+
+- **Decided:** Minnodo replaces Microsoft To Do completely. The first version does everything To
+  Do does, without To Do's Microsoft integrations, and without extras of its own. Extras come
+  in a later version.
+- **Decided:** To Do decides *what* is on the screen and *where*. The platform decides how it
+  looks: Nextcloud's components and theming (including dark mode) in the web client, Material 3
+  and Material You on Android.
+- **Decided:** tasks are stored in Minnodo's own database tables on the Nextcloud server, not in
+  CalDAV calendars. Other task apps cannot see them. Showing tasks in a calendar may come
+  later (see [Later](#later)).
+- **Decided:** no analytics, no tracking, and no calls to servers other than the user's own
+  Nextcloud.
+
+## The parts
+
+- **Decided:** three parts in this one repository:
+  - the **server**: a Nextcloud app (`minnodo`) with its own tables and API;
+  - the **web client**: the app's page inside Nextcloud;
+  - the **Android app**: libraries plus a development app, Minnodo Dev. Finished, published
+    apps are built from these libraries in other repositories.
+- **Decided:** the Android app works fully offline. The web client needs a connection, like the
+  rest of Nextcloud.
+
+## Smart lists
+
+Smart lists collect tasks from all lists. Nobody can rename, delete or share them.
+
+| Smart list | Shows | Can be turned off |
+|---|---|---|
+| **My Day** | Tasks you added to My Day today. See [My Day](#my-day). | No |
+| **Important** | Tasks marked important (starred), not completed. | Yes |
+| **Planned** | Tasks with a due date, or with a reminder of yours, not completed. | Yes |
+| **Assigned to me** | Tasks assigned to you, not completed. | Yes |
+| **All** | All tasks that are not completed, grouped by list. | Yes (proposed: off by default) |
+| **Completed** | All completed tasks, grouped by list. | Yes (proposed: off by default) |
+| **Tasks** | Your default list: a real list, not a filter. See [Lists](#lists). | No |
+
+- **Decided:** the smart lists above, as in To Do. To Do's *Flagged email* is not included
+  (see [Never](#never)).
+- **Decided:** the setting *Auto-hide empty smart lists* hides a smart list while it has no
+  tasks.
+- **Proposed:** *Planned* groups its tasks into **Earlier** (overdue), **Today**, **Tomorrow**,
+  **Later this week**, **Next week** and **Later**, and has a filter: *All planned*, *Overdue*,
+  *Today*, *Tomorrow*, *This week*. A task with only a reminder is grouped by the reminder's
+  date.
+- **Proposed:** adding a task in a smart list puts it in the default list *Tasks*, with the smart
+  list's property: in *Important* it is starred, in *My Day* it is added to My Day, in *Planned*
+  it is due today. In *Assigned to me* it is assigned to you.
+
+## Lists
+
+### The default list
+
+- **Decided:** every user has one default list, **Tasks**. It cannot be renamed, deleted or
+  shared. The server creates it the first time the user opens Minnodo.
+
+### Your own lists
+
+- **Decided:** you can create, rename and delete lists, as many as you like.
+- **Decided:** an emoji at the start of a list's name is shown as the list's icon instead of the
+  standard list icon, as in To Do ("🛒 Groceries").
+- **Decided:** a list has a **theme**: a colour, or a photo as background.
+- **Proposed:** the theme belongs to the list, so every member of a shared list sees the same
+  theme.
+- **Open:** which photos. They must be free to use and ship with the app (no downloads from
+  elsewhere); see [Open questions](#open-questions).
+- **Decided:** *Duplicate list* copies a list.
+- **Proposed:** the copy has the tasks that are not completed, with their steps, but not the
+  members, assignments or attachments. The copy is yours and is not shared.
+- **Decided:** *Print list* prints the list's tasks with their steps and due dates.
+- **Proposed:** deleting a list asks for confirmation when the setting *Confirm before deleting*
+  is on (the default), and deletes it for every member.
+
+### List groups
+
+- **Decided:** you can put lists in **groups**, and collapse and expand a group. A group is
+  yours alone: members of a shared list put it in their own groups, or in none.
+- **Decided:** *Ungroup lists* removes the group and keeps its lists.
+- **Decided:** you can drag lists and groups to change their order. The order is yours alone.
+
+### Showing a list
+
+- **Decided:** sort a list by **importance**, **due date**, **added to My Day**,
+  **alphabetically** or **creation date**, ascending or descending, or keep your own order by
+  dragging. The sort choice is yours alone, per list.
+- **Decided:** completed tasks are listed under a collapsible *Completed* heading below the
+  others. You can hide them per list (*Hide completed tasks*).
+- **Decided:** the same sort choices work in the smart lists.
+
+## Tasks
+
+### What a task has
+
+- **Decided:**
+
+  | Field | Notes |
+  |---|---|
+  | **Title** | Required. |
+  | **Completed** | Checkbox. Records who completed it and when. |
+  | **Important** | The star. |
+  | **Steps** | A checklist inside the task; see [Steps](#steps). |
+  | **My Day** | Whether it is in *your* My Day today; see [My Day](#my-day). |
+  | **Reminder** | A date and time; *yours alone*; see [Reminders](#reminders-and-notifications). |
+  | **Due date** | A date, without a time. |
+  | **Repeat** | See [Repeating tasks](#repeating-tasks). |
+  | **Categories** | Any number of coloured categories; see [Categories](#categories). |
+  | **Attachments** | Files of at most 25 MB each; see [Attachments](#attachments). |
+  | **Note** | Free text. |
+  | **Assigned to** | One member of a shared list; see [Sharing](#sharing-and-assigning). |
+
+- **Decided:** the task shows when it was created, and in a shared list who created it. A
+  completed task in a shared list shows who completed it and when.
+- **Proposed:** the note is plain text; links in it can be clicked.
+
+### Adding a task
+
+- **Decided:** type a title and press Enter. The bar where you type has buttons to set a due
+  date, a reminder and a repeat before you add the task.
+- **Decided:** the setting *Add new tasks on top* puts new tasks at the top of the list instead
+  of the bottom.
+- **Proposed:** the date choices are those of To Do:
+  - due date: *Today*, *Tomorrow*, *Next week* (next Monday) and *Pick a date*;
+  - reminder: *Later today* (four hours from now, rounded up to the hour; not offered after
+    20:00), *Tomorrow* (09:00), *Next week* (next Monday 09:00) and *Pick a date & time*.
+
+### Working with tasks
+
+- **Decided:** complete a task by ticking it; untick to make it active again. The setting *Play
+  completion sound* plays a short sound.
+- **Decided:** the setting *Move starred tasks to top* keeps important tasks at the top of a
+  list.
+- **Decided:** the menu of a task (right-click on the web, long press on Android) offers what To
+  Do's does: *Add to My Day* or *Remove from My Day*, *Mark as important*, *Mark as completed*,
+  *Due today*, *Due tomorrow*, *Pick a date*, *Remove due date*, *Move task to…*, *Copy task
+  to…*, *Create new list from this task* and *Delete task*.
+- **Decided:** drag a task onto another list to move it, or onto My Day to add it there.
+- **Decided:** moving a task to another list removes its assignment, as in To Do.
+- **Decided:** deleting asks for confirmation when *Confirm before deleting* is on.
+- **Proposed:** after deleting, a message with *Undo* is shown for a few seconds. The deletion
+  is sent to the server only when that message is gone. Once deleted, a task cannot be brought
+  back.
+
+### Steps
+
+- **Decided:** steps have a title and a checkbox. You can add, rename, tick, reorder and delete
+  them, and *Promote to task* turns a step into a task of its own in the same list.
+- **Decided:** a task in a list shows how many of its steps are done ("1 of 3").
+
+### Categories
+
+- **Decided:** categories have a name and a colour. You manage your own categories (create,
+  rename, recolour, delete) and give a task any number of them.
+- **Proposed:** a task stores its categories by name. Each user sees a category in the colour of
+  their own category with that name, or in grey when they have none. This is how Outlook
+  handles categories, and it lets members of a shared list keep their own colours.
+
+### Attachments
+
+- **Decided:** you can add files to a task, at most 25 MB each. Every member of the list can
+  open them. They are deleted with the task.
+- **Decided:** attachments are stored by the app on the server, not in the user's Nextcloud
+  Files. They do not count towards the user's storage quota.
+- **Decided:** on Android a file is downloaded only when you open it, and kept in a cache. A
+  file added without a connection is uploaded as soon as there is one.
+- **Proposed:** the administrator can change the 25 MB limit.
+
+## My Day
+
+- **Decided:** My Day is a fresh list every day. You add tasks to it from any list; at midnight
+  it is empty again. The tasks stay in their own lists.
+- **Decided:** My Day is yours alone. In a shared list, each member has their own My Day.
+- **Decided:** the setting *Show "Due today" tasks in My Day* adds tasks that are due today
+  automatically.
+- **Decided:** you can order My Day by dragging, or with the sort choices.
+- **Decided:** a **Suggestions** panel helps you fill My Day.
+- **Proposed:** the suggestions, without any AI, in this order:
+  1. **Overdue**: due before today.
+  2. **Due today and tomorrow.**
+  3. **Earlier in My Day**: tasks that were in your My Day on an earlier day and are not
+     completed.
+  4. **Recently added**: tasks you created in the last seven days that have no due date.
+
+  Each group shows at most ten tasks. A task is never in two groups, and tasks already in My Day
+  are left out.
+- **Decided:** "today" is the day in the user's own time zone.
+
+## Repeating tasks
+
+- **Decided:** a task can repeat **daily**, on **weekdays** (Monday to Friday), **weekly**,
+  **monthly** or **yearly**, or with a **custom** rule: every *n* days, weeks (on chosen days of
+  the week), months or years.
+- **Decided:** as in To Do, completing a repeating task creates the next one: a new task in the
+  same list with the next due date. The completed task stays in *Completed*.
+- **Decided:** setting a repeat on a task without a due date makes it due today.
+- **Proposed:** the next task gets the same title, note, importance, categories, assignment and
+  repeat, and the steps, all unticked. Attachments are not copied. Every user who had a reminder
+  on the completed task gets one on the next task, moved by the same number of days as the due
+  date. My Day is not copied.
+- **Proposed:** the next due date is the first date after the current due date that fits the
+  rule. *Monthly* keeps the day of the month, or uses the last day of a shorter month. *Yearly*
+  on 29 February uses 28 February in other years.
+- **Proposed:** making a completed repeating task active again does not remove the next one.
+- **Proposed:** when two devices complete the same task without a connection, only one next task
+  appears. The sync protocol makes sure of that (see [sync.md](sync.md#repeating-tasks)).
+
+## Sharing and assigning
+
+### Who can join
+
+- **Decided:** the owner of a list can share it with:
+  - **users** of the same Nextcloud, found with Nextcloud's normal search for sharing;
+  - **groups** of the same Nextcloud: whoever is in the group, now or later, has the list;
+  - anyone with an account on the same Nextcloud who opens the list's **invite link**.
+- **Decided:** no sharing with people on other servers (federation) and no public links.
+- **Decided:** the default list *Tasks* cannot be shared.
+- **Proposed:** sharing follows the sharing settings of the Nextcloud server, such as "allow
+  sharing only with users in your own groups" and "exclude groups from sharing".
+
+### What members can do
+
+- **Decided:** members can add, edit, complete, move and delete tasks and steps, add and remove
+  attachments, and assign tasks.
+- **Proposed:** only the owner can rename the list, change its theme, delete it and manage who
+  has access. This is what To Do does.
+- **Decided:** the owner can remove members, turn the invite link off (*Limit access to current
+  members*), and *Stop sharing*, which removes all members and the link.
+- **Decided:** a member can leave a list. A member of a group share can leave too; the list is
+  then gone for them alone.
+- **Proposed:** the owner can make a new invite link; the old one then stops working.
+
+### Joining with a link
+
+- **Decided:** opening an invite link while logged in to the same Nextcloud shows the list's name
+  and owner, with a button to join.
+- **Proposed:** on Android, *Join a list* accepts a pasted invite link. Tapping an invite link on
+  the phone opens it in the browser, where the web client handles it.
+
+### Assigning
+
+- **Decided:** a task in a shared list can be assigned to one member. The assignee gets a
+  notification, and the task shows up in their *Assigned to me*.
+- **Decided:** when the assignee leaves or is removed, the task is no longer assigned.
+
+### Users that are deleted
+
+- **Decided:** when a user is deleted from Nextcloud, Minnodo removes their data. Lists they
+  owned are handed over or deleted.
+- **Proposed:** a list goes to the member who was added to it first as a user (not through a
+  group). When there is none, the list is deleted. Tasks created or completed by the deleted user
+  keep showing that, as "Deleted user".
+
+## Reminders and notifications
+
+### Reminders
+
+- **Decided:** a reminder is personal: only the user who set it is reminded, also in a shared
+  list, and also when the task is assigned to someone else. This is how To Do works.
+- **Decided:** the Android app sets its own alarms for reminders. They go off on time, also
+  without a connection.
+- **Decided:** a completed task gives no reminder.
+
+### Activity in shared lists
+
+- **Decided:** as in To Do, members of a shared list are notified when:
+  - someone joins the list;
+  - someone adds, completes, makes active again or deletes a task;
+  - a task is assigned to them.
+- **Decided:** the setting *Shared list activity* turns these notifications off. Your own
+  changes never notify you.
+- **Decided:** whoever is given access to a list (as a user, through a group or by the link) is
+  notified.
+
+### Where they appear
+
+- **Decided:** **Android** shows reminders and activity itself. A reminder has a button to
+  complete the task. Activity reaches the phone at the next sync: when the app is closed, that
+  can take up to 15 minutes.
+- **Decided:** the **server** also posts reminders and activity as Nextcloud notifications: the
+  bell in the web interface, and Nextcloud's desktop and mobile apps. A reminder there can be up
+  to five minutes late, because it comes from Nextcloud's background jobs.
+- **Decided:** a Nextcloud notification disappears everywhere as soon as it is dealt with: the
+  task is completed, or the notification is opened or dismissed.
+- **Decided:** the setting *Also via Nextcloud notifications* (on by default) turns the
+  Nextcloud notifications off. That is for people who also have the Nextcloud app on their phone
+  and do not want everything twice.
+- **Proposed:** a Nextcloud notification for a reminder has a button *Mark as completed*.
+- **Proposed:** activity by one person in one list within ten minutes is combined into one
+  notification ("Anna added 3 tasks to 🛒 Groceries").
+
+## Search
+
+- **Decided:** search finds tasks in all your lists by title, note and steps.
+- **Proposed:** results are grouped by list; completed tasks are hidden unless you choose to show
+  them.
+- **Decided:** on Android search works without a connection.
+
+## Settings
+
+### Your settings
+
+- **Decided:** these settings, as in To Do. Each is yours alone and the same on every device.
+  **Proposed:** the defaults.
+
+  | Setting | Default |
+  |---|---|
+  | Confirm before deleting | On |
+  | Add new tasks on top | Off |
+  | Move starred tasks to top | On |
+  | Play completion sound | On |
+  | Show "Due today" tasks in My Day | Off |
+  | Smart lists shown: Important, Planned, Assigned to me, All, Completed | On, on, on, off, off |
+  | Auto-hide empty smart lists | Off |
+  | Reminders | On |
+  | Shared list activity | On |
+  | Also via Nextcloud notifications | On |
+
+- **Decided:** your categories are managed in the settings too.
+- **Decided:** the web client has To Do's setting *Show right-click menus*.
+- **Proposed:** the theme (light or dark) follows Nextcloud on the web and the system on Android;
+  there is no separate setting.
+
+### Administrator settings
+
+- **Decided:** the app has a page in Nextcloud's administration settings.
+- **Proposed:** on it:
+  - **sync interval** while an app is open: 5 seconds by default, from 2 to 60;
+  - **largest attachment**: 25 MB by default.
+
+## Web client
+
+- **Decided:** the web client is the app's page inside Nextcloud, with Nextcloud's own header,
+  navigation, components and theming.
+- **Proposed:** the layout of To Do on the web, built from Nextcloud's components:
+  - **navigation on the left**: the smart lists, then your lists and groups, with *New list* and
+    *New group* at the bottom;
+  - **the list in the middle**: its name, its theme as background, the sort and list menus, the
+    bar to add a task, the tasks, and the *Completed* heading;
+  - **the task on the right**: a sidebar with all its fields, opened by clicking a task.
+- **Decided:** drag and drop for tasks (to another list, to My Day, to reorder) and for lists
+  and groups.
+- **Decided:** keyboard shortcuts as in To Do on the web.
+- **Proposed:** every list and task has its own address, so it can be bookmarked and linked to.
+- **Decided:** while the tab is open, changes by others show up within a few seconds.
+
+## Android app
+
+- **Decided:** Kotlin, Jetpack Compose and Material 3 with Material You colours. The minimum is
+  Android 12.
+- **Decided:** everything works offline. Changes are synced when the app opens, right after
+  every change, every few seconds while the app is open, and every 15 minutes in the
+  background.
+- **Decided:** login with Nextcloud's Login Flow v2: you enter the server's address and log in
+  in the browser. The app gets its own app password, which you can revoke in Nextcloud's
+  security settings.
+- **Decided:** one account in the first version. Several accounts come later; the app is built
+  so they can be added without rework.
+- **Proposed:** the layout of To Do on Android:
+  - **a start screen** with your account at the top, the smart lists, then your lists and
+    groups, and *New list* and *New group* at the bottom;
+  - **a list screen** with the theme as header, the tasks, and the bar to add a task at the
+    bottom;
+  - **a task screen** with all fields.
+- **Proposed:** swipe a task to the right to add it to My Day or remove it, and to the left to
+  delete it, as in To Do.
+- **Proposed:** what To Do on Android offers besides the app itself:
+  - a **widget** on the home screen showing a list of your choice (My Day by default), with
+    checkboxes and a button to add a task;
+  - **sharing text to the app** from another app creates a task: the first line becomes the
+    title, the rest the note;
+  - **shortcuts** on the app icon: *Add a task* and *My Day*.
+- **Proposed:** the app asks for permission for exact alarms so reminders are on time. Without
+  it, reminders can be a few minutes late, and the settings say so.
+
+## Nextcloud integration
+
+- **Decided:** in the first version:
+  - a **dashboard widget** showing My Day;
+  - **unified search**: tasks can be found with Nextcloud's search bar;
+  - **cleaning up** after a deleted user (see [Users that are deleted](#users-that-are-deleted));
+  - an **administration settings** page.
+- **Decided:** later: link previews and the smart picker, the Activity app, creating tasks from
+  Talk or Mail, and user migration. See [Later](#later).
+
+## Languages
+
+- **Decided:** English (the base), Dutch and German, in the web client, the server's
+  notifications and the Android app.
+- **Decided:** each part keeps its translations in its own standard format: Nextcloud's `l10n`
+  files for the server and web client, string resources for Android. See
+  [translations.md](translations.md).
+- **Decided:** the app follows the user's language in Nextcloud (web, notifications) and on the
+  phone (Android).
+
+## Supported versions
+
+- **Decided:** the Nextcloud versions that still receive maintenance when a version of Minnodo is
+  released. At the start that is 34 and 35. A new Nextcloud version is supported within a few
+  weeks of its release; a version that no longer gets maintenance is dropped.
+- **Decided:** Android 12 and later.
+- **Proposed:** the browsers Nextcloud supports.
+
+## Later
+
+Not in the first version, but expected:
+
+- importing lists and tasks from Microsoft To Do;
+- showing tasks in a calendar;
+- more than one account in the Android app;
+- push notifications (UnifiedPush), so that changes reach a closed app within seconds;
+- link previews and the smart picker (Talk, Text, Collectives);
+- the Activity app;
+- creating a task from a message in Talk or an email in Mail;
+- user migration (`user_migration`);
+- publishing in the Nextcloud App Store, once the first version is stable;
+- extras that To Do does not have.
+
+## Never
+
+- Anything tied to Microsoft: Flagged email, Planner, Outlook, Microsoft accounts.
+- Sharing with other servers (federation) and public links without an account.
+- Analytics and tracking.
+
+## Open questions
+
+- **Open:** which photos the list themes offer, and where they come from (they must be free to
+  use, for example CC0).
+- **Open:** whether the administrator can set a limit on the total size of attachments per user.
+- **Open:** the lowest PHP version: it follows the oldest supported Nextcloud version (Nextcloud
+  35 needs PHP 8.3 or later); check Nextcloud 34's requirements before writing
+  `appinfo/info.xml`.

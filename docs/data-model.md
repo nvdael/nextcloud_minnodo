@@ -1,0 +1,274 @@
+# Data model
+
+The data Minnodo stores, on the server and on Android. The server's tables are the source of
+truth; Android keeps a copy with the same shape (see [android.md](android.md#local-database)).
+How changes travel between them is in [sync.md](sync.md).
+
+## Shared and personal data
+
+Some data belongs to a list and is the same for every member. Other data belongs to one user,
+even inside a shared list. This split follows To Do:
+
+| Shared by all members of a list | Personal to each user |
+|---|---|
+| The list: name, theme, members, invite link | Where the list is in your navigation, and in which group |
+| Tasks: title, note, importance, due date, repeat, categories, assignment, completion, order | Your list groups |
+| Steps | How you sort and show a list |
+| Attachments | Whether a task is in your My Day, and its place there |
+| | Your reminder on a task |
+| | Your categories and their colours |
+| | Your settings |
+| | Your activity notifications |
+
+## Entities
+
+Field names are given as the API uses them (camelCase). The tables use the same names in
+snake_case.
+
+### List (`minnodo_lists`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | |
+| `ownerId` | user ID | Changes only when ownership is handed over. |
+| `name` | string, 1–255 | May start with an emoji, which clients show as the icon. |
+| `theme` | string | `color:<name>` or `photo:<name>`; see [Themes](#themes). |
+| `isDefault` | boolean | The user's list *Tasks*. Exactly one per user; never shared or deleted. |
+| `inviteToken` | string or null | 32 random characters; null when the link is off. Only the owner sees it. |
+| `createdAt` | timestamp | |
+
+### Member (`minnodo_members`)
+
+Who the owner gave access to. The owner is not a member row.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | |
+| `listId` | UUID | |
+| `type` | `user` or `group` | |
+| `principal` | user ID or group ID | |
+| `state` | `member` or `left` | `left` records a user who left a list they had through a group. |
+| `addedBy` | user ID | |
+| `createdAt` | timestamp | Used to pick the new owner when the owner is deleted. |
+
+### Access (`minnodo_access`)
+
+Derived, never sent by clients: which users can see which list, worked out from the owner, the
+member rows and Nextcloud's groups. The server rebuilds the rows of a list when its members
+change, and the rows of a user when their groups change. Sync and every permission check read
+this table.
+
+| Field | Type | Notes |
+|---|---|---|
+| `listId` | UUID | |
+| `userId` | user ID | |
+| `role` | `owner` or `member` | |
+| `granted` | boolean | `false` once access is lost; kept so sync can tell the client. |
+
+### List preferences (`minnodo_list_prefs`), personal
+
+One row per user and list.
+
+| Field | Type | Notes |
+|---|---|---|
+| `listId` | UUID | Together with the user, the key. |
+| `groupId` | UUID or null | The user's list group. |
+| `position` | position key | Order in the navigation, within the group or at the top level. |
+| `sortBy` | `manual`, `importance`, `dueDate`, `myDay`, `title`, `createdAt` | |
+| `sortDescending` | boolean | |
+| `showCompleted` | boolean | |
+
+### List group (`minnodo_list_groups`), personal
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | |
+| `name` | string, 1–255 | |
+| `position` | position key | Among the top-level lists and groups. |
+
+Whether a group is collapsed is kept on the device only.
+
+### Task (`minnodo_tasks`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | |
+| `listId` | UUID | |
+| `title` | string, 1–1000 | |
+| `note` | string, up to 50,000 | Plain text. |
+| `important` | boolean | The star. |
+| `dueDate` | date or null | `YYYY-MM-DD`, no time, no time zone. |
+| `repeat` | object or null | See [Repeat rules](#repeat-rules). |
+| `categories` | list of strings | Category names; see the [specification](spec.md#categories). |
+| `assigneeId` | user ID or null | Must have access to the list. |
+| `position` | position key | Manual order in the list. |
+| `completedAt` | timestamp or null | |
+| `completedBy` | user ID or null | |
+| `previousId` | UUID or null | For a repeating task: the task it was created from. |
+| `createdAt` | timestamp | |
+| `createdBy` | user ID | |
+
+### Step (`minnodo_steps`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | |
+| `taskId` | UUID | |
+| `title` | string, 1–1000 | |
+| `done` | boolean | |
+| `position` | position key | |
+
+### Task preferences (`minnodo_task_prefs`), personal
+
+One row per user and task, only when the user has something set.
+
+| Field | Type | Notes |
+|---|---|---|
+| `taskId` | UUID | Together with the user, the key. |
+| `myDayDate` | date or null | The task is in My Day when this is today in the user's time zone. |
+| `myDayPosition` | position key or null | Order in My Day. |
+| `reminderAt` | timestamp or null | The moment of the reminder (UTC). |
+| `reminderTimeZone` | IANA time zone or null | The zone the reminder was set in, to move it along with a repeat. |
+
+The server also keeps, in the same table and not sent to clients, when it posted the Nextcloud
+notification for the reminder.
+
+### Category (`minnodo_categories`), personal
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | |
+| `name` | string, 1–100 | Unique per user, ignoring case. |
+| `color` | string | One of the colour names of the palette; see [Themes](#themes). |
+
+### Attachment (`minnodo_attachments`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | Also the file's name in the app's data folder. |
+| `taskId` | UUID | |
+| `name` | string | The original file name. |
+| `mimeType` | string | |
+| `size` | integer | Bytes; at most the administrator's limit (25 MB by default). |
+| `uploadedBy` | user ID | |
+| `createdAt` | timestamp | |
+
+### Setting (`minnodo_settings`), personal
+
+One row per user and setting; the value is JSON. The settings and their defaults are in the
+[specification](spec.md#settings). A setting without a row has its default.
+
+| Key | Value |
+|---|---|
+| `confirmDelete` | boolean |
+| `addToTop` | boolean |
+| `starredToTop` | boolean |
+| `completionSound` | boolean |
+| `dueTodayInMyDay` | boolean |
+| `smartLists` | object: `important`, `planned`, `assignedToMe`, `all`, `completed`, each a boolean |
+| `autoHideEmptySmartLists` | boolean |
+| `remindersEnabled` | boolean |
+| `sharedListActivity` | boolean |
+| `nextcloudNotifications` | boolean |
+| `rightClickMenus` | boolean (web only) |
+
+### Event (`minnodo_events`), personal
+
+Activity in shared lists, one row per recipient. Written by the server only; kept for 30 days.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | |
+| `type` | `memberJoined`, `listShared`, `taskAdded`, `taskCompleted`, `taskUncompleted`, `taskDeleted`, `taskAssigned` | |
+| `listId` | UUID | |
+| `taskId` | UUID or null | |
+| `taskTitle` | string or null | Kept so the event still reads well after the task is deleted. |
+| `actorId` | user ID | Who did it. |
+| `createdAt` | timestamp | |
+
+### Tables for sync only
+
+| Table | Holds |
+|---|---|
+| `minnodo_counter` | The change counter, and the highest change number removed by clean-up. See [sync.md](sync.md#change-numbers). |
+| `minnodo_task_moves` | Task ID, the list it left, and `seq`: tells members of the old list that a task is gone. See [sync.md](sync.md#tasks-that-leave-your-sight). |
+
+## Columns every synced table has
+
+| Column | Purpose |
+|---|---|
+| `seq` | The change number: a 64-bit integer, higher for every write. See [sync.md](sync.md#change-numbers). |
+| `field_clock` | JSON: for each field, the clock of the change that last set it. See [sync.md](sync.md#merging-changes). |
+| `deleted_at`, `deleted_by` | Set when the row is deleted. The row is kept as a tombstone for 90 days, so every device learns about the deletion. |
+
+Tables with a user in their key (`list_prefs`, `task_prefs`, `settings`, `list_groups`,
+`categories`, `events`) also have `user_id`.
+
+## Identifiers
+
+- **IDs are UUIDs** made by whoever creates the row, usually the client. A client can then create
+  lists, tasks and steps offline without asking the server for an ID.
+- **New IDs are version 7 UUIDs** (time-ordered), which keeps database indexes compact.
+- **Derived IDs are version 5 UUIDs** in Minnodo's namespace,
+  `79e4825a-290e-491e-b125-5d3824de561b`. They are used where two devices must arrive at the same
+  ID independently:
+  - the next task of a repeating task: name `"<previous task ID>/next"`;
+  - a step of that next task: name `"<next task ID>/<previous step ID>"`.
+- The server checks that a new ID is a valid UUID and not in use by another kind of row.
+
+## Positions
+
+Manual order (tasks, steps, lists, groups, My Day) uses **position keys**: strings that sort in
+the intended order by plain byte comparison. To place an item between two others, the client
+makes a key between theirs; no other item changes. This is the "fractional indexing" technique.
+
+- Keys use the characters `0-9`, `A-Z` and `a-z`, in ASCII order.
+- When two devices make the same key, the item with the lower ID comes first.
+- The algorithm is implemented in TypeScript and Kotlin, and both are tested against the same
+  cases in `testdata/positions.json`.
+
+## Repeat rules
+
+```json
+{ "frequency": "weekly", "interval": 1, "weekdays": ["mo", "tu", "we", "th", "fr"] }
+```
+
+| Field | Values |
+|---|---|
+| `frequency` | `daily`, `weekly`, `monthly`, `yearly` |
+| `interval` | 1–999: every *n* days, weeks, months or years |
+| `weekdays` | Only for `weekly`: the days, `mo` to `su`. Empty or missing: the weekday of the due date. |
+
+The choice *Weekdays* in the interface is `weekly`, interval 1, Monday to Friday. How the next
+date is found is in the [specification](spec.md#repeating-tasks); the cases are in
+`testdata/repeat.json`, shared by the Kotlin and TypeScript tests.
+
+## Themes
+
+A theme is `color:<name>` or `photo:<name>`.
+
+- **Proposed:** the colours are a fixed palette of ten names (`blue`, `purple`, `pink`, `red`,
+  `orange`, `yellow`, `green`, `teal`, `gray`, `brown`). Each client maps a name to colours that
+  fit its platform and work in light and dark mode. Categories use the same names.
+- **Open:** the photos; see the [specification](spec.md#open-questions).
+
+## Time
+
+- **Timestamps** are UTC, in ISO 8601 with milliseconds in the API (`2026-12-14T09:30:00.000Z`).
+- **Dates** (`dueDate`, `myDayDate`) are calendar dates without a time zone.
+- **"Today"** is the date in the user's time zone: the device's on Android, the browser's on the
+  web, and the Nextcloud user setting `core`/`timezone` on the server (for the dashboard widget,
+  search results and notification texts).
+
+## Limits
+
+| What | Limit |
+|---|---|
+| List and group names | 255 characters |
+| Task and step titles | 1,000 characters |
+| Note | 50,000 characters |
+| Steps per task | 100 |
+| Categories per task | 25 |
+| Attachment | 25 MB by default (administrator setting) |
+
+The server rejects a change that breaks a limit; see [api.md](api.md#errors).

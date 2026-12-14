@@ -1,0 +1,121 @@
+# Development
+
+How to work on Minnodo on your own computer.
+
+> There is no code yet. This page describes the set-up the first code will bring; the commands
+> are the intended ones. Whoever adds the code makes them work and corrects this page where
+> needed.
+
+## What you need
+
+- Git.
+- Docker with Docker Compose, for a local Nextcloud.
+- Node.js, the version in `nextcloud/.nvmrc`, with npm.
+- PHP and Composer, the versions the supported Nextcloud versions need (optional: the tests also
+  run inside the container).
+- Android Studio, with the JDK it ships, for the Android part.
+
+## A local Nextcloud
+
+`dev/docker-compose.yml` runs Nextcloud with MariaDB, and a second container that runs Nextcloud's
+cron every five minutes, so background jobs work as on a real server. The folder `nextcloud/` is
+mounted as `custom_apps/minnodo`, so changes are live without copying.
+
+```sh
+docker compose -f dev/docker-compose.yml up -d
+docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ app:enable minnodo
+```
+
+- Nextcloud is at <http://localhost:8080>, with the user `admin` and password `admin`. These are
+  for local development only.
+- `localhost` and `10.0.2.2` (the host as seen from the Android emulator) are trusted domains.
+- To try another Nextcloud version: `NEXTCLOUD_VERSION=34 docker compose -f dev/docker-compose.yml up -d`.
+- To start over: `docker compose -f dev/docker-compose.yml down -v`.
+
+Users and a group for trying out sharing:
+
+```sh
+dc="docker compose -f dev/docker-compose.yml exec -u www-data"
+$dc -e OC_PASS=anna-dev nextcloud php occ user:add --password-from-env anna
+$dc -e OC_PASS=bram-dev nextcloud php occ user:add --password-from-env bram
+$dc nextcloud php occ group:add family
+$dc nextcloud php occ group:adduser family anna
+$dc nextcloud php occ group:adduser family bram
+```
+
+## The Nextcloud app
+
+Everything below runs in `nextcloud/`.
+
+### Web client
+
+```sh
+npm ci
+npm run dev       # builds into js/ and rebuilds on every change; reload the page
+npm run build     # production build
+npm run lint
+npm test          # Vitest
+```
+
+### PHP
+
+```sh
+composer install
+composer run lint       # PHP syntax
+composer run cs:check   # code style (cs:fix to fix)
+composer run psalm      # static analysis
+composer run openapi    # regenerate openapi.json after changing a controller
+```
+
+The PHPUnit tests need a Nextcloud around them, so they run in the container:
+
+```sh
+docker compose -f dev/docker-compose.yml exec -u www-data nextcloud \
+  sh -c "cd custom_apps/minnodo && composer run test"
+```
+
+CI fails when `openapi.json` does not match the controllers.
+
+## Android
+
+Open the folder `android/` in Android Studio and run the configuration **app-dev** (Minnodo Dev).
+
+- **Emulator**: log in to `http://10.0.2.2:8080`.
+- **A phone on USB**: run `adb reverse tcp:8080 tcp:8080` and log in to `http://localhost:8080`.
+  Minnodo Dev allows plain HTTP only for these two addresses; the libraries require HTTPS.
+
+From the command line, in `android/`:
+
+```sh
+./gradlew test                    # unit tests of all modules
+./gradlew :app-dev:assembleDebug  # build Minnodo Dev
+./gradlew lint ktlintCheck
+```
+
+Check performance on a low-spec emulator (little memory, a slow CPU), not only on a fast phone.
+
+## Shared test cases
+
+`testdata/` holds JSON files with cases for the rules both clients implement:
+
+| File | Rules |
+|---|---|
+| `repeat.json` | The next due date of a repeating task. |
+| `positions.json` | Making position keys between two others. |
+| `smart-lists.json` | Which tasks a smart list and the My Day suggestions show. |
+| `merge.json` | Merging mutations per field, with clocks and deletions. |
+
+Each case has an input and the expected result. The TypeScript tests (`nextcloud/src/model/`) and
+the Kotlin tests (`android/model/`) both run every case. To change a rule, change the cases first,
+then both implementations; the server's PHP tests use the cases for merging too.
+
+## Working agreements
+
+- **English** for code, comments, docs and commit messages.
+- **Docs move with the code**: a change in behaviour, API, data model or sync updates the matching
+  page in `docs/` in the same commit. The [specification](spec.md) marks what is *Decided*,
+  *Proposed* or *Open*; ask before building something *Open*.
+- **Versions**: look up the current stable version of a tool or library when adding it.
+- **Dependencies**: follow the [licence rule](architecture.md#dependencies-and-licences).
+- **Commit messages** are the release notes: see
+  [releasing.md](releasing.md#commit-messages-are-the-release-notes).

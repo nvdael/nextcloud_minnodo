@@ -1,0 +1,211 @@
+# The Nextcloud app
+
+The server side and the web client, both in [`nextcloud/`](../nextcloud/). The folder is the
+Nextcloud app `minnodo`: on a server it is installed as `custom_apps/minnodo`.
+
+## Contents
+
+- [App metadata](#app-metadata)
+- [Server code](#server-code)
+- [Database](#database)
+- [Notifications](#notifications)
+- [Background jobs](#background-jobs)
+- [Reacting to Nextcloud](#reacting-to-nextcloud)
+- [Dashboard widget](#dashboard-widget)
+- [Unified search](#unified-search)
+- [Administration settings](#administration-settings)
+- [Web client](#web-client)
+- [Tests and code style](#tests-and-code-style)
+
+## App metadata
+
+`appinfo/info.xml`:
+
+| Element | Value |
+|---|---|
+| `id` | `minnodo` |
+| `name` | Minnodo |
+| `namespace` | `Minnodo` |
+| `licence` | `MIT` |
+| `author` | Nathan van Dael, `support@vandael.nu` |
+| `category` | `organization` |
+| `dependencies` | `nextcloud` from the oldest to the newest supported version; `php` from the minimum of the oldest supported Nextcloud |
+| `navigations` | One entry, "Minnodo", pointing to `minnodo.page.index` |
+| `background-jobs` | The jobs under [Background jobs](#background-jobs) |
+| `settings` | The administration page and its section |
+
+The version in `info.xml` is the release version; see [releasing.md](releasing.md#versions).
+
+## Server code
+
+All PHP is under `lib/`, namespace `OCA\Minnodo`. It uses Nextcloud's public API (`OCP\…`) only,
+never the server's internal classes, so it keeps working across Nextcloud versions.
+
+| Folder | Holds |
+|---|---|
+| `AppInfo/` | `Application`, which registers everything with Nextcloud (`IBootstrap`): capabilities, notifier, dashboard widget, search provider and event listeners. |
+| `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController`, `InviteController`, `AttachmentController`, `TaskController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
+| `Service/` | The logic, see below. |
+| `Db/` | One entity and one mapper (`QBMapper`) per table, plus the change counter. |
+| `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
+| `Dashboard/` | `MyDayWidget`. |
+| `Search/` | `TaskSearchProvider`. |
+| `Settings/` | The administration section and page. |
+| `BackgroundJob/` | `ReminderJob`, `CleanupJob`. |
+| `Listener/` | Listeners for user and group events. |
+| `Migration/` | Database migrations. |
+| `Capabilities.php` | The `minnodo` capabilities. |
+
+### Services
+
+| Service | Does |
+|---|---|
+| `SyncService` | Reads changes for `GET /sync` and snapshots: queries each table above the cursor, filtered by access, merged by `seq`. |
+| `MutationService` | Applies `POST /sync`: validation, permissions, merging per field, the server's own rules (see [sync.md](sync.md#merging-changes)), and the follow-up work below. |
+| `AccessService` | Answers "may this user see or change this list?" from `minnodo_access`, and rebuilds those rows. |
+| `ShareService` | Members, invite links, joining, leaving, stopping sharing; searching sharees with Nextcloud's collaborator search, which follows the server's sharing settings. |
+| `EventService` | Writes activity events for the other members, and the Nextcloud notifications that go with them. |
+| `ReminderService` | Posts and withdraws reminder notifications. |
+| `RepeatService` | When a next repeating task arrives: moves the other users' reminders along. |
+| `AttachmentService` | Stores, serves and deletes files in the app's data folder (`IAppData`, folder `attachments`). |
+| `OwnershipService` | Hands over or deletes the lists of a deleted user, and removes the rest of their data. |
+| `DefaultListService` | Creates the default list *Tasks* the first time a user syncs. |
+| `CounterService` | Hands out change numbers inside the current transaction. |
+| `SettingsService` | The administrator's settings (`IAppConfig`) and the users' settings. |
+
+After merging a mutation, `MutationService` triggers what follows from it: events and
+notifications for a new, completed, reopened, deleted or assigned task, withdrawing notifications
+that are no longer relevant, and `RepeatService` for a next repeating task. All of it runs in the
+same transaction as the change.
+
+## Database
+
+- Tables are created by migrations in `lib/Migration/`, named `Version<5 digits>Date<YYYYMMDDHHMMSS>`.
+  A migration that was released is never changed: changes get a new migration.
+- Names stay within Nextcloud's limits: table names at most 27 characters without the prefix,
+  column and index names at most 30.
+- Every synced table has an index on `seq`. Tables with a list in them also have one on
+  (`list_id`, `seq`); tables with a user, one on (`user_id`, `seq`). `minnodo_access` has one on
+  (`user_id`, `granted`).
+- Booleans are nullable in Nextcloud's database layer on purpose (a quirk of Oracle); the mappers
+  treat null as false.
+- UUIDs are stored as strings of 36 characters.
+
+## Notifications
+
+Nextcloud notifications are stored through `OCP\Notification\IManager` and rendered by the
+`Notifier`. They are only created when the recipient's setting *Also via Nextcloud
+notifications* is on (and *Reminders* or *Shared list activity*, as appropriate).
+
+| Subject | Object | Text (English) | Actions |
+|---|---|---|---|
+| `reminder` | task | "Reminder: Buy milk" with the list's name | *Mark as completed* (calls `POST /tasks/{id}/complete`) |
+| `activity` | list | "Anna added 3 tasks to 🛒 Groceries", "Anna completed "Milk"", … | — |
+| `assigned` | task | "Anna assigned "Milk" to you" | — |
+| `shared` | list | "Anna shared 🛒 Groceries with you" | — |
+
+- Clicking a notification opens the list or task in the web client.
+- A notification is withdrawn (`markProcessed`) when it no longer applies: the task is completed or
+  deleted, the reminder is changed or removed, or the user loses access to the list. Nextcloud
+  then removes it from all of the user's devices.
+- Activity by one actor in one list within ten minutes updates one notification instead of adding
+  more.
+
+## Background jobs
+
+| Job | Runs | Does |
+|---|---|---|
+| `ReminderJob` | Every 5 minutes (as often as Nextcloud's cron allows) | Posts a notification for every reminder that is due and not yet posted, for tasks that are not completed. |
+| `CleanupJob` | Daily | Deletes tombstones older than 90 days and events older than 30 days, removes attachment files without a row, and records the highest change number it removed. |
+
+Minnodo needs Nextcloud's background jobs to run with the system cron, as Nextcloud recommends.
+With AJAX or webcron, reminders on the web arrive late or not at all; Android is not affected.
+
+## Reacting to Nextcloud
+
+| Event | Minnodo |
+|---|---|
+| `UserDeletedEvent` | `OwnershipService` hands over or deletes the user's lists and removes their data (see the [specification](spec.md#users-that-are-deleted)). |
+| A user is added to a group (`UserAddedEvent`) | Grants access to the lists shared with that group, and notifies the user. |
+| A user is removed from a group (`UserRemovedEvent`) | Takes away access that came only through that group, and clears assignments that are no longer valid. |
+| `GroupDeletedEvent` | Removes the group's member rows and the access that came through it. |
+
+## Dashboard widget
+
+`MyDayWidget` shows the user's My Day on Nextcloud's dashboard:
+
+- the tasks in today's My Day, plus tasks due today when the user's setting says so, not
+  completed, at most seven;
+- each item opens the task in the web client, and a button opens Minnodo;
+- it implements the API and reload interfaces of Nextcloud's dashboard, so the Nextcloud mobile
+  apps and other clients can show it too, and it refreshes itself.
+
+## Unified search
+
+`TaskSearchProvider` adds Minnodo to Nextcloud's search bar:
+
+- searches titles, notes and steps of tasks in the lists the user can see;
+- shows the title, the list's name and the due date; opens the task in the web client;
+- pages through results with the cursor Nextcloud provides.
+
+## Administration settings
+
+A section "Minnodo" under Administration settings, with:
+
+- the sync interval while an app is open (2–60 seconds, default 5);
+- the largest attachment (default 25 MB), with a warning when PHP's upload limits are lower;
+- a note when background jobs do not run with the system cron.
+
+## Web client
+
+The web client is a single-page app in `src/`, built with Vite into `js/`, and loaded by
+`PageController` on `/apps/minnodo/` and every address below it.
+
+### Structure
+
+| Folder | Holds |
+|---|---|
+| `src/main.ts` | Starts Vue, Pinia and the router. |
+| `src/router/` | The addresses, see below. |
+| `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, polling), `ui`. |
+| `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`. |
+| `src/model/` | Rules shared with Android: smart lists, My Day suggestions, sorting, repeat rules, positions, merging. Tested against `testdata/`. |
+| `src/views/` | The screens: smart lists, a list, search, joining with a link. |
+| `src/components/` | Navigation, task row, task sidebar, add-task bar, share dialog, settings dialog, date and repeat pickers. |
+
+### Addresses
+
+| Address | Shows |
+|---|---|
+| `/apps/minnodo/` | My Day |
+| `/apps/minnodo/important`, `/planned`, `/assigned`, `/all`, `/completed` | The smart lists |
+| `/apps/minnodo/lists/<listId>` | A list |
+| `…/tasks/<taskId>` after any of the above | The same, with the task open in the sidebar |
+| `/apps/minnodo/search?q=…` | Search |
+| `/apps/minnodo/invite/<token>` | Joining a list with a link |
+
+### How it works
+
+- At start the page gets the capabilities and the user's settings as initial state, then syncs
+  from an empty cursor: the web client keeps no data between visits.
+- Changes are shown at once and sent as mutations right away. If a mutation is rejected, the next
+  sync puts the server's state back, and the user sees a short message.
+- Polling follows [sync.md](sync.md#when-clients-sync): every *n* seconds while the tab is visible.
+- The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
+  `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the
+  settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme
+  just work.
+- *Print list* uses the browser's printing, with a style sheet that prints only the list.
+- Theme photos and the completion sound are in `img/`, each with its licence in `img/LICENSES.md`.
+
+## Tests and code style
+
+- **PHP**: PHPUnit in `tests/` (unit tests, and integration tests against a real database in the
+  development container); Psalm with Nextcloud's `nextcloud/ocp` stubs; code style with
+  `nextcloud/coding-standard`.
+- **TypeScript and Vue**: Vitest for `src/model/` and the stores; ESLint with Nextcloud's
+  configuration.
+- **Shared cases** in `testdata/` (repeat rules, positions, smart lists, merging) are run by the
+  TypeScript tests and by Android's tests, so both clients follow the same rules.
+
+How to run all of this is in [development.md](development.md).

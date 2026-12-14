@@ -1,3 +1,31 @@
-# nextcloud_todo
+# Minnodo
 
-Replacement of Microsoft Todo, but in Nextcloud infrastructure
+Minnodo is a task manager for Nextcloud with everything Microsoft To Do offers: My Day, smart
+lists, steps, reminders, repeating tasks, and lists you share with the people you live or work
+with. Your tasks stay on your own Nextcloud server.
+
+This repository holds:
+
+| Folder | What |
+|---|---|
+| [`nextcloud/`](nextcloud/) | The Nextcloud app `minnodo`: the server side (PHP) and the web client (Vue 3) that runs inside Nextcloud. |
+| [`android/`](android/) | The Android app as libraries, plus **Minnodo Dev**, an app to develop and test them with. |
+| [`docs/`](docs/) | The specification and all other documentation. |
+
+**Status:** specification. There is no code yet. Start with [`docs/README.md`](docs/README.md).
+
+## Documentation
+
+- [Specification](docs/spec.md): what Minnodo does.
+- [Architecture](docs/architecture.md): how the parts fit together, and why.
+- [Data model](docs/data-model.md), [sync protocol](docs/sync.md) and [API](docs/api.md).
+- [The Nextcloud app](docs/nextcloud-app.md) and [the Android app](docs/android.md).
+- [Development](docs/development.md), [releasing](docs/releasing.md) and
+  [translations](docs/translations.md).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Made by Nathan van Dael, support@vandael.nu.
+
+Minnodo is not affiliated with Microsoft or Nextcloud. Microsoft To Do is a trademark of
+Microsoft; Nextcloud is a trademark of Nextcloud GmbH.
