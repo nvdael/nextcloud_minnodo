@@ -30,6 +30,9 @@ docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ app:
 
 - The first start installs Nextcloud, which takes a minute or two; `occ` works once it is done.
 - Debug mode shows errors in full, and only with it does `occ` have the `migrations:` commands.
+- Nextcloud caches its routes in APCu: for an hour, or 3 seconds in debug mode. A new address
+  that still gives 404, for example right after turning debug mode on, needs
+  `docker compose -f dev/docker-compose.yml restart nextcloud`.
 - Nextcloud is at <http://localhost:8080>, with the user `admin` and password `admin`. These are
   for local development only.
 - `localhost` and `10.0.2.2` (the host as seen from the Android emulator) are trusted domains.

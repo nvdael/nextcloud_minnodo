@@ -1,0 +1,147 @@
+import type { Changes } from '../api/types.ts'
+
+import { describe, expect, it } from 'vitest'
+import { applyMutations, emptyState, withChanges } from './state.ts'
+import { aList, aTask } from './testRows.ts'
+
+/**
+ * A response of GET /sync.
+ *
+ * @param rows the rows in it
+ */
+function changes(rows: Partial<Changes>): Changes {
+	return { cursor: 'c2VxOjE', hasMore: false, resyncRequired: false, serverTime: '2026-12-14T09:30:00.000Z', ...rows }
+}
+
+describe('withChanges', () => {
+	it('adds the rows of a response', () => {
+		const state = withChanges(emptyState(), changes({
+			lists: [aList({ id: 'l1' })],
+			access: [{ listId: 'l1', role: 'owner', granted: true, seq: 2 }],
+			tasks: [aTask({ id: 't1', listId: 'l1' })],
+			people: [{ id: 'anna', displayName: 'Anna de Vries' }],
+		}))
+		expect([...state.lists.keys()]).toEqual(['l1'])
+		expect(state.access.get('l1')?.role).toBe('owner')
+		expect([...state.tasks.keys()]).toEqual(['t1'])
+		expect(state.people.get('anna')).toBe('Anna de Vries')
+	})
+
+	it('keeps a row only when its change number is higher', () => {
+		let state = withChanges(emptyState(), changes({ tasks: [aTask({ id: 't1', listId: 'l1', title: 'New', seq: 5 })] }))
+		state = withChanges(state, changes({ tasks: [aTask({ id: 't1', listId: 'l1', title: 'Old', seq: 4 })] }))
+		expect(state.tasks.get('t1')?.title).toBe('New')
+		state = withChanges(state, changes({ tasks: [aTask({ id: 't1', listId: 'l1', title: 'Newer', seq: 6 })] }))
+		expect(state.tasks.get('t1')?.title).toBe('Newer')
+	})
+
+	it('removes deleted tasks', () => {
+		let state = withChanges(emptyState(), changes({ tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		state = withChanges(state, changes({ tasks: [aTask({ id: 't1', listId: 'l1', seq: 2, deletedAt: '2026-12-14T09:31:00.000Z' })] }))
+		expect(state.tasks.size).toBe(0)
+	})
+
+	it('removes a deleted list with its tasks', () => {
+		let state = withChanges(emptyState(), changes({
+			lists: [aList({ id: 'l1' }), aList({ id: 'l2' })],
+			tasks: [aTask({ id: 't1', listId: 'l1' }), aTask({ id: 't2', listId: 'l2' })],
+		}))
+		state = withChanges(state, changes({ lists: [aList({ id: 'l1', seq: 3, deletedAt: '2026-12-14T09:31:00.000Z' })] }))
+		expect([...state.lists.keys()]).toEqual(['l2'])
+		expect([...state.tasks.keys()]).toEqual(['t2'])
+	})
+
+	it('removes a list the user lost access to', () => {
+		let state = withChanges(emptyState(), changes({
+			lists: [aList({ id: 'l1' })],
+			access: [{ listId: 'l1', role: 'member', granted: true, seq: 2 }],
+			tasks: [aTask({ id: 't1', listId: 'l1' })],
+		}))
+		state = withChanges(state, changes({ access: [{ listId: 'l1', role: 'member', granted: false, seq: 3 }] }))
+		expect(state.lists.size).toBe(0)
+		expect(state.tasks.size).toBe(0)
+	})
+
+	it('leaves the state alone for an empty response', () => {
+		const state = emptyState()
+		expect(withChanges(state, changes({}))).toBe(state)
+	})
+
+	it('never changes the state it was given', () => {
+		const state = withChanges(emptyState(), changes({ tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		withChanges(state, changes({ tasks: [aTask({ id: 't2', listId: 'l1' })] }))
+		expect(state.tasks.size).toBe(1)
+	})
+})
+
+describe('applyMutations', () => {
+	const base = withChanges(emptyState(), changes({
+		lists: [aList({ id: 'l1' }), aList({ id: 'l2', name: 'Work' })],
+		tasks: [aTask({ id: 't1', listId: 'l1', assigneeId: 'bram' })],
+	}))
+
+	it('shows the server state when nothing is on its way', () => {
+		const view = applyMutations(base, [], 'anna')
+		expect(view.tasks).toBe(base.tasks)
+	})
+
+	it('shows a new task with the defaults the server gives it', () => {
+		const view = applyMutations(base, [
+			{ type: 'task', op: 'upsert', id: 't2', clock: 1797240600123, fields: { listId: 'l1', title: 'Bread', position: 'a1' } },
+		], 'anna')
+		expect(view.tasks.get('t2')).toMatchObject({
+			listId: 'l1',
+			title: 'Bread',
+			position: 'a1',
+			important: false,
+			completedAt: null,
+			createdAt: '2026-12-14T09:30:00.123Z',
+			createdBy: 'anna',
+		})
+	})
+
+	it('shows a new list owned by the user', () => {
+		const view = applyMutations(base, [
+			{ type: 'list', op: 'upsert', id: 'l3', clock: 1797240600123, fields: { name: 'Holiday' } },
+		], 'anna')
+		expect(view.lists.get('l3')).toMatchObject({ name: 'Holiday', ownerId: 'anna', theme: 'color:blue', isDefault: false })
+	})
+
+	it('changes only the fields of the mutation', () => {
+		const view = applyMutations(base, [
+			{ type: 'task', op: 'upsert', id: 't1', clock: 1797240600123, fields: { important: true } },
+		], 'anna')
+		expect(view.tasks.get('t1')).toMatchObject({ title: 'Milk', important: true })
+		expect(base.tasks.get('t1')?.important).toBe(false)
+	})
+
+	it('records who completed a task, and forgets it when the task is reopened', () => {
+		let view = applyMutations(base, [
+			{ type: 'task', op: 'upsert', id: 't1', clock: 2, fields: { completedAt: '2026-12-14T09:30:00.000Z' } },
+		], 'anna')
+		expect(view.tasks.get('t1')?.completedBy).toBe('anna')
+		view = applyMutations(base, [
+			{ type: 'task', op: 'upsert', id: 't1', clock: 2, fields: { completedAt: '2026-12-14T09:30:00.000Z' } },
+			{ type: 'task', op: 'upsert', id: 't1', clock: 3, fields: { completedAt: null } },
+		], 'anna')
+		expect(view.tasks.get('t1')?.completedBy).toBeNull()
+	})
+
+	it('clears the assignment of a task that moves to another list', () => {
+		const view = applyMutations(base, [
+			{ type: 'task', op: 'upsert', id: 't1', clock: 2, fields: { listId: 'l2' } },
+		], 'anna')
+		expect(view.tasks.get('t1')).toMatchObject({ listId: 'l2', assigneeId: null })
+	})
+
+	it('hides a deleted task', () => {
+		const view = applyMutations(base, [{ type: 'task', op: 'delete', id: 't1', clock: 2 }], 'anna')
+		expect(view.tasks.has('t1')).toBe(false)
+	})
+
+	it('hides a deleted list with its tasks', () => {
+		const view = applyMutations(base, [{ type: 'list', op: 'delete', id: 'l1', clock: 2 }], 'anna')
+		expect([...view.lists.keys()]).toEqual(['l2'])
+		expect(view.tasks.size).toBe(0)
+	})
+})

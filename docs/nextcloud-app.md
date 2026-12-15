@@ -178,10 +178,10 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | Folder | Holds |
 |---|---|
 | `src/main.ts` | Starts Vue, Pinia and the router. |
-| `src/router/` | The addresses, see below. |
-| `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, polling), `ui`. |
-| `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`. |
-| `src/model/` | Rules shared with Android: smart lists, My Day suggestions, sorting, repeat rules, positions, merging. Tested against `testdata/`. |
+| `src/router.ts` | The addresses, see below. |
+| `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
+| `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
+| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, sorting; later smart lists, My Day suggestions and repeat rules. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
 | `src/components/` | Navigation, task row, task sidebar, add-task bar, share dialog, settings dialog, date and repeat pickers. |
 
@@ -189,7 +189,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 
 | Address | Shows |
 |---|---|
-| `/apps/minnodo/` | My Day |
+| `/apps/minnodo/` | My Day; until My Day is built, the default list |
 | `/apps/minnodo/important`, `/planned`, `/assigned`, `/all`, `/completed` | The smart lists |
 | `/apps/minnodo/lists/<listId>` | A list |
 | `…/tasks/<taskId>` after any of the above | The same, with the task open in the sidebar |
@@ -199,9 +199,18 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 ### How it works
 
 - At start the page gets the capabilities and the user's settings as initial state, then syncs
-  from an empty cursor: the web client keeps no data between visits.
-- Changes are shown at once and sent as mutations right away. If a mutation is rejected, the next
-  sync puts the server's state back, and the user sees a short message.
+  from an empty cursor: the web client keeps no data between visits. Its device ID is a new random
+  UUID for every page it loads.
+- The `sync` store keeps the server's rows and, on top of them, the mutations the server's rows
+  may not have yet. The screen shows the two together.
+- Changes are shown at once and sent as mutations right away. A mutation stays on top until a sync
+  that started after the server answered it has finished, so the screen never flips back while
+  the change is on its way.
+- A rejected mutation is dropped: the server's state shows again, and the user sees a short
+  message.
+- Mutations that do not reach the server stay queued and go with the next sync. The user is told
+  once that there is no connection. The web client keeps queued mutations only while the tab is
+  open.
 - Polling follows [sync.md](sync.md#when-clients-sync): every *n* seconds while the tab is visible.
 - The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
   `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the

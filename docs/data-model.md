@@ -224,6 +224,10 @@ the intended order by plain byte comparison. To place an item between two others
 makes a key between theirs; no other item changes. This is the "fractional indexing" technique.
 
 - Keys use the characters `0-9`, `A-Z` and `a-z`, in ASCII order.
+- Keys are made with the algorithm of David Greenspan's "Implementing Fractional Indexing". A key
+  is an integer part, whose first letter gives its length, followed by a fraction that never ends
+  in `0`. The first key is `a0`; adding at the end counts up (`a1`, `a2`, … `az`, `b00`), so a long
+  list keeps short keys.
 - When two devices make the same key, the item with the lower ID comes first.
 - The algorithm is implemented in TypeScript and Kotlin, and both are tested against the same
   cases in `testdata/positions.json`.

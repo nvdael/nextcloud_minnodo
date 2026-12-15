@@ -1,16 +1,54 @@
 <script setup lang="ts">
+import { getCapabilities } from '@nextcloud/capabilities'
+import { showError } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { RouterView } from 'vue-router'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
-import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import ListNavigation from './components/ListNavigation.vue'
+import { useSyncStore } from './store/sync.ts'
+
+const store = useSyncStore()
+
+store.onProblem((problem) => {
+	showError(problem === 'rejected'
+		? t('minnodo', 'A change could not be saved.')
+		: t('minnodo', 'No connection to the server. Changes will be sent once it is back.'))
+})
+
+// Sync every few seconds while the tab is visible, and at once when it becomes visible again
+// (docs/sync.md#when-clients-sync).
+const minnodo = (getCapabilities() as { minnodo?: { pollInterval?: number } }).minnodo
+const interval = (minnodo?.pollInterval ?? 5) * 1000
+let timer: ReturnType<typeof setInterval> | undefined
+
+/**
+ * Syncs when the tab is visible.
+ */
+function syncIfVisible(): void {
+	if (document.visibilityState === 'visible') {
+		void store.sync()
+	}
+}
+
+onMounted(() => {
+	void store.pull()
+	timer = setInterval(syncIfVisible, interval)
+	document.addEventListener('visibilitychange', syncIfVisible)
+})
+
+onBeforeUnmount(() => {
+	clearInterval(timer)
+	document.removeEventListener('visibilitychange', syncIfVisible)
+})
 </script>
 
 <template>
 	<NcContent appName="minnodo">
+		<ListNavigation />
 		<NcAppContent>
-			<NcEmptyContent
-				name="Minnodo"
-				:description="t('minnodo', 'Your tasks will appear here.')" />
+			<RouterView />
 		</NcAppContent>
 	</NcContent>
 </template>

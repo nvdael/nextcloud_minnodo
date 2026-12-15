@@ -1,4 +1,9 @@
+import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
+import { router } from './router.ts'
 
-createApp(App).mount('#minnodo')
+createApp(App)
+	.use(createPinia())
+	.use(router)
+	.mount('#minnodo')

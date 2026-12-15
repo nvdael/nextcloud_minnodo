@@ -1,0 +1,218 @@
+import type { Changes, Mutation, MutationResults } from '../api/types.ts'
+
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchChanges, sendMutations } from '../api/sync.ts'
+import { aList, aTask } from '../model/testRows.ts'
+import { useSyncStore } from './sync.ts'
+
+vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'anna' }) }))
+vi.mock('../api/sync.ts', () => ({ fetchChanges: vi.fn(), sendMutations: vi.fn() }))
+
+const fetchMock = vi.mocked(fetchChanges)
+const sendMock = vi.mocked(sendMutations)
+
+/**
+ * A response of GET /sync.
+ *
+ * @param rows the rows in it, and other fields that differ
+ */
+function changes(rows: Partial<Changes> = {}): Changes {
+	return { cursor: 'c2VxOjE', hasMore: false, resyncRequired: false, serverTime: new Date().toISOString(), ...rows }
+}
+
+/**
+ * A response of POST /sync with one result per mutation.
+ *
+ * @param statuses the result of each mutation
+ */
+function results(...statuses: ('applied' | 'ignored' | 'rejected')[]): MutationResults {
+	return {
+		serverTime: new Date().toISOString(),
+		results: statuses.map((status) => status === 'rejected' ? { status, reason: 'forbidden' } : { status }),
+	}
+}
+
+/**
+ * Waits until every promise that is ready has run.
+ */
+async function settle(): Promise<void> {
+	for (let i = 0; i < 20; i++) {
+		await Promise.resolve()
+	}
+}
+
+/**
+ * A promise and the functions that keep or break it.
+ */
+function deferred<T>() {
+	let resolve!: (value: T) => void
+	let reject!: (reason: unknown) => void
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res
+		reject = rej
+	})
+	return { promise, resolve, reject }
+}
+
+const defaultList = aList({ id: 'l1', name: 'Tasks', isDefault: true })
+
+beforeEach(() => {
+	setActivePinia(createPinia())
+	fetchMock.mockReset()
+	sendMock.mockReset()
+})
+
+describe('the sync store', () => {
+	it('gets every page of changes on the first sync', async () => {
+		fetchMock
+			.mockResolvedValueOnce(changes({ lists: [defaultList], cursor: 'page1', hasMore: true }))
+			.mockResolvedValueOnce(changes({ tasks: [aTask({ id: 't1', listId: 'l1' })], cursor: 'page2' }))
+		const store = useSyncStore()
+
+		await store.pull()
+
+		expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['', 'page1'])
+		expect(store.loaded).toBe(true)
+		expect(store.defaultList?.id).toBe('l1')
+		expect(store.openTasksOf('l1').map((task) => task.title)).toEqual(['Milk'])
+	})
+
+	it('starts over when the server asks for a full resync', async () => {
+		fetchMock
+			.mockResolvedValueOnce(changes({ lists: [aList({ id: 'gone' })], cursor: 'old' }))
+			.mockResolvedValueOnce(changes({ resyncRequired: true, cursor: '' }))
+			.mockResolvedValueOnce(changes({ lists: [defaultList], cursor: 'new' }))
+		const store = useSyncStore()
+
+		await store.pull()
+		await store.pull()
+
+		expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['', 'old', ''])
+		expect(store.lists.map((list) => list.id)).toEqual(['l1'])
+	})
+
+	it('shows a change at once, and keeps showing it until a sync after the answer', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList] }))
+		const store = useSyncStore()
+		await store.pull()
+
+		const answer = deferred<MutationResults>()
+		sendMock.mockReturnValueOnce(answer.promise)
+		const pulled = deferred<Changes>()
+		fetchMock.mockReturnValueOnce(pulled.promise)
+
+		store.addTask('l1', 'Bread')
+		expect(store.openTasksOf('l1').map((task) => task.title)).toEqual(['Bread'])
+
+		answer.resolve(results('applied'))
+		await settle()
+		// Answered, but the server's rows have not arrived yet.
+		expect(store.openTasksOf('l1').map((task) => task.title)).toEqual(['Bread'])
+
+		const sent = sendMock.mock.calls[0]![1][0] as Mutation
+		expect(sent).toMatchObject({ type: 'task', op: 'upsert', fields: { listId: 'l1', title: 'Bread', position: 'a0' } })
+		// Someone else renamed it since: now the server's row shows, without the change on top.
+		pulled.resolve(changes({ tasks: [aTask({ id: sent.id, listId: 'l1', title: 'Brood', seq: 3 })] }))
+		await settle()
+		expect(store.openTasksOf('l1').map((task) => task.title)).toEqual(['Brood'])
+	})
+
+	it('drops a rejected change and says so', async () => {
+		fetchMock.mockResolvedValue(changes({ lists: [defaultList] }))
+		const store = useSyncStore()
+		await store.pull()
+		const problems: string[] = []
+		store.onProblem((problem) => problems.push(problem))
+		sendMock.mockResolvedValueOnce(results('rejected'))
+
+		store.createList('Holiday')
+		expect(store.lists.map((list) => list.name)).toEqual(['Tasks', 'Holiday'])
+		await settle()
+
+		expect(store.lists.map((list) => list.name)).toEqual(['Tasks'])
+		expect(problems).toEqual(['rejected'])
+	})
+
+	it('keeps changes that did not reach the server, says so once, and sends them later', async () => {
+		fetchMock.mockResolvedValue(changes({ lists: [defaultList] }))
+		const store = useSyncStore()
+		await store.pull()
+		const problems: string[] = []
+		store.onProblem((problem) => problems.push(problem))
+		sendMock.mockRejectedValue(new Error('Network Error'))
+
+		store.addTask('l1', 'Bread')
+		await settle()
+		store.addTask('l1', 'Cheese')
+		await settle()
+
+		expect(problems).toEqual(['offline'])
+		expect(store.offline).toBe(true)
+		expect(store.openTasksOf('l1').map((task) => task.title)).toEqual(['Bread', 'Cheese'])
+
+		sendMock.mockReset()
+		sendMock.mockResolvedValueOnce(results('applied', 'applied'))
+		await store.sync()
+		await settle()
+
+		expect(sendMock).toHaveBeenCalledTimes(1)
+		expect(sendMock.mock.calls[0]![1].map((mutation) => mutation.fields?.title)).toEqual(['Bread', 'Cheese'])
+		expect(store.offline).toBe(false)
+	})
+
+	it('keeps an answered change on screen when the sync after it fails', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockResolvedValueOnce(results('applied'))
+		fetchMock.mockRejectedValueOnce(new Error('Network Error'))
+
+		store.addTask('l1', 'Bread')
+		await settle()
+
+		expect(fetchMock).toHaveBeenCalledTimes(2)
+		expect(store.openTasksOf('l1').map((task) => task.title)).toEqual(['Bread'])
+	})
+
+	it('deletes a list with its tasks, and only sends the deletion of the list', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList, aList({ id: 'l2' })],
+			tasks: [aTask({ id: 't1', listId: 'l2' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValueOnce(new Promise(() => {}))
+
+		store.deleteList('l2')
+
+		expect(store.lists.map((list) => list.id)).toEqual(['l1'])
+		expect(store.openTasksOf('l2')).toEqual([])
+		expect(sendMock.mock.calls[0]![1]).toMatchObject([{ type: 'list', op: 'delete', id: 'l2' }])
+	})
+
+	it('stamps each mutation with a later clock', async () => {
+		fetchMock.mockResolvedValue(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockResolvedValue(results('applied'))
+
+		store.setImportant('t1', true)
+		store.setCompleted('t1', true)
+		await settle()
+
+		const [first, second] = sendMock.mock.calls.flatMap((call) => call[1])
+		expect(first!.clock).toBeGreaterThan(0)
+		expect(second!.clock).toBeGreaterThan(first!.clock)
+		expect(Date.parse(second!.fields!.completedAt as string)).toBeLessThan(second!.clock)
+	})
+
+	it('knows which lists the user owns', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList, aList({ id: 'l2', ownerId: 'bram' })] }))
+		const store = useSyncStore()
+		await store.pull()
+
+		expect(store.isOwner('l1')).toBe(true)
+		expect(store.isOwner('l2')).toBe(false)
+	})
+})
