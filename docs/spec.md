@@ -435,6 +435,9 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** the Nextcloud versions that still receive maintenance when a version of Minnodo is
   released. At the start that is 34 and 35. A new Nextcloud version is supported within a few
   weeks of its release; a version that no longer gets maintenance is dropped.
+- **Decided:** PHP 8.4 and later, up to the newest version that all those Nextcloud versions
+  support. At the start that is 8.4 to 8.5. The lowest version goes up when PHP stops its
+  security updates or a supported Nextcloud version no longer supports it.
 - **Decided:** Android 12 and later.
 - **Proposed:** the browsers Nextcloud supports.
 
@@ -464,6 +467,3 @@ Not in the first version, but expected:
 - **Open:** which photos the list themes offer, and where they come from (they must be free to
   use, for example CC0).
 - **Open:** whether the administrator can set a limit on the total size of attachments per user.
-- **Open:** the lowest PHP version: it follows the oldest supported Nextcloud version (Nextcloud
-  35 needs PHP 8.3 or later); check Nextcloud 34's requirements before writing
-  `appinfo/info.xml`.

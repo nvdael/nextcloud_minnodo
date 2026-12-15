@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces the ui library's resources, which it uses. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <string name="minnodo_app_name" translatable="false">Minnodo Dev</string>
+</resources>

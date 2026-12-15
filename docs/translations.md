@@ -51,9 +51,14 @@ Nextcloud's translation system: the English text itself is the key.
   }
   ```
 
-- **Proposed:** the `.json` files are the ones we edit. A script (`npm run l10n`) writes the `.js`
-  files from them, copies `de` to `de_DE`, and checks that every text used in `src/` and `lib/` has
-  a translation in both languages. CI runs the check.
+- The `.json` files of `nl` and `de` are the ones we edit. `npm run l10n` (the script
+  `scripts/l10n.mjs`) writes the `.js` files from them and copies `de` to `de_DE`. It also checks
+  that every text used in `src/`, `lib/` and `templates/` has a translation in both languages, and
+  that no translation is left that the code no longer uses. CI runs the same check with
+  `npm run l10n:check`, which also fails when a generated file is out of date.
+- The script finds a text in `t('minnodo', '…')` and `n('minnodo', '…', '…', …)` in TypeScript and
+  Vue, and in `->t('…')` and `->n('…', '…', …)` in PHP. Write the text there as a plain string, not
+  as a variable or a template literal, so the script can see it.
 - Changing an English text changes its key: update the translations in the same commit.
 
 ### Formal German in Nextcloud

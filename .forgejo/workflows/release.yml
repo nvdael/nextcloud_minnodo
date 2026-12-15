@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  # The same checks as ci.yml, for the tagged commit. The release job below only starts when they
+  # pass.
+  checks:
+    uses: ./.forgejo/workflows/ci.yml
+
+  release:
+    needs: checks
+    runs-on: docker
+    # The Node.js version in nextcloud/.nvmrc.
+    container:
+      image: node:24
+    steps:
+      # The whole history with its tags, for the release notes.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check version
+        run: .forgejo/scripts/check-versions.sh "$GITHUB_REF_NAME"
+
+      - name: Build the web client
+        working-directory: nextcloud
+        run: |
+          npm ci
+          npm run build
+
+      # One folder, minnodo/, with what a server needs; see docs/releasing.md#the-app-archive.
+      - name: Build the app archive
+        run: |
+          set -eu
+          version=${GITHUB_REF_NAME#v}
+          stage=$(mktemp -d)
+          mkdir "$stage/minnodo"
+          (cd nextcloud && cp -r appinfo css img js l10n lib templates "$stage/minnodo/")
+          cp LICENSE README.md "$stage/minnodo/"
+          mkdir -p dist
+          tar -czf "dist/minnodo-$version.tar.gz" -C "$stage" minnodo
+          (cd dist && sha256sum "minnodo-$version.tar.gz" > "minnodo-$version.tar.gz.sha256")
+          cat "dist/minnodo-$version.tar.gz.sha256"
+
+      # Every version tag gets a Forgejo release, with the messages of the commits since the
+      # tag before it as its notes. A tag without one, such as a tag from before this step or
+      # from a run whose build failed, gets it in the next run.
+      - name: Publish release notes
+        env:
+          TOKEN: ${{ github.token }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The tags that already have a release, drafts included.
+          released=" "
+          page=1
+          while :; do
+            list=$(curl -fsS -H "Authorization: token $TOKEN" "$API/releases?limit=50&page=$page")
+            tags=$(LIST="$list" node -e 'console.log(JSON.parse(process.env.LIST).map(r => r.tag_name).join(" "))')
+            [ -n "$tags" ] || break
+            released="$released$tags "
+            page=$((page + 1))
+          done
+          response=$(mktemp)
+          previous=""
+          for tag in $(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=v:refname); do
+            range="${previous:+$previous..}$tag"
+            since="$previous"
+            previous="$tag"
+            case "$released" in *" $tag "*) continue ;; esac
+            # Each subject without its type (feat:, fix:, ...) and starting with a capital, so the
+            # notes read as plain sentences, also those of commits written before that style.
+            notes=$(git log --no-merges --reverse --format='### %s%n%n%b' "$range" \
+              | grep -viE '^(co-authored-by|signed-off-by):' \
+              | awk '/^### / { sub(/^### [a-z]+(\([^)]*\))?!?: /, "### "); $0 = "### " toupper(substr($0, 5, 1)) substr($0, 6) } 1' \
+              | cat -s || true)
+            [ -n "$notes" ] || notes="No changes since $since: the same code, built again."
+            status=$(TAG="$tag" NOTES="$notes" node -e 'const { TAG, NOTES } = process.env; console.log(JSON.stringify({ tag_name: TAG, name: TAG, body: NOTES }))' \
+              | curl -sS -o "$response" -w '%{http_code}' -X POST -H "Authorization: token $TOKEN" \
+                -H 'Content-Type: application/json' --data-binary @- "$API/releases")
+            case "$status" in
+              201) echo "Published the release of $tag" ;;
+              409) echo "$tag got its release in another run" ;;
+              *) echo "::error::Publishing the release of $tag gave HTTP $status"; cat "$response"; exit 1 ;;
+            esac
+          done
+
+      # The archive and its checksum go with the release of this tag. A re-run attaches what is
+      # still missing.
+      - name: Attach the app archive
+        env:
+          TOKEN: ${{ github.token }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          release=$(curl -fsS -H "Authorization: token $TOKEN" "$API/releases/tags/$GITHUB_REF_NAME")
+          id=$(RELEASE="$release" node -p 'JSON.parse(process.env.RELEASE).id')
+          attached=" $(RELEASE="$release" node -p 'JSON.parse(process.env.RELEASE).assets.map(a => a.name).join(" ")') "
+          for file in dist/*; do
+            name=$(basename "$file")
+            case "$attached" in *" $name "*) echo "$name is already attached"; continue ;; esac
+            curl -fsS -o /dev/null -X POST -H "Authorization: token $TOKEN" \
+              -F "attachment=@$file" "$API/releases/$id/assets?name=$name"
+            echo "Attached $name"
+          done

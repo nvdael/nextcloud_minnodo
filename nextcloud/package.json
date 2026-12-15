@@ -1,0 +1,42 @@
+{
+  "name": "minnodo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minnodo: a task manager for Nextcloud with everything Microsoft To Do offers",
+  "license": "MIT",
+  "author": "Nathan van Dael <support@vandael.nu>",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --mode development build --watch",
+    "l10n": "node scripts/l10n.mjs",
+    "l10n:check": "node scripts/l10n.mjs --check",
+    "lint": "eslint",
+    "lint:fix": "eslint --fix",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "browserslist": [
+    "extends @nextcloud/browserslist-config"
+  ],
+  "dependencies": {
+    "@nextcloud/l10n": "^3.4.1",
+    "@nextcloud/vue": "^9.15.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@nextcloud/browserslist-config": "^3.1.2",
+    "@nextcloud/eslint-config": "^9.1.0",
+    "@nextcloud/vite-config": "^2.5.4",
+    "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "engines": {
+    "node": "^24.0.0",
+    "npm": "^11.0.0"
+  }
+}

@@ -45,7 +45,9 @@ nextcloud_minnodo/
 ├── docs/                    the documentation (this folder)
 ├── testdata/                test cases shared by the PHP, TypeScript and Kotlin tests
 ├── dev/                     docker-compose.yml for a local Nextcloud
-├── .forgejo/workflows/      CI and release
+├── .forgejo/
+│   ├── workflows/           CI and release
+│   └── scripts/             the scripts they run
 ├── nextcloud/               the Nextcloud app; installed as custom_apps/minnodo
 │   ├── appinfo/info.xml
 │   ├── lib/                 PHP: OCA\Minnodo
@@ -54,8 +56,10 @@ nextcloud_minnodo/
 │   ├── img/                 app icon, theme photos
 │   ├── l10n/                translations
 │   ├── tests/               PHPUnit tests
+│   ├── scripts/             l10n.mjs, which checks and generates the translations
+│   ├── vendor-bin/          the PHP tools, each with its own composer.json
 │   ├── composer.json, package.json, vite.config.ts
-│   └── openapi.json         generated from the controllers
+│   └── openapi.json         generated from the controllers, once there is an API
 └── android/                 the Gradle project
     ├── model/               pure Kotlin: types and rules
     ├── data/                Android library: database, API client, sync
@@ -172,8 +176,8 @@ The server and web client use Nextcloud's `l10n` files; Android uses string reso
 | Platform | Supported |
 |---|---|
 | Nextcloud | The versions that still get maintenance: 34 and 35 at the start. |
-| PHP | What those Nextcloud versions support (35 needs 8.3 or later; the minimum follows the oldest supported Nextcloud). |
-| Database | MySQL/MariaDB, PostgreSQL, SQLite (the latter for small installations and tests). Oracle is not tested. |
+| PHP | 8.4 and later, up to the newest version all those Nextcloud versions support: 8.4 to 8.5 at the start. Nextcloud 34 and 35 also run on 8.3, but Nextcloud's Docker image (8.5) and All-in-One (8.4) already run a newer PHP, and Nextcloud 36 marks 8.3 as deprecated. The lowest version goes up when PHP stops its security updates (for 8.4 at the end of 2028) or a supported Nextcloud drops it. |
+| Database | MySQL/MariaDB, PostgreSQL, SQLite (the latter for small installations and tests). CI tests MariaDB 11.8 and PostgreSQL 18, which both Nextcloud versions support. Oracle is not tested. |
 | Browsers | Those Nextcloud supports. |
 | Android | 12 (API 31) and later; target the newest stable API level. |
 

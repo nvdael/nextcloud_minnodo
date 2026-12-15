@@ -40,6 +40,10 @@ Dependencies point one way: `app-dev` → `ui` → `data` → `model`.
 - The Android Gradle Plugin 9 with its built-in Kotlin: do not add the
   `org.jetbrains.kotlin.android` plugin, and configure Kotlin with
   `kotlin { compilerOptions { } }`. All versions live in `gradle/libs.versions.toml`.
+- Gradle runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`) and downloads it when it is
+  missing. The code is compiled for Java 17.
+- ktlint checks the code style, the Kotlin coding conventions (`ktlint_code_style = intellij_idea`
+  in the repository's `.editorconfig`).
 - Libraries: Room, WorkManager, OkHttp, kotlinx.serialization, kotlinx.coroutines, Navigation for
   Compose, Glance, Coil, AndroidX Browser (Custom Tabs). Each new dependency must pass the
   [licence rule](architecture.md#dependencies-and-licences): Apache-2.0, MIT, BSD or ISC only.
@@ -57,7 +61,10 @@ An app built from this repository, in another repository, works like this:
    - its own `applicationId`, version code and version name;
    - its name, by overriding the string resource `minnodo_app_name`;
    - its icon, by providing the mipmap `minnodo_launcher` (and its round and monochrome forms);
-   - its signing configuration and store listing.
+   - its signing configuration and store listing;
+   - preferably `androidResources { localeFilters += listOf("en", "nl", "de") }`, as Minnodo Dev
+     has, so the texts of the libraries Minnodo uses never appear in a language Minnodo itself
+     does not speak.
 
 What the libraries promise, so that this keeps working:
 
@@ -212,8 +219,9 @@ No other permissions.
 
 - The app password is encrypted with an AES-GCM key from the Android Keystore before it is
   stored.
-- `android:allowBackup` is off: the data can always be synced again, and the app password must not
-  end up in a backup.
+- `android:allowBackup` is off, and the data extraction rules leave everything out of cloud
+  backups and of the transfer to a new phone: the data can always be synced again, and the app
+  password must not end up anywhere else.
 - No analytics, no crash reporting, no contact with any server but the user's Nextcloud.
 
 ## Tests and code style

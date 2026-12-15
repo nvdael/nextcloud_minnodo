@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>minnodo</id>
+	<name>Minnodo</name>
+	<summary>Tasks with My Day, smart lists, steps, reminders and shared lists</summary>
+	<description><![CDATA[Minnodo is a task manager with everything Microsoft To Do offers: My Day, smart lists, steps, reminders, repeating tasks, and lists you share with the people you live or work with. Your tasks stay on your own Nextcloud server.]]></description>
+	<version>0.1.0</version>
+	<licence>MIT</licence>
+	<author mail="support@vandael.nu">Nathan van Dael</author>
+	<namespace>Minnodo</namespace>
+	<category>organization</category>
+	<bugs>https://git.vandael.nu/nathan/nextcloud_minnodo/issues</bugs>
+	<dependencies>
+		<php min-version="8.4" max-version="8.5"/>
+		<nextcloud min-version="34" max-version="35"/>
+	</dependencies>
+	<navigations>
+		<navigation>
+			<name>Minnodo</name>
+			<route>minnodo.page.index</route>
+			<icon>app.svg</icon>
+		</navigation>
+	</navigations>
+</info>

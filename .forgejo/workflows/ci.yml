@@ -1,0 +1,207 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # release.yml runs these checks first and only releases when they pass.
+  workflow_call:
+
+jobs:
+  versions:
+    name: Version numbers
+    runs-on: docker
+    container:
+      image: node:24
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the version numbers match
+        run: .forgejo/scripts/check-versions.sh
+
+  web:
+    name: Web client
+    runs-on: docker
+    # The Node.js version in nextcloud/.nvmrc.
+    container:
+      image: node:24
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install
+        working-directory: nextcloud
+        run: npm ci
+
+      - name: Lint
+        working-directory: nextcloud
+        run: npm run lint
+
+      - name: Type check
+        working-directory: nextcloud
+        run: npm run typecheck
+
+      - name: Translations
+        working-directory: nextcloud
+        run: npm run l10n:check
+
+      - name: Tests
+        working-directory: nextcloud
+        run: npm test
+
+      - name: Build
+        working-directory: nextcloud
+        run: npm run build
+
+  php:
+    name: PHP
+    runs-on: docker
+    # The lowest PHP version Minnodo supports (nextcloud/appinfo/info.xml), so that code which
+    # needs a newer one fails here.
+    container:
+      image: php:8.4-cli
+    env:
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    steps:
+      # actions/checkout needs Node.js; Composer needs Git and unzip.
+      - name: Install tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git nodejs unzip > /dev/null
+
+      - uses: actions/checkout@v4
+
+      - name: Install Composer
+        run: .forgejo/scripts/install-composer.sh
+
+      # Each tool has its own folder in vendor-bin/. PHPUnit runs in the job below: it needs a
+      # newer PHP than this one.
+      - name: Install the tools
+        working-directory: nextcloud
+        run: |
+          composer install --no-interaction --no-progress --no-scripts
+          for tool in cs-fixer openapi-extractor psalm; do
+            composer bin "$tool" install --no-interaction --no-progress
+          done
+
+      - name: Lint
+        working-directory: nextcloud
+        run: composer run lint
+
+      - name: Code style
+        working-directory: nextcloud
+        run: composer run cs:check
+
+      - name: Psalm
+        working-directory: nextcloud
+        run: composer run psalm
+
+      - name: OpenAPI description
+        run: .forgejo/scripts/check-openapi.sh
+
+  phpunit:
+    name: PHPUnit, Nextcloud ${{ matrix.nextcloud }}
+    runs-on: docker
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Nextcloud versions Minnodo supports; see docs/architecture.md#supported-platforms.
+        nextcloud: ["34", "35"]
+    # The official image: the server Nextcloud releases, with the PHP and extensions it needs.
+    container:
+      image: nextcloud:${{ matrix.nextcloud }}-apache
+    # Database versions that both Nextcloud versions support.
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: minnodo
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: minnodo
+          POSTGRES_DB: nextcloud
+    env:
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    steps:
+      # actions/checkout needs Node.js; Composer needs Git and unzip.
+      - name: Install tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git nodejs unzip > /dev/null
+
+      - uses: actions/checkout@v4
+
+      - name: Install Composer
+        run: .forgejo/scripts/install-composer.sh
+
+      - name: Install PHPUnit
+        working-directory: nextcloud
+        run: |
+          composer install --no-interaction --no-progress --no-scripts
+          composer bin phpunit install --no-interaction --no-progress
+
+      - name: Put the app in the server
+        run: cp -r nextcloud /usr/src/nextcloud/apps/minnodo
+
+      - name: Tests with SQLite, MariaDB and PostgreSQL
+        run: .forgejo/scripts/run-phpunit.sh
+
+  android:
+    name: Android
+    # The Android runner. Its config.yaml runs jobs in node:lts, caps the container at 2 GB
+    # without swap, and keeps the JDK, Gradle's caches and the Android SDK in volumes.
+    runs-on: android
+    timeout-minutes: 30
+    env:
+      ANDROID_HOME: /opt/android-sdk
+    steps:
+      # The memory cap comes from the runner's config, not from this file. Stop if it's missing:
+      # an uncapped build can starve the other services on the server.
+      - name: Check runner setup
+        run: |
+          limit=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo unknown)
+          echo "Memory limit: $limit"
+          for dir in /opt/hostedtoolcache /root/.gradle "$ANDROID_HOME"; do
+            if mountpoint -q "$dir"; then echo "$dir: volume"; else echo "$dir: not cached"; fi
+          done
+          case "$limit" in
+            '' | *[!0-9]*)
+              echo "::error::No memory limit on the job container; check the android runner's config.yaml"
+              exit 1
+              ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      # Matches toolchainVersion in android/gradle/gradle-daemon-jvm.properties.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # AGP downloads the SDK platform and build tools it needs by itself, but only once the
+      # Android SDK License is accepted. This is the hash Android Studio writes when you accept it.
+      - name: Accept Android SDK license
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee' > "$ANDROID_HOME/licenses/android-sdk-license"
+
+      # Overrides android/gradle.properties to fit the 2 GB container: one JVM with a 1 GB heap,
+      # the Kotlin compiler inside it, and at most two tasks at a time.
+      - name: Configure Gradle for CI
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=384m -XX:+UseParallelGC -Dfile.encoding=UTF-8
+          org.gradle.workers.max=2
+          kotlin.compiler.execution.strategy=in-process
+          EOF
+
+      - name: Build Minnodo Dev and unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug test
+
+      # A separate Gradle run, so lint doesn't share memory with the compilers.
+      - name: Lint
+        working-directory: android
+        run: ./gradlew --no-daemon lintDebug ktlintCheck

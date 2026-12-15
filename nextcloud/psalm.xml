@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<psalm
+	errorLevel="1"
+	findUnusedBaselineEntry="true"
+	findUnusedCode="true"
+	phpVersion="8.4"
+	resolveFromConfigFile="true"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="https://getpsalm.org/schema/config"
+	xsi:schemaLocation="https://getpsalm.org/schema/config vendor-bin/psalm/vendor/vimeo/psalm/config.xsd"
+>
+	<projectFiles>
+		<directory name="lib"/>
+		<ignoreFiles>
+			<directory name="vendor"/>
+		</ignoreFiles>
+	</projectFiles>
+	<!-- Nextcloud's public API (nextcloud/ocp), for knowing its classes, not for checking them. -->
+	<extraFiles>
+		<directory name="vendor"/>
+	</extraFiles>
+</psalm>

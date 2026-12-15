@@ -1,0 +1,10 @@
+{
+    "require-dev": {
+        "nextcloud/openapi-extractor": "^1.9"
+    },
+    "config": {
+        "platform": {
+            "php": "8.4"
+        }
+    }
+}

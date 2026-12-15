@@ -1,0 +1,12 @@
+# Dependencies
+/node_modules/
+/vendor/
+/vendor-bin/*/vendor/
+
+# Build output
+/js/
+/css/
+
+# Tool caches
+/tests/.phpunit.cache/
+/.php-cs-fixer.cache

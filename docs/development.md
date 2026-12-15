@@ -2,18 +2,17 @@
 
 How to work on Minnodo on your own computer.
 
-> There is no code yet. This page describes the set-up the first code will bring; the commands
-> are the intended ones. Whoever adds the code makes them work and corrects this page where
-> needed.
-
 ## What you need
 
 - Git.
-- Docker with Docker Compose, for a local Nextcloud.
-- Node.js, the version in `nextcloud/.nvmrc`, with npm.
-- PHP and Composer, the versions the supported Nextcloud versions need (optional: the tests also
-  run inside the container).
-- Android Studio, with the JDK it ships, for the Android part.
+- Docker with Docker Compose, for a local Nextcloud and for Composer.
+- Node.js 24, the version in `nextcloud/.nvmrc`, with npm. Nextcloud's packages do not support a
+  newer Node.js yet: with Node.js 26 the build crashed.
+- Android Studio, for the Android part. Gradle runs on JDK 25 (`android/gradle/gradle-daemon-jvm.properties`)
+  and downloads it when no JDK 25 is installed.
+
+PHP and Composer need not be installed: Composer runs in a container, and the tests run inside the
+local Nextcloud.
 
 ## A local Nextcloud
 
@@ -21,23 +20,28 @@ How to work on Minnodo on your own computer.
 cron every five minutes, so background jobs work as on a real server. The folder `nextcloud/` is
 mounted as `custom_apps/minnodo`, so changes are live without copying.
 
+Build the web client first (see [Web client](#web-client)), then:
+
 ```sh
 docker compose -f dev/docker-compose.yml up -d
 docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ app:enable minnodo
 ```
 
+- The first start installs Nextcloud, which takes a minute or two; `occ` works once it is done.
 - Nextcloud is at <http://localhost:8080>, with the user `admin` and password `admin`. These are
   for local development only.
 - `localhost` and `10.0.2.2` (the host as seen from the Android emulator) are trusted domains.
-- To try another Nextcloud version: `NEXTCLOUD_VERSION=34 docker compose -f dev/docker-compose.yml up -d`.
+- Nextcloud 35 is the default. To try 34, start over and choose it:
+  `NEXTCLOUD_VERSION=34 docker compose -f dev/docker-compose.yml up -d`. Nextcloud cannot go back to
+  an older version on the same data.
 - To start over: `docker compose -f dev/docker-compose.yml down -v`.
 
-Users and a group for trying out sharing:
+Users and a group for trying out sharing (Nextcloud wants passwords of at least 10 characters):
 
 ```sh
 dc="docker compose -f dev/docker-compose.yml exec -u www-data"
-$dc -e OC_PASS=anna-dev nextcloud php occ user:add --password-from-env anna
-$dc -e OC_PASS=bram-dev nextcloud php occ user:add --password-from-env bram
+$dc -e OC_PASS=anna-minnodo-dev nextcloud php occ user:add --password-from-env anna
+$dc -e OC_PASS=bram-minnodo-dev nextcloud php occ user:add --password-from-env bram
 $dc nextcloud php occ group:add family
 $dc nextcloud php occ group:adduser family anna
 $dc nextcloud php occ group:adduser family bram
@@ -45,36 +49,47 @@ $dc nextcloud php occ group:adduser family bram
 
 ## The Nextcloud app
 
-Everything below runs in `nextcloud/`.
-
 ### Web client
+
+In `nextcloud/`:
 
 ```sh
 npm ci
-npm run dev       # builds into js/ and rebuilds on every change; reload the page
-npm run build     # production build
-npm run lint
-npm test          # Vitest
+npm run dev        # builds into js/ and css/, and again on every change; reload the page
+npm run build      # production build
+npm run lint       # ESLint with Nextcloud's rules (lint:fix to fix)
+npm run typecheck  # vue-tsc
+npm test           # Vitest
+npm run l10n       # writes the generated translation files; see translations.md
 ```
 
 ### PHP
 
+The PHP tools each have their own folder in `nextcloud/vendor-bin/`, so their dependencies cannot
+clash. Composer runs in the `composer` container, from the repository's root:
+
 ```sh
-composer install
-composer run lint       # PHP syntax
-composer run cs:check   # code style (cs:fix to fix)
-composer run psalm      # static analysis
-composer run openapi    # regenerate openapi.json after changing a controller
+composer="docker compose -f dev/docker-compose.yml run --rm composer"
+$composer install           # the tools; again after a change in composer.json
+$composer run lint          # PHP syntax
+$composer run cs:check      # code style (cs:fix to fix)
+$composer run psalm         # static analysis
+$composer run openapi       # regenerate openapi.json after changing a controller
 ```
 
-The PHPUnit tests need a Nextcloud around them, so they run in the container:
+The container has the newest PHP. CI also runs lint, code style and Psalm on PHP 8.4, the lowest
+version Minnodo supports, and Psalm checks against 8.4 here too.
+
+The PHPUnit tests need a Nextcloud around them, so they run in the local Nextcloud:
 
 ```sh
 docker compose -f dev/docker-compose.yml exec -u www-data nextcloud \
-  sh -c "cd custom_apps/minnodo && composer run test"
+  php custom_apps/minnodo/vendor-bin/phpunit/vendor/bin/phpunit -c custom_apps/minnodo/tests/phpunit.xml
 ```
 
-CI fails when `openapi.json` does not match the controllers.
+`tests/Unit/` tests classes on their own, with Nextcloud's services replaced by stubs;
+`tests/Integration/` tests the app inside the running Nextcloud, with its real services and
+database.
 
 ## Android
 
@@ -87,16 +102,16 @@ Open the folder `android/` in Android Studio and run the configuration **app-dev
 From the command line, in `android/`:
 
 ```sh
-./gradlew test                    # unit tests of all modules
-./gradlew :app-dev:assembleDebug  # build Minnodo Dev
-./gradlew lint ktlintCheck
+./gradlew assembleDebug test   # build everything, Minnodo Dev included, and run the unit tests
+./gradlew lintDebug ktlintCheck
+./gradlew ktlintFormat         # fix the code style
 ```
 
 Check performance on a low-spec emulator (little memory, a slow CPU), not only on a fast phone.
 
 ## Shared test cases
 
-`testdata/` holds JSON files with cases for the rules both clients implement:
+`testdata/` is for JSON files with cases for the rules both clients implement:
 
 | File | Rules |
 |---|---|

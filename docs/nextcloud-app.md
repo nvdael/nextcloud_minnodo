@@ -29,7 +29,7 @@ Nextcloud app `minnodo`: on a server it is installed as `custom_apps/minnodo`.
 | `licence` | `MIT` |
 | `author` | Nathan van Dael, `support@vandael.nu` |
 | `category` | `organization` |
-| `dependencies` | `nextcloud` from the oldest to the newest supported version; `php` from the minimum of the oldest supported Nextcloud |
+| `dependencies` | `nextcloud` from the oldest to the newest supported version (now 34 to 35); `php` from 8.4 to the newest version all of those support (now 8.4 to 8.5) |
 | `navigations` | One entry, "Minnodo", pointing to `minnodo.page.index` |
 | `background-jobs` | The jobs under [Background jobs](#background-jobs) |
 | `settings` | The administration page and its section |
@@ -158,7 +158,7 @@ A section "Minnodo" under Administration settings, with:
 
 ## Web client
 
-The web client is a single-page app in `src/`, built with Vite into `js/`, and loaded by
+The web client is a single-page app in `src/`, built with Vite into `js/` and `css/`, and loaded by
 `PageController` on `/apps/minnodo/` and every address below it.
 
 ### Structure
@@ -200,11 +200,14 @@ The web client is a single-page app in `src/`, built with Vite into `js/`, and l
 
 ## Tests and code style
 
-- **PHP**: PHPUnit in `tests/` (unit tests, and integration tests against a real database in the
-  development container); Psalm with Nextcloud's `nextcloud/ocp` stubs; code style with
-  `nextcloud/coding-standard`.
+- **PHP**: PHPUnit in `tests/`, which runs inside a Nextcloud server: unit tests in
+  `tests/Unit/`, with Nextcloud's services replaced by stubs, and integration tests in
+  `tests/Integration/`, with the real services and database. Psalm at its strictest level, with
+  Nextcloud's public API from `nextcloud/ocp` (the oldest supported version); code style with
+  `nextcloud/coding-standard`. Each tool has its own folder in `vendor-bin/`
+  (`bamarni/composer-bin-plugin`), so their dependencies cannot clash.
 - **TypeScript and Vue**: Vitest for `src/model/` and the stores; ESLint with Nextcloud's
-  configuration.
+  configuration; `vue-tsc` for the types.
 - **Shared cases** in `testdata/` (repeat rules, positions, smart lists, merging) are run by the
   TypeScript tests and by Android's tests, so both clients follow the same rules.
 

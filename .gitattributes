@@ -1,0 +1,10 @@
+# Line feeds everywhere, also in a working copy on Windows: the development containers and CI
+# run on Linux, where carriage returns break shell scripts.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+
+*.jar binary
+*.png binary
+*.webp binary
+*.ogg binary

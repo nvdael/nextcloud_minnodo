@@ -14,8 +14,9 @@ How a version of Minnodo is made and published.
 ## Versions
 
 - One version for the whole repository, in [semantic versioning](https://semver.org):
-  `MAJOR.MINOR.PATCH`. It is in `nextcloud/appinfo/info.xml`, `nextcloud/package.json` and
-  `android/gradle.properties` (`minnodo.version`), and these three always match.
+  `MAJOR.MINOR.PATCH`. It is in `nextcloud/appinfo/info.xml`, `nextcloud/package.json` with
+  `nextcloud/package-lock.json`, and `android/gradle.properties` (`minnodo.version`), and these
+  always match. CI checks that with `.forgejo/scripts/check-versions.sh`.
 - A release is a tag `vMAJOR.MINOR.PATCH` on a commit of `main`.
 - Nextcloud only updates an installed app when the version in `info.xml` goes up, so every release
   raises it.
@@ -50,36 +51,54 @@ screen`), followed by its body. `Co-Authored-By` and `Signed-off-by` lines are l
 
 ## Workflows
 
-In `.forgejo/workflows/`:
+In `.forgejo/workflows/`, with the scripts they use in `.forgejo/scripts/`:
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | Every push and pull request | PHP: syntax, code style, Psalm, PHPUnit against Nextcloud 34 and 35 with SQLite, MariaDB and PostgreSQL; checks that `openapi.json` is up to date. Web client: lint, Vitest, build. Android: unit tests, lint, building Minnodo Dev. Checks that the three version numbers match. |
-| `release.yml` | A tag `v*` | Runs `ci.yml` for the tagged commit; builds the app archive; publishes the Forgejo release with its notes and the archive. |
+| `ci.yml` | Every push to `main` and every pull request | See the jobs below. |
+| `release.yml` | A tag `v*` | Runs `ci.yml` for the tagged commit; checks that the tag matches the version; builds the app archive; publishes the Forgejo release with its notes and attaches the archive. |
+
+The jobs of `ci.yml`:
+
+| Job | Runner and image | Does |
+|---|---|---|
+| Version numbers | `docker`, `node:24` | Checks that the version numbers match. |
+| Web client | `docker`, `node:24` | ESLint, type check, translations (`npm run l10n:check`), Vitest, build. |
+| PHP | `docker`, `php:8.4-cli` | Syntax, code style and Psalm on the lowest supported PHP; checks that `openapi.json` is up to date, once the app has an API. |
+| PHPUnit | `docker`, `nextcloud:34-apache` and `nextcloud:35-apache` | Installs Nextcloud three times, with SQLite, MariaDB 11.8 and PostgreSQL 18, enables Minnodo and runs PHPUnit each time. |
+| Android | `android` | Builds Minnodo Dev, runs the unit tests, lint and ktlint. |
+
+The `android` runner caps its containers at 2 GB and keeps the JDK, Gradle's caches and the
+Android SDK in volumes; the job follows the owner's other Android repositories.
 
 ### The app archive
 
 `minnodo-<version>.tar.gz` holds one folder, `minnodo/`, as Nextcloud expects:
 
-- included: `appinfo/`, `lib/`, `templates/`, `img/`, `l10n/`, the built `js/`, `vendor/` when the
-  app has runtime PHP dependencies (installed with `composer install --no-dev`), `LICENSE` and
-  `README.md`;
-- left out: `src/`, `tests/`, `node_modules/`, development configuration and anything else not
-  needed on a server.
+- included: `appinfo/`, `lib/`, `templates/`, `img/`, `l10n/`, the built `js/` and `css/`,
+  `LICENSE` and `README.md`; `vendor/` too, once the app has runtime PHP dependencies (installed
+  with `composer install --no-dev`);
+- left out: `src/`, `tests/`, `scripts/`, `vendor-bin/`, `node_modules/`, development
+  configuration and anything else not needed on a server.
+
+Its SHA-256 checksum is attached as `minnodo-<version>.tar.gz.sha256`.
 
 ### The release notes step
 
-The step "Publish release notes" makes the notes from the commits as described above. It is the
-same step as in the owner's other repositories: take it from one of those rather than writing a
-new one, so all repositories publish their notes the same way. Adjust its tag pattern to `v*`.
+The step "Publish release notes" makes the notes from the commits as described above. It is copied
+from the owner's other repositories, so all of them publish their notes the same way; only its tag
+pattern is `v*` here. Change it in all of them, or not at all.
 
 It goes through all tags in version order and publishes a release for every tag that has none yet,
-so a release that failed is published by the next run.
+so a release that failed is published by the next run. The step after it attaches the archive to
+the release of the tag being built.
 
 ## Making a release
 
 1. Make sure `main` is green in CI.
-2. Raise the version in the three files and commit: `chore: release 0.3.0`.
+2. Raise the version and commit: `chore: release 0.3.0`. In `nextcloud/`, `npm version 0.3.0
+   --no-git-tag-version` changes `package.json` and `package-lock.json`; change
+   `appinfo/info.xml` and `android/gradle.properties` by hand.
 3. Tag the commit and push the tag:
 
    ```sh

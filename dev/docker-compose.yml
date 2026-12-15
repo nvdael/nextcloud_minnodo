@@ -1,0 +1,55 @@
+# A local Nextcloud to develop Minnodo with; see docs/development.md.
+# For development only: the passwords below are known to everyone.
+name: minnodo-dev
+
+x-nextcloud: &nextcloud
+  # The version can be chosen: NEXTCLOUD_VERSION=34 docker compose -f dev/docker-compose.yml up -d
+  image: nextcloud:${NEXTCLOUD_VERSION:-35}-apache
+  volumes:
+    - nextcloud:/var/www/html
+    # The app, live from this repository.
+    - ../nextcloud:/var/www/html/custom_apps/minnodo
+  depends_on:
+    - db
+
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: nextcloud
+      MARIADB_USER: nextcloud
+      MARIADB_PASSWORD: nextcloud
+    volumes:
+      - db:/var/lib/mysql
+
+  nextcloud:
+    <<: *nextcloud
+    ports:
+      - "8080:80"
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: nextcloud
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: admin
+      # The host itself, and the host as the Android emulator sees it.
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 10.0.2.2
+
+  # Nextcloud's background jobs every five minutes, as on a real server.
+  cron:
+    <<: *nextcloud
+    entrypoint: /cron.sh
+
+  # Composer for the PHP tools: docker compose -f dev/docker-compose.yml run --rm composer install
+  composer:
+    image: composer:2
+    profiles: [tools]
+    working_dir: /app
+    volumes:
+      - ../nextcloud:/app
+
+volumes:
+  db:
+  nextcloud:

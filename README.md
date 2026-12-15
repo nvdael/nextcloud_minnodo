@@ -12,7 +12,9 @@ This repository holds:
 | [`android/`](android/) | The Android app as libraries, plus **Minnodo Dev**, an app to develop and test them with. |
 | [`docs/`](docs/) | The specification and all other documentation. |
 
-**Status:** specification. There is no code yet. Start with [`docs/README.md`](docs/README.md).
+**Status:** the skeleton. The Nextcloud app can be enabled and shows an empty page, Minnodo Dev
+starts, and CI builds and checks every part. The features come next. Start with
+[`docs/README.md`](docs/README.md).
 
 ## Documentation
 

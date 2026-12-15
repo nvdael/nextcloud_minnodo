@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything the app needs, so that an app built from these libraries needs no manifest entries
+     of its own; see docs/android.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- No backups: everything can be synced again, and the app password must not end up in one.
+         The per-app language setting (localeConfig) exists from Android 13. -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/minnodo_data_extraction_rules"
+        android:icon="@mipmap/minnodo_launcher"
+        android:label="@string/minnodo_app_name"
+        android:localeConfig="@xml/minnodo_locales_config"
+        android:networkSecurityConfig="@xml/minnodo_network_security_config"
+        android:roundIcon="@mipmap/minnodo_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Minnodo.Theme"
+        tools:ignore="UnusedAttribute">
+
+        <activity
+            android:name=".MinnodoActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

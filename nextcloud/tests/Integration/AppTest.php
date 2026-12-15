@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Minnodo\Tests\Integration;
+
+use OCP\App\IAppManager;
+use OCP\IURLGenerator;
+use OCP\Server;
+use PHPUnit\Framework\TestCase;
+
+final class AppTest extends TestCase {
+	public function testTheAppIsEnabled(): void {
+		$this->assertTrue(Server::get(IAppManager::class)->isEnabledForAnyone('minnodo'));
+	}
+
+	public function testTheWebClientHasItsAddress(): void {
+		$url = Server::get(IURLGenerator::class)->linkToRoute('minnodo.page.index');
+
+		$this->assertStringEndsWith('/apps/minnodo/', $url);
+	}
+}

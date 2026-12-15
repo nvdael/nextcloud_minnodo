@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- An app built from these libraries overrides the name. -->
+    <string name="minnodo_app_name" translatable="false">Minnodo</string>
+    <string name="minnodo_tasks_placeholder">Your tasks will appear here.</string>
+</resources>

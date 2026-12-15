@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+use OCA\Minnodo\AppInfo\Application;
+use OCP\Util;
+
+// Loading the script also loads its translations.
+Util::addScript(Application::APP_ID, Application::APP_ID . '-main');
+Util::addStyle(Application::APP_ID, Application::APP_ID . '-main');
+
+?>
+
+<div id="minnodo"></div>
