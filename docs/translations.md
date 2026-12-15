@@ -108,6 +108,7 @@ The same words in the web client, the notifications and the Android app.
 | task | taak | Aufgabe |
 | step | stap | Schritt |
 | Add to My Day | Toevoegen aan Mijn dag | Zu „Mein Tag“ hinzufügen |
+| Remove from My Day | Verwijderen uit Mijn dag | Aus „Mein Tag“ entfernen |
 | Suggestions | Suggesties | Vorschläge |
 | reminder / Remind me | herinnering / Herinner me | Erinnerung / Erinnere mich |
 | due date | vervaldatum | Fälligkeitsdatum |
@@ -125,6 +126,7 @@ The same words in the web client, the notifications and the Android app.
 | Leave list | Lijst verlaten | Liste verlassen |
 | Stop sharing | Delen stoppen | Teilen beenden |
 | Earlier, Today, Tomorrow, Later this week, Next week, Later | Eerder, Vandaag, Morgen, Later deze week, Volgende week, Later | Früher, Heute, Morgen, Später diese Woche, Nächste Woche, Später |
+| Overdue | Te laat | Überfällig |
 | theme | thema | Design |
 | colour / background (of a theme) | kleur / achtergrond | Farbe / Hintergrund |
 | Print list | Lijst afdrukken | Liste drucken |

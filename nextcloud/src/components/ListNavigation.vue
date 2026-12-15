@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TaskList } from '../api/types.ts'
+import type { SmartListId } from '../model/smartLists.ts'
 
 import { mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil, mdiPlus } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
@@ -15,19 +16,23 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import RenameDialog from './RenameDialog.vue'
 import { useSyncStore } from '../store/sync.ts'
 import { listName } from './listName.ts'
+import { SMART_LIST_ICONS, smartListName } from './smartLists.ts'
 
 /**
- * The navigation on the left: the lists, and New list at the bottom (docs/spec.md#web-client).
+ * The navigation on the left: the smart lists, the lists, and New list at the bottom
+ * (docs/spec.md#web-client).
  */
 const store = useSyncStore()
 const router = useRouter()
 const route = useRoute()
 
-// The list on screen: the one in the address, or the default list at the start.
-const activeListId = computed(() => {
-	const listId = route.params.listId
-	return typeof listId === 'string' ? listId : store.defaultList?.id
-})
+// All and Completed are off by default (docs/spec.md#your-settings); until there are settings,
+// they are only reached by their address.
+const SHOWN: SmartListId[] = ['myDay', 'important', 'planned', 'assigned']
+
+const activeListId = computed(() => typeof route.params.listId === 'string' ? route.params.listId : null)
+const defaultList = computed(() => store.lists.filter((list) => list.isDefault))
+const ownLists = computed(() => store.lists.filter((list) => !list.isDefault))
 
 const renaming = ref<TaskList | null>(null)
 const deleting = ref<TaskList | null>(null)
@@ -55,7 +60,7 @@ function confirmDelete(): void {
 		return
 	}
 	if (route.params.listId === list.id) {
-		void router.push({ name: 'home' })
+		void router.push({ name: 'myDay' })
 	}
 	store.deleteList(list.id)
 }
@@ -65,10 +70,24 @@ function confirmDelete(): void {
 	<NcAppNavigation :aria-label="t('minnodo', 'Lists')">
 		<template #list>
 			<NcAppNavigationItem
-				v-for="list in store.lists"
+				v-for="smartList in SHOWN"
+				:key="smartList"
+				:name="smartListName(smartList)"
+				:to="{ name: smartList }"
+				:active="route.meta.smartList === smartList">
+				<template #icon>
+					<NcIconSvgWrapper :path="SMART_LIST_ICONS[smartList]" />
+				</template>
+				<template #counter>
+					<NcCounterBubble v-if="(store.smartCounts[smartList] ?? 0) > 0" :count="store.smartCounts[smartList] ?? 0" />
+				</template>
+			</NcAppNavigationItem>
+			<NcAppNavigationItem
+				v-for="list in [...defaultList, ...ownLists]"
 				:key="list.id"
+				:class="{ 'navigation-first-list': list.id === ownLists[0]?.id }"
 				:name="listName(list).text"
-				:to="list.isDefault ? { name: 'home' } : { name: 'list', params: { listId: list.id } }"
+				:to="{ name: 'list', params: { listId: list.id } }"
 				:active="list.id === activeListId">
 				<template #icon>
 					<span v-if="listName(list).emoji" class="list-emoji" aria-hidden="true">{{ listName(list).emoji }}</span>
@@ -119,6 +138,13 @@ function confirmDelete(): void {
 </template>
 
 <style scoped>
+/* A line between the smart lists with Tasks and the user's own lists, as in To Do. */
+.navigation-first-list {
+	margin-top: var(--default-grid-baseline);
+	padding-top: var(--default-grid-baseline);
+	border-top: 1px solid var(--color-border);
+}
+
 .list-emoji {
 	font-size: 18px;
 	line-height: 1;

@@ -1,7 +1,7 @@
 import type { Repeat } from '../api/types.ts'
 import type { Weekday } from '../model/repeat.ts'
 
-import { getCanonicalLocale, n, t } from '@nextcloud/l10n'
+import { getCanonicalLocale, getFirstDay, n, t } from '@nextcloud/l10n'
 import { WEEKDAYS } from '../model/repeat.ts'
 
 /**
@@ -23,6 +23,17 @@ export function isWorkdays(rule: Repeat): boolean {
 }
 
 /**
+ * The days of the week in the order of the user's week, from the first day of the week they chose
+ * in Nextcloud, or else the one of their Nextcloud locale. Minnodo has no setting of its own for it.
+ *
+ * @param firstDay the first day of the week, 0 for Sunday to 6 for Saturday
+ */
+export function weekdaysFrom(firstDay: number = getFirstDay()): Weekday[] {
+	const start = (firstDay + 6) % 7
+	return [...WEEKDAYS.slice(start), ...WEEKDAYS.slice(0, start)]
+}
+
+/**
  * The short name of a day of the week in the user's language.
  *
  * @param weekday the day
@@ -35,17 +46,18 @@ export function weekdayName(weekday: Weekday, locale: string = getCanonicalLocal
 }
 
 /**
- * A repeat rule in words.
+ * A repeat rule in words, its days in the order of the user's week.
  *
  * @param rule the rule
  * @param locale the language of the names of the days; a parameter for the tests
+ * @param firstDay the first day of the week; a parameter for the tests
  */
-export function repeatLabel(rule: Repeat, locale: string = getCanonicalLocale()): string {
+export function repeatLabel(rule: Repeat, locale: string = getCanonicalLocale(), firstDay: number = getFirstDay()): string {
 	if (isWorkdays(rule)) {
 		return t('minnodo', 'Weekdays')
 	}
 	const every = everyLabel(rule)
-	const days = rule.frequency === 'weekly' ? WEEKDAYS.filter((day) => rule.weekdays?.includes(day)) : []
+	const days = rule.frequency === 'weekly' ? weekdaysFrom(firstDay).filter((day) => rule.weekdays?.includes(day)) : []
 	if (days.length === 0) {
 		return every
 	}

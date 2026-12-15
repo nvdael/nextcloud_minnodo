@@ -2,7 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiCalendarOutline, mdiDelete, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline } from '@mdi/js'
+import { mdiCalendarOutline, mdiDelete, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -13,10 +13,12 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import { useSyncStore } from '../store/sync.ts'
 import { dateLabel, isOverdue } from './dates.ts'
+import { listName } from './listName.ts'
 
 /**
  * One task in a list: tick it, star it, delete it, or open it in the sidebar. Under the title:
- * the due date, and whether it has a note.
+ * whether it is in My Day, its list in a smart list, the due date, whether it repeats and whether
+ * it has a note.
  */
 const props = defineProps<{
 	task: Task
@@ -24,6 +26,10 @@ const props = defineProps<{
 	to: RouteLocationRaw
 	/** Whether the task is open in the sidebar. */
 	selected?: boolean
+	/** Whether to show the name of its list, in a smart list. */
+	showList?: boolean
+	/** Whether to leave out that it is in My Day, in My Day itself. */
+	hideMyDay?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -33,6 +39,13 @@ const emit = defineEmits<{
 const store = useSyncStore()
 const completed = computed(() => props.task.completedAt !== null)
 const overdue = computed(() => props.task.dueDate !== null && !completed.value && isOverdue(props.task.dueDate))
+const inMyDay = computed(() => store.isInMyDay(props.task.id))
+const listText = computed(() => {
+	const list = props.showList ? store.list(props.task.listId) : null
+	return list === null ? null : listName(list).text
+})
+const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null
+	|| props.task.dueDate !== null || props.task.repeat !== null || props.task.note !== '')
 </script>
 
 <template>
@@ -47,7 +60,12 @@ const overdue = computed(() => props.task.dueDate !== null && !completed.value &
 		</NcCheckboxRadioSwitch>
 		<RouterLink class="task__main" :to="to" :aria-current="selected ? 'true' : undefined">
 			<span class="task__title">{{ task.title }}</span>
-			<span v-if="task.dueDate !== null || task.repeat !== null || task.note !== ''" class="task__meta">
+			<span v-if="hasMeta" class="task__meta">
+				<span v-if="inMyDay && !hideMyDay" class="task__label">
+					<NcIconSvgWrapper :path="mdiWhiteBalanceSunny" :size="16" />
+					{{ t('minnodo', 'My Day') }}
+				</span>
+				<span v-if="listText !== null">{{ listText }}</span>
 				<span v-if="task.dueDate !== null" class="task__due" :class="{ 'task__due--overdue': overdue }">
 					<NcIconSvgWrapper :path="mdiCalendarOutline" :size="16" />
 					{{ dateLabel(task.dueDate) }}
@@ -74,6 +92,18 @@ const overdue = computed(() => props.task.dueDate !== null && !completed.value &
 			</template>
 		</NcButton>
 		<NcActions>
+			<NcActionButton v-if="inMyDay" closeAfterClick @click="store.removeFromMyDay(task.id)">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiWeatherSunnyOff" />
+				</template>
+				{{ t('minnodo', 'Remove from My Day') }}
+			</NcActionButton>
+			<NcActionButton v-else closeAfterClick @click="store.addToMyDay(task.id)">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiWhiteBalanceSunny" />
+				</template>
+				{{ t('minnodo', 'Add to My Day') }}
+			</NcActionButton>
 			<NcActionButton closeAfterClick @click="emit('delete')">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiDelete" />
@@ -132,6 +162,7 @@ const overdue = computed(() => props.task.dueDate !== null && !completed.value &
 	font-size: var(--font-size-small, 13px);
 }
 
+.task__label,
 .task__due {
 	display: inline-flex;
 	align-items: center;

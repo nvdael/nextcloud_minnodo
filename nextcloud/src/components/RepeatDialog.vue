@@ -11,7 +11,7 @@ import NcRadioGroup from '@nextcloud/vue/components/NcRadioGroup'
 import NcRadioGroupButton from '@nextcloud/vue/components/NcRadioGroupButton'
 import { today, toLocalDate } from '../model/dates.ts'
 import { REPEAT_INTERVAL_MAX, WEEKDAYS } from '../model/repeat.ts'
-import { weekdayName } from './repeat.ts'
+import { weekdayName, weekdaysFrom } from './repeat.ts'
 
 /**
  * To Do's *Custom* repeat: every so many days, weeks (on chosen days), months or years.
@@ -27,6 +27,9 @@ const emit = defineEmits<{
 	save: [rule: Repeat]
 	close: []
 }>()
+
+/** The day buttons, in the order of the user's week. */
+const ORDER = weekdaysFrom()
 
 const frequency = ref<Repeat['frequency']>(props.value?.frequency ?? 'weekly')
 const interval = ref<number | string>(props.value?.interval ?? 1)
@@ -85,7 +88,7 @@ function submit(): void {
 				:aria-label="t('minnodo', 'On these days')"
 				class="repeat-dialog__days">
 				<NcButton
-					v-for="day in WEEKDAYS"
+					v-for="day in ORDER"
 					:key="day"
 					:pressed="days.includes(day)"
 					@update:pressed="(on: boolean) => setDay(day, on)">

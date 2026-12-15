@@ -10,11 +10,10 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
+import AddTaskBar from '../components/AddTaskBar.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import TaskItem from '../components/TaskItem.vue'
 import { listName } from '../components/listName.ts'
-import { TASK_TITLE_LENGTH } from '../model/lists.ts'
 import { useSyncStore } from '../store/sync.ts'
 
 /**
@@ -22,8 +21,7 @@ import { useSyncStore } from '../store/sync.ts'
  * under their own heading (docs/spec.md#web-client).
  */
 const props = defineProps<{
-	/** The list; none for the default list. */
-	listId?: string
+	listId: string
 	/** The task open in the sidebar, if any. */
 	taskId?: string
 }>()
@@ -31,19 +29,18 @@ const props = defineProps<{
 const store = useSyncStore()
 const router = useRouter()
 
-const list = computed(() => props.listId === undefined ? store.defaultList : store.list(props.listId))
+const list = computed(() => store.list(props.listId))
 const name = computed(() => list.value === null ? null : listName(list.value))
 const open = computed(() => list.value === null ? [] : store.openTasksOf(list.value.id))
 const completed = computed(() => list.value === null ? [] : store.completedTasksOf(list.value.id))
 
-const title = ref('')
 const showCompleted = ref(true)
 const deleting = ref<Task | null>(null)
 
 // A list that is gone, or was never there, leads back to the start.
 watch([() => store.loaded, list], ([loaded, current]) => {
-	if (loaded && current === null && props.listId !== undefined) {
-		void router.replace({ name: 'home' })
+	if (loaded && current === null) {
+		void router.replace({ name: 'myDay' })
 	}
 })
 
@@ -53,21 +50,7 @@ watch([() => store.loaded, list], ([loaded, current]) => {
  * @param task the task
  */
 function taskRoute(task: Task): RouteLocationRaw {
-	return props.listId === undefined
-		? { name: 'home-task', params: { taskId: task.id } }
-		: { name: 'list-task', params: { listId: props.listId, taskId: task.id } }
-}
-
-/**
- * Adds the task typed in the bar.
- */
-function add(): void {
-	const trimmed = title.value.trim()
-	if (list.value === null || trimmed === '') {
-		return
-	}
-	store.addTask(list.value.id, trimmed)
-	title.value = ''
+	return { name: 'list-task', params: { listId: props.listId, taskId: task.id } }
 }
 </script>
 
@@ -80,12 +63,7 @@ function add(): void {
 				{{ name.text }}
 			</h2>
 
-			<form class="list-view__add" @submit.prevent="add">
-				<NcTextField
-					v-model="title"
-					:label="t('minnodo', 'Add a task')"
-					:maxlength="TASK_TITLE_LENGTH" />
-			</form>
+			<AddTaskBar @add="(title) => list && store.addTask(list.id, title)" />
 
 			<ul class="list-view__tasks">
 				<TaskItem

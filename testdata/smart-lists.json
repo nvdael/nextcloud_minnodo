@@ -1,0 +1,291 @@
+{
+  "description": "Which tasks the smart lists and the My Day suggestions show, and in which order (docs/spec.md#smart-lists, docs/spec.md#my-day). Each case gives today's date, the moment now, the user, the user's first day of the week (0 for Sunday to 6 for Saturday), the lists in the order of the navigation, the tasks and the user's task preferences; fields a task leaves out have these values: {\"important\": false, \"dueDate\": null, \"assigneeId\": null, \"position\": \"a0\", \"completedAt\": null, \"createdAt\": \"2026-01-01T00:00:00.000Z\", \"createdBy\": \"anna\"}. \"expect\" holds the results to check: task IDs in order, per group for planned and suggestions (empty groups included), and per list for all and completed (empty lists left out).",
+  "taskDefaults": {"important": false, "dueDate": null, "assigneeId": null, "position": "a0", "completedAt": null, "createdAt": "2026-01-01T00:00:00.000Z", "createdBy": "anna"},
+  "cases": [
+    {
+      "name": "My Day holds the open tasks added today: starred first, then in My Day order, without a place last",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1"},
+        {"id": "t2", "listId": "l2"},
+        {"id": "t3", "listId": "l1", "important": true},
+        {"id": "t4", "listId": "l1"},
+        {"id": "t5", "listId": "l1"},
+        {"id": "t6", "listId": "l1"},
+        {"id": "t7", "listId": "l1", "completedAt": "2026-12-15T08:00:00.000Z"},
+        {"id": "t8", "listId": "l1", "completedAt": "2026-12-15T10:00:00.000Z"}
+      ],
+      "taskPrefs": [
+        {"taskId": "t1", "myDayDate": "2026-12-15", "myDayPosition": "a2"},
+        {"taskId": "t2", "myDayDate": "2026-12-15", "myDayPosition": "a0"},
+        {"taskId": "t3", "myDayDate": "2026-12-15", "myDayPosition": "a5"},
+        {"taskId": "t4", "myDayDate": "2026-12-14", "myDayPosition": "a1"},
+        {"taskId": "t6", "myDayDate": "2026-12-15", "myDayPosition": null},
+        {"taskId": "t7", "myDayDate": "2026-12-15", "myDayPosition": "a3"},
+        {"taskId": "t8", "myDayDate": "2026-12-15", "myDayPosition": "a4"}
+      ],
+      "expect": {
+        "myDay": ["t3", "t2", "t1", "t6"],
+        "myDayCompleted": ["t8", "t7"]
+      }
+    },
+    {
+      "name": "Important holds the open starred tasks, in the order of the lists, then of each list",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l2", "important": true},
+        {"id": "t2", "listId": "l1", "important": true, "position": "a1"},
+        {"id": "t3", "listId": "l1", "important": true},
+        {"id": "t4", "listId": "l3", "important": true},
+        {"id": "t5", "listId": "l1", "important": true, "completedAt": "2026-12-14T08:00:00.000Z"},
+        {"id": "t6", "listId": "l1"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "important": ["t3", "t2", "t1", "t4"]
+      }
+    },
+    {
+      "name": "Planned groups the open tasks with a due date, with weeks from Monday, on a Tuesday",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-10"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-14"},
+        {"id": "t3", "listId": "l2", "dueDate": "2026-12-15"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-15", "position": "a5"},
+        {"id": "t5", "listId": "l1", "dueDate": "2026-12-16"},
+        {"id": "t6", "listId": "l1", "dueDate": "2026-12-17"},
+        {"id": "t7", "listId": "l1", "dueDate": "2026-12-20"},
+        {"id": "t8", "listId": "l1", "dueDate": "2026-12-21"},
+        {"id": "t9", "listId": "l1", "dueDate": "2026-12-27"},
+        {"id": "t10", "listId": "l1", "dueDate": "2026-12-28"},
+        {"id": "t11", "listId": "l1", "dueDate": "2027-03-01"},
+        {"id": "t12", "listId": "l1", "dueDate": "2026-12-15", "completedAt": "2026-12-15T08:00:00.000Z"},
+        {"id": "t13", "listId": "l1"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "planned": {"earlier": ["t1", "t2"], "today": ["t4", "t3"], "tomorrow": ["t5"], "laterThisWeek": ["t6", "t7"], "nextWeek": ["t8", "t9"], "later": ["t10", "t11"]},
+        "plannedFilters": {"overdue": ["t1", "t2"], "today": ["t4", "t3"], "tomorrow": ["t5"], "thisWeek": ["t4", "t3", "t5", "t6", "t7"]}
+      }
+    },
+    {
+      "name": "Planned with weeks from Monday, on a Sunday: nothing is later this week, and next week starts after tomorrow",
+      "today": "2026-12-20",
+      "now": "2026-12-20T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-19"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-20"},
+        {"id": "t3", "listId": "l1", "dueDate": "2026-12-21"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-22"},
+        {"id": "t5", "listId": "l1", "dueDate": "2026-12-27"},
+        {"id": "t6", "listId": "l1", "dueDate": "2026-12-28"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "planned": {"earlier": ["t1"], "today": ["t2"], "tomorrow": ["t3"], "laterThisWeek": [], "nextWeek": ["t4", "t5"], "later": ["t6"]},
+        "plannedFilters": {"overdue": ["t1"], "today": ["t2"], "tomorrow": ["t3"], "thisWeek": ["t2"]}
+      }
+    },
+    {
+      "name": "Planned with weeks from Monday, on a Saturday: tomorrow is Sunday",
+      "today": "2026-12-19",
+      "now": "2026-12-19T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-20"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-21"},
+        {"id": "t3", "listId": "l1", "dueDate": "2026-12-27"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-28"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "planned": {"earlier": [], "today": [], "tomorrow": ["t1"], "laterThisWeek": [], "nextWeek": ["t2", "t3"], "later": ["t4"]},
+        "plannedFilters": {"overdue": [], "today": [], "tomorrow": ["t1"], "thisWeek": ["t1"]}
+      }
+    },
+    {
+      "name": "Planned with weeks from Sunday, on a Tuesday: the week ends on Saturday",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 0,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-14"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-16"},
+        {"id": "t3", "listId": "l1", "dueDate": "2026-12-17"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-19"},
+        {"id": "t5", "listId": "l1", "dueDate": "2026-12-20"},
+        {"id": "t6", "listId": "l1", "dueDate": "2026-12-26"},
+        {"id": "t7", "listId": "l1", "dueDate": "2026-12-27"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "planned": {"earlier": ["t1"], "today": [], "tomorrow": ["t2"], "laterThisWeek": ["t3", "t4"], "nextWeek": ["t5", "t6"], "later": ["t7"]},
+        "plannedFilters": {"overdue": ["t1"], "today": [], "tomorrow": ["t2"], "thisWeek": ["t2", "t3", "t4"]}
+      }
+    },
+    {
+      "name": "Planned with weeks from Sunday, on a Saturday: tomorrow starts next week",
+      "today": "2026-12-19",
+      "now": "2026-12-19T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 0,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-19"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-20"},
+        {"id": "t3", "listId": "l1", "dueDate": "2026-12-21"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-26"},
+        {"id": "t5", "listId": "l1", "dueDate": "2026-12-27"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "planned": {"earlier": [], "today": ["t1"], "tomorrow": ["t2"], "laterThisWeek": [], "nextWeek": ["t3", "t4"], "later": ["t5"]},
+        "plannedFilters": {"overdue": [], "today": ["t1"], "tomorrow": ["t2"], "thisWeek": ["t1"]}
+      }
+    },
+    {
+      "name": "Planned with weeks from Saturday, on a Thursday: the week ends on Friday",
+      "today": "2026-12-17",
+      "now": "2026-12-17T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 6,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-18"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-19"},
+        {"id": "t3", "listId": "l1", "dueDate": "2026-12-25"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-26"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "planned": {"earlier": [], "today": [], "tomorrow": ["t1"], "laterThisWeek": [], "nextWeek": ["t2", "t3"], "later": ["t4"]},
+        "plannedFilters": {"overdue": [], "today": [], "tomorrow": ["t1"], "thisWeek": ["t1"]}
+      }
+    },
+    {
+      "name": "Assigned to me holds the open tasks assigned to the user, in the order of the lists, starred first in each list",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l2", "assigneeId": "anna"},
+        {"id": "t2", "listId": "l1", "assigneeId": "anna", "position": "a3"},
+        {"id": "t3", "listId": "l1", "assigneeId": "anna", "important": true, "position": "a9"},
+        {"id": "t4", "listId": "l1", "assigneeId": "bram"},
+        {"id": "t5", "listId": "l1", "assigneeId": "anna", "completedAt": "2026-12-14T08:00:00.000Z"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "assignedToMe": ["t3", "t2", "t1"]
+      }
+    },
+    {
+      "name": "All and Completed group the tasks by list, in the order of the lists, without empty lists",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l2", "position": "a1"},
+        {"id": "t2", "listId": "l2"},
+        {"id": "t3", "listId": "l1"},
+        {"id": "t4", "listId": "l3", "completedAt": "2026-12-15T10:00:00.000Z"},
+        {"id": "t5", "listId": "l1", "completedAt": "2026-12-15T09:00:00.000Z"},
+        {"id": "t6", "listId": "l1", "completedAt": "2026-12-15T11:00:00.000Z"}
+      ],
+      "taskPrefs": [],
+      "expect": {
+        "all": [["l1", ["t3"]], ["l2", ["t2", "t1"]]],
+        "completed": [["l1", ["t6", "t5"]], ["l3", ["t4"]]]
+      }
+    },
+    {
+      "name": "Suggestions: each task in the first group it fits, leaving out completed tasks and tasks in My Day",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-14"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-10"},
+        {"id": "t3", "listId": "l1", "dueDate": "2026-12-15"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-16"},
+        {"id": "t5", "listId": "l1", "dueDate": "2026-12-17"},
+        {"id": "t6", "listId": "l1", "dueDate": "2026-12-14"},
+        {"id": "t7", "listId": "l1"},
+        {"id": "t8", "listId": "l1", "dueDate": "2026-12-13"},
+        {"id": "t9", "listId": "l1"},
+        {"id": "t10", "listId": "l1", "createdAt": "2026-12-14T09:00:00.000Z"},
+        {"id": "t11", "listId": "l1", "createdAt": "2026-12-08T13:00:00.000Z"},
+        {"id": "t12", "listId": "l1", "createdAt": "2026-12-08T11:00:00.000Z"},
+        {"id": "t13", "listId": "l1", "createdAt": "2026-12-14T09:00:00.000Z", "createdBy": "bram"},
+        {"id": "t14", "listId": "l1", "dueDate": "2026-12-14", "completedAt": "2026-12-14T20:00:00.000Z"},
+        {"id": "t15", "listId": "l1", "createdAt": "2026-12-15T10:00:00.000Z"},
+        {"id": "t16", "listId": "l1", "createdAt": "2026-12-14T09:00:00.000Z", "dueDate": "2026-12-30"}
+      ],
+      "taskPrefs": [
+        {"taskId": "t6", "myDayDate": "2026-12-15", "myDayPosition": "a0"},
+        {"taskId": "t7", "myDayDate": "2026-12-12", "myDayPosition": "a0"},
+        {"taskId": "t8", "myDayDate": "2026-12-14", "myDayPosition": "a1"},
+        {"taskId": "t9", "myDayDate": "2026-12-13", "myDayPosition": "a2"},
+        {"taskId": "t15", "myDayDate": "2026-12-14", "myDayPosition": "a3"},
+        {"taskId": "t10", "myDayDate": null, "myDayPosition": "a4"}
+      ],
+      "expect": {
+        "suggestions": {"overdue": ["t1", "t8", "t2"], "dueSoon": ["t3", "t4"], "earlierInMyDay": ["t15", "t9", "t7"], "recentlyAdded": ["t10", "t11"]}
+      }
+    },
+    {
+      "name": "Suggestions: at most ten in a group, the most recent first; a task left out does not move to another group",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1", "dueDate": "2026-12-01"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-02"},
+        {"id": "t3", "listId": "l1", "dueDate": "2026-12-03"},
+        {"id": "t4", "listId": "l1", "dueDate": "2026-12-04"},
+        {"id": "t5", "listId": "l1", "dueDate": "2026-12-05"},
+        {"id": "t6", "listId": "l1", "dueDate": "2026-12-06"},
+        {"id": "t7", "listId": "l1", "dueDate": "2026-12-07"},
+        {"id": "t8", "listId": "l1", "dueDate": "2026-12-08"},
+        {"id": "t9", "listId": "l1", "dueDate": "2026-12-09"},
+        {"id": "t10", "listId": "l1", "dueDate": "2026-12-10"},
+        {"id": "t11", "listId": "l1", "dueDate": "2026-12-11"},
+        {"id": "t12", "listId": "l1", "dueDate": "2026-12-12"}
+      ],
+      "taskPrefs": [
+        {"taskId": "t1", "myDayDate": "2026-12-14", "myDayPosition": "a0"}
+      ],
+      "expect": {
+        "suggestions": {"overdue": ["t12", "t11", "t10", "t9", "t8", "t7", "t6", "t5", "t4", "t3"], "dueSoon": [], "earlierInMyDay": [], "recentlyAdded": []}
+      }
+    }
+  ]
+}

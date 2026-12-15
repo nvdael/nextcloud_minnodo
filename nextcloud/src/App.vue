@@ -24,10 +24,11 @@ const interval = (minnodo?.pollInterval ?? 5) * 1000
 let timer: ReturnType<typeof setInterval> | undefined
 
 /**
- * Syncs when the tab is visible.
+ * Syncs when the tab is visible, and moves My Day to the next day after midnight.
  */
 function syncIfVisible(): void {
 	if (document.visibilityState === 'visible') {
+		store.refreshDay()
 		void store.sync()
 	}
 }

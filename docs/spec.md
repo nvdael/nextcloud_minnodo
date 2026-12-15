@@ -82,6 +82,17 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Proposed:** adding a task in a smart list puts it in the default list *Tasks*, with the smart
   list's property: in *Important* it is starred, in *My Day* it is added to My Day, in *Planned*
   it is due today. In *Assigned to me* it is assigned to you.
+- **Decided:** weeks (in *Planned* and in its filter) start on the user's first day of the week,
+  taken from Nextcloud; see [Your settings](#your-settings).
+- **Proposed:** the order without a sort choice.
+  - *My Day*: starred tasks first, then in the order they were added or dragged; its completed
+    tasks below, the last completed first.
+  - *Important* and *Assigned to me*: in the order of the lists in the navigation, and within a
+    list as the list shows them.
+  - *Planned*: by due date, and on the same date in the order of the lists.
+  - *All*: by list; *Completed*: by list, the last completed first.
+  - In a smart list a task shows the name of its list; outside My Day it also shows whether it is
+    in My Day.
 
 ## Lists
 
@@ -223,6 +234,10 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
   Each group shows at most ten tasks. A task is never in two groups, and tasks already in My Day
   are left out.
+- **Proposed:** each group of suggestions shows the most relevant first: *Overdue* the latest due
+  date first, *Due today and tomorrow* the earliest first, *Earlier in My Day* the latest day
+  first, *Recently added* the newest first. A task is in the first group it fits, even when that
+  group is full.
 - **Decided:** "today" is the day in the user's own time zone.
 
 ## Repeating tasks
@@ -340,6 +355,10 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 ### Your settings
 
+- **Decided:** a setting Nextcloud already has is taken from Nextcloud, and Minnodo has none of
+  its own for it. So far that is the **first day of the week**: the one the user chose in
+  Nextcloud's personal settings, or else the one of their Nextcloud locale. It applies on the web
+  and on Android.
 - **Decided:** these settings, as in To Do. Each is yours alone and the same on every device.
   **Proposed:** the defaults.
 

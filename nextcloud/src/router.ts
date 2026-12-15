@@ -1,29 +1,81 @@
+import type { RouteLocationNormalized, RouteRecordRaw } from 'vue-router'
+import type { SmartListId } from './model/smartLists.ts'
+
 import { generateUrl } from '@nextcloud/router'
 import { createRouter, createWebHistory } from 'vue-router'
+import SuggestionsPanel from './components/SuggestionsPanel.vue'
 import TaskSidebar from './components/TaskSidebar.vue'
 import ListView from './views/ListView.vue'
+import SmartListView from './views/SmartListView.vue'
+import { SMART_LISTS } from './model/smartLists.ts'
+
+declare module 'vue-router' {
+	interface RouteMeta {
+		/** The smart list on screen, if it is one. */
+		smartList?: SmartListId
+	}
+}
+
+/** Where each smart list is; My Day is the start. */
+const PATHS: Record<SmartListId, string> = {
+	myDay: '',
+	important: '/important',
+	planned: '/planned',
+	assigned: '/assigned',
+	all: '/all',
+	completed: '/completed',
+}
 
 /**
- * The addresses of the web client (docs/nextcloud-app.md#addresses). Until My Day exists, the
- * start shows the default list. An address with a task shows it in the sidebar, next to its list.
+ * The task in an address, for the sidebar.
+ *
+ * @param route the address
+ */
+function taskProps(route: RouteLocationNormalized): { taskId: string } {
+	return { taskId: String(route.params.taskId) }
+}
+
+/**
+ * The addresses of a smart list: the list, and the list with a task in the sidebar.
+ *
+ * @param smartList the smart list
+ */
+function smartListRoutes(smartList: SmartListId): RouteRecordRaw[] {
+	const path = PATHS[smartList]
+	return [
+		{ path: path === '' ? '/' : path, name: smartList, component: SmartListView, props: { smartList }, meta: { smartList } },
+		{
+			path: `${path}/tasks/:taskId`,
+			name: `${smartList}-task`,
+			components: { default: SmartListView, sidebar: TaskSidebar },
+			props: { default: (route) => ({ smartList, ...taskProps(route) }), sidebar: taskProps },
+			meta: { smartList },
+		},
+	]
+}
+
+/**
+ * The addresses of the web client (docs/nextcloud-app.md#addresses). An address with a task shows
+ * it in the sidebar, next to the list it was opened from.
  */
 export const router = createRouter({
 	history: createWebHistory(generateUrl('/apps/minnodo')),
 	routes: [
-		{ path: '/', name: 'home', component: ListView },
+		...SMART_LISTS.flatMap(smartListRoutes),
 		{
-			path: '/tasks/:taskId',
-			name: 'home-task',
-			components: { default: ListView, sidebar: TaskSidebar },
-			props: { default: true, sidebar: true },
+			path: '/suggestions',
+			name: 'suggestions',
+			components: { default: SmartListView, sidebar: SuggestionsPanel },
+			props: { default: { smartList: 'myDay' } },
+			meta: { smartList: 'myDay' },
 		},
 		{ path: '/lists/:listId', name: 'list', component: ListView, props: true },
 		{
 			path: '/lists/:listId/tasks/:taskId',
 			name: 'list-task',
 			components: { default: ListView, sidebar: TaskSidebar },
-			props: { default: true, sidebar: true },
+			props: { default: true, sidebar: taskProps },
 		},
-		{ path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
+		{ path: '/:pathMatch(.*)*', redirect: { name: 'myDay' } },
 	],
 })

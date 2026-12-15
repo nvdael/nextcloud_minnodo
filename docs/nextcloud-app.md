@@ -181,17 +181,18 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/router.ts` | The addresses, see below. |
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
-| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, sorting, dates, repeat rules; later smart lists and My Day suggestions. The rules shared with Android are tested against `testdata/`. |
+| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, sorting, dates, repeat rules, the smart lists and the My Day suggestions. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation, task row, task sidebar, add-task bar, share dialog, settings dialog, date and repeat pickers. |
+| `src/components/` | Navigation, task row, task sidebar, suggestions panel, add-task bar, share dialog, settings dialog, date and repeat pickers. |
 
 ### Addresses
 
 | Address | Shows |
 |---|---|
-| `/apps/minnodo/` | My Day; until My Day is built, the default list |
+| `/apps/minnodo/` | My Day |
+| `/apps/minnodo/suggestions` | My Day, with its suggestions in the sidebar |
 | `/apps/minnodo/important`, `/planned`, `/assigned`, `/all`, `/completed` | The smart lists |
-| `/apps/minnodo/lists/<listId>` | A list |
+| `/apps/minnodo/lists/<listId>` | A list, the default list *Tasks* too |
 | `…/tasks/<taskId>` after any of the above | The same, with the task open in the sidebar |
 | `/apps/minnodo/search?q=…` | Search |
 | `/apps/minnodo/invite/<token>` | Joining a list with a link |
@@ -215,6 +216,14 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 - Clicking a task opens it in the sidebar at its own address, so the browser's Back button closes
   it again. The title is saved with Enter, the note when it loses focus or another task opens,
   every other field at once. When the task is deleted, here or elsewhere, the sidebar closes.
+- My Day and the smart lists are worked out in the browser from the synced rows, with the rules in
+  `src/model/smartLists.ts` (the cases are in `testdata/smart-lists.json`). "Today" moves on with
+  the first poll after midnight, so My Day starts empty again while the tab stays open. The first
+  day of the week, for *Planned* and the days of a repeat, is Nextcloud's (`getFirstDay()` from
+  `@nextcloud/l10n`, the same value as `firstDayOfWeek` in `/sync`).
+- The navigation shows My Day, Important, Planned and Assigned to me. All and Completed are off by
+  default ([settings](spec.md#your-settings)); until the settings are built they are only reached
+  by their address.
 - Completing a repeating task creates the next task at once, in the same place in the list, as
   [sync.md](sync.md#repeating-tasks) describes. A task that already has its next task, because
   it was completed before, gets no second one.

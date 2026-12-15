@@ -258,6 +258,71 @@ describe('the sync store', () => {
 		expect(store.task('t1')).toMatchObject({ repeat: null, dueDate: null })
 	})
 
+	it('adds tasks to My Day at the bottom, and removes them', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1' }), aTask({ id: 't2', listId: 'l1' })],
+			taskPrefs: [{ taskId: 't1', myDayDate: today(), myDayPosition: 'a5', seq: 1 }],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.addToMyDay('t2')
+		expect(store.myDay.open.map((task) => task.id)).toEqual(['t1', 't2'])
+		expect(store.isInMyDay('t2')).toBe(true)
+		const sent = sendMock.mock.calls[0]?.[1][0]
+		expect(sent).toMatchObject({ type: 'taskPref', op: 'upsert', id: 't2', fields: { myDayDate: today() } })
+		expect(String(sent?.fields?.myDayPosition) > 'a5').toBe(true)
+
+		store.removeFromMyDay('t1')
+		expect(store.myDay.open.map((task) => task.id)).toEqual(['t2'])
+		expect(store.isInMyDay('t1')).toBe(false)
+		expect(store.smartCounts.myDay).toBe(1)
+	})
+
+	it('empties My Day after midnight', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] })
+		try {
+			vi.setSystemTime(new Date(2026, 11, 15, 23, 59))
+			fetchMock.mockResolvedValueOnce(changes({
+				lists: [defaultList],
+				tasks: [aTask({ id: 't1', listId: 'l1' })],
+				taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-15', myDayPosition: 'a0', seq: 1 }],
+			}))
+			const store = useSyncStore()
+			await store.pull()
+			expect(store.myDay.open.map((task) => task.id)).toEqual(['t1'])
+
+			vi.setSystemTime(new Date(2026, 11, 16, 0, 1))
+			store.refreshDay()
+
+			expect(store.day).toBe('2026-12-16')
+			expect(store.myDay.open).toEqual([])
+			expect(store.suggestions.find((group) => group.group === 'earlierInMyDay')?.tasks.map((task) => task.id)).toEqual(['t1'])
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('adds a task typed in a smart list to Tasks, with the smart list\'s property', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList, aList({ id: 'l2' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.addTaskInSmartList('myDay', 'Call the plumber')
+		store.addTaskInSmartList('important', 'File taxes')
+		store.addTaskInSmartList('planned', 'Bins out')
+		store.addTaskInSmartList('assigned', 'Book a table')
+
+		expect(store.openTasksOf('l1').map((task) => task.title)).toEqual(['File taxes', 'Call the plumber', 'Bins out', 'Book a table'])
+		expect(store.myDay.open.map((task) => task.title)).toEqual(['Call the plumber'])
+		expect(store.important.map((task) => task.title)).toEqual(['File taxes'])
+		expect(store.plannedTasks('today').flatMap((group) => group.tasks.map((task) => task.title))).toEqual(['Bins out'])
+		expect(store.assignedToMe.map((task) => task.title)).toEqual(['Book a table'])
+	})
+
 	it('knows which lists the user owns', async () => {
 		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList, aList({ id: 'l2', ownerId: 'bram' })] }))
 		const store = useSyncStore()

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { Repeat } from '../api/types.ts'
 
-import { mdiCalendarArrowRight, mdiCalendarEdit, mdiCalendarMonth, mdiCalendarOutline, mdiCalendarRemove, mdiCalendarStar, mdiCalendarToday, mdiCalendarWeek, mdiCalendarWeekBegin, mdiDelete, mdiRepeat, mdiRepeatOff, mdiStar, mdiStarOutline } from '@mdi/js'
+import { mdiCalendarArrowRight, mdiCalendarEdit, mdiCalendarMonth, mdiCalendarOutline, mdiCalendarRemove, mdiCalendarStar, mdiCalendarToday, mdiCalendarWeek, mdiCalendarWeekBegin, mdiClose, mdiDelete, mdiRepeat, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionInput from '@nextcloud/vue/components/NcActionInput'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -27,12 +27,11 @@ import { repeatLabel, WORKDAYS } from './repeat.ts'
  */
 const props = defineProps<{
 	taskId: string
-	/** The list in the address; none when the task was opened from the default list. */
-	listId?: string
 }>()
 
 const store = useSyncStore()
 const router = useRouter()
+const route = useRoute()
 
 const task = computed(() => store.task(props.taskId))
 const list = computed(() => task.value === null ? null : store.list(task.value.listId))
@@ -70,10 +69,10 @@ watch([() => store.loaded, task], ([loaded, current]) => {
 }, { immediate: true })
 
 /**
- * Closes the sidebar, back to the list.
+ * Closes the sidebar, back to the list it was opened from: the address without the task.
  */
 function close(): void {
-	void router.push(props.listId === undefined ? { name: 'home' } : { name: 'list', params: { listId: props.listId } })
+	void router.push(route.path.replace(/\/tasks\/[^/]+$/, '') || '/')
 }
 
 /**
@@ -189,6 +188,32 @@ const completedText = computed(() => task.value?.completedAt
 		</template>
 
 		<div class="task-details">
+			<div class="task-details__row">
+				<NcButton v-if="!store.isInMyDay(task.id)" variant="tertiary" @click="store.addToMyDay(task.id)">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiWhiteBalanceSunny" />
+					</template>
+					{{ t('minnodo', 'Add to My Day') }}
+				</NcButton>
+				<template v-else>
+					<span class="task-details__my-day">
+						<span class="task-details__icon">
+							<NcIconSvgWrapper :path="mdiWhiteBalanceSunny" />
+						</span>
+						{{ t('minnodo', 'Added to My Day') }}
+					</span>
+					<NcButton
+						variant="tertiary"
+						:aria-label="t('minnodo', 'Remove from My Day')"
+						:title="t('minnodo', 'Remove from My Day')"
+						@click="store.removeFromMyDay(task.id)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiClose" />
+						</template>
+					</NcButton>
+				</template>
+			</div>
+
 			<div class="task-details__row">
 				<NcActions
 					:menuName="dueText"
@@ -347,6 +372,23 @@ const completedText = computed(() => task.value?.completedAt
 	display: flex;
 	align-items: center;
 	gap: var(--default-grid-baseline);
+}
+
+.task-details__my-day {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	min-height: var(--default-clickable-area);
+	padding-inline-end: calc(var(--default-grid-baseline) * 3);
+	color: var(--color-primary-element);
+	font-weight: bold;
+}
+
+.task-details__icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--default-clickable-area);
 }
 
 .task-details__star--on {

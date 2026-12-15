@@ -1,14 +1,18 @@
 import type { Mutation, Repeat, Task, TaskList } from '../api/types.ts'
+import type { PlannedFilter, SmartListData, SmartListId } from '../model/smartLists.ts'
 import type { ServerState } from '../model/state.ts'
 
 import { getCurrentUser } from '@nextcloud/auth'
+import { getFirstDay } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { Clock } from '../model/clock.ts'
 import { today } from '../model/dates.ts'
 import { completedTasks, openTasks, positionAtEnd, sortLists } from '../model/lists.ts'
+import { keyBetween } from '../model/positions.ts'
 import { nextTaskFields, nextTaskId } from '../model/repeat.ts'
+import * as smartLists from '../model/smartLists.ts'
 import { applyMutations, emptyState, withChanges } from '../model/state.ts'
 import { uuidV4, uuidV7 } from '../model/uuid.ts'
 
@@ -20,6 +24,15 @@ import { uuidV4, uuidV7 } from '../model/uuid.ts'
  * until a sync after the server answered it, so the screen never flips back while it is on its
  * way. A rejected mutation is dropped, which puts the server's data back.
  */
+
+/** What a task added in a smart list gets besides its title (docs/spec.md#smart-lists). */
+export interface NewTaskExtras {
+	important?: boolean
+	dueDate?: string
+	assigneeId?: string
+	/** Whether to add it to My Day. */
+	myDay?: boolean
+}
 
 /** The most mutations in one POST /sync. */
 const BATCH_SIZE = 500
@@ -46,6 +59,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	/** Whether the server could not be reached at the last attempt. */
 	const offline = ref(false)
 	const entries = ref<Entry[]>([])
+	/** Today's date, for My Day and the smart lists; see refreshDay. */
+	const day = ref(today())
 	/** Told about problems the user should hear about. */
 	const listeners: ((problem: Problem) => void)[] = []
 
@@ -61,6 +76,48 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		}
 		return counts
 	})
+
+	const smartData = computed<SmartListData>(() => ({
+		lists: lists.value,
+		tasks: [...view.value.tasks.values()],
+		taskPrefs: view.value.taskPrefs,
+		today: day.value,
+		// Nextcloud's own setting, or else its locale's: Minnodo has none (docs/spec.md#smart-lists).
+		firstDayOfWeek: getFirstDay(),
+		userId,
+	}))
+	const myDay = computed(() => smartLists.myDay(smartData.value))
+	const important = computed(() => smartLists.important(smartData.value))
+	const assignedToMe = computed(() => smartLists.assignedToMe(smartData.value))
+	const planned = computed(() => smartLists.planned(smartData.value))
+	const allByList = computed(() => smartLists.all(smartData.value))
+	const completedByList = computed(() => smartLists.completed(smartData.value))
+	const suggestions = computed(() => smartLists.suggestions(smartData.value, Date.now()))
+	/** How many tasks each smart list shows, for the navigation. Completed has no count. */
+	const smartCounts = computed<Partial<Record<SmartListId, number>>>(() => ({
+		myDay: myDay.value.open.length,
+		important: important.value.length,
+		planned: planned.value.reduce((count, group) => count + group.tasks.length, 0),
+		assigned: assignedToMe.value.length,
+		all: allByList.value.reduce((count, group) => count + group.tasks.length, 0),
+	}))
+
+	/**
+	 * The planned tasks in groups by due date, filtered.
+	 *
+	 * @param filter which tasks to show
+	 */
+	function plannedTasks(filter: PlannedFilter): ReturnType<typeof smartLists.planned> {
+		return filter === 'all' ? planned.value : smartLists.planned(smartData.value, filter)
+	}
+
+	/**
+	 * Moves to the next day when midnight has passed: My Day starts empty again. Called with every
+	 * poll.
+	 */
+	function refreshDay(): void {
+		day.value = today()
+	}
 
 	/**
 	 * A list, if the user has it.
@@ -78,6 +135,15 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 */
 	function task(taskId: string): Task | null {
 		return view.value.tasks.get(taskId) ?? null
+	}
+
+	/**
+	 * Whether a task is in the user's My Day today.
+	 *
+	 * @param taskId the task
+	 */
+	function isInMyDay(taskId: string): boolean {
+		return smartLists.isInMyDay(view.value.taskPrefs.get(taskId), day.value)
 	}
 
 	/**
@@ -321,10 +387,65 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 *
 	 * @param listId the list
 	 * @param title its title
+	 * @param extras what it gets besides its title
+	 * @return the new task's ID
 	 */
-	function addTask(listId: string, title: string): void {
+	function addTask(listId: string, title: string, extras: NewTaskExtras = {}): string {
+		const { myDay: toMyDay = false, ...fields } = extras
+		const id = uuidV7()
 		const position = positionAtEnd(tasksOf(listId))
-		mutate({ type: 'task', op: 'upsert', id: uuidV7(), fields: { listId, title, position } })
+		mutate({ type: 'task', op: 'upsert', id, fields: { listId, title, position, ...fields } })
+		if (toMyDay) {
+			addToMyDay(id)
+		}
+		return id
+	}
+
+	/**
+	 * Adds a task typed in a smart list: it goes to the default list, with the smart list's
+	 * property (docs/spec.md#smart-lists).
+	 *
+	 * @param smartList the smart list
+	 * @param title its title
+	 */
+	function addTaskInSmartList(smartList: SmartListId, title: string): void {
+		const list = defaultList.value
+		if (list === null) {
+			return
+		}
+		const extras: Record<SmartListId, NewTaskExtras> = {
+			myDay: { myDay: true },
+			important: { important: true },
+			planned: { dueDate: day.value },
+			assigned: { assigneeId: userId },
+			all: {},
+			completed: {},
+		}
+		addTask(list.id, title, extras[smartList])
+	}
+
+	/**
+	 * Adds a task to the user's My Day, at the bottom.
+	 *
+	 * @param taskId the task
+	 */
+	function addToMyDay(taskId: string): void {
+		let last: string | null = null
+		for (const pref of view.value.taskPrefs.values()) {
+			if (pref.myDayDate === day.value && pref.myDayPosition !== null && (last === null || pref.myDayPosition > last)) {
+				last = pref.myDayPosition
+			}
+		}
+		mutate({ type: 'taskPref', op: 'upsert', id: taskId, fields: { myDayDate: day.value, myDayPosition: keyBetween(last, null) } })
+	}
+
+	/**
+	 * Removes a task from the user's My Day.
+	 *
+	 * @param taskId the task
+	 */
+	function removeFromMyDay(taskId: string): void {
+		mutate({ type: 'taskPref', op: 'upsert', id: taskId, fields: { myDayDate: null, myDayPosition: null } })
 	}
 
 	/**
@@ -409,12 +530,24 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	return {
+		userId,
 		loaded,
 		offline,
+		day,
 		lists,
 		defaultList,
+		myDay,
+		important,
+		assignedToMe,
+		allByList,
+		completedByList,
+		suggestions,
+		smartCounts,
+		plannedTasks,
+		refreshDay,
 		list,
 		task,
+		isInMyDay,
 		isOwner,
 		openCount,
 		openTasksOf,
@@ -426,6 +559,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		renameList,
 		deleteList,
 		addTask,
+		addTaskInSmartList,
+		addToMyDay,
+		removeFromMyDay,
 		setCompleted,
 		setImportant,
 		renameTask,
