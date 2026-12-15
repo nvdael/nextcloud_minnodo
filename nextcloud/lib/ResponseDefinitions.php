@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Minnodo;
+
+/**
+ * The shapes of the API, for Psalm and for openapi.json. See docs/api.md.
+ *
+ * @psalm-type MinnodoError = array{
+ *     error: 'invalid',
+ *     message: string,
+ * }
+ *
+ * @psalm-type MinnodoList = array{
+ *     id: string,
+ *     ownerId: string,
+ *     name: string,
+ *     theme: string,
+ *     isDefault: bool,
+ *     inviteToken: ?string,
+ *     createdAt: string,
+ *     seq: int,
+ *     deletedAt: ?string,
+ * }
+ *
+ * @psalm-type MinnodoAccess = array{
+ *     listId: string,
+ *     role: 'owner'|'member',
+ *     granted: bool,
+ *     seq: int,
+ * }
+ *
+ * @psalm-type MinnodoRepeat = array{
+ *     frequency: 'daily'|'weekly'|'monthly'|'yearly',
+ *     interval: int,
+ *     weekdays?: list<'mo'|'tu'|'we'|'th'|'fr'|'sa'|'su'>,
+ * }
+ *
+ * @psalm-type MinnodoTask = array{
+ *     id: string,
+ *     listId: string,
+ *     title: string,
+ *     note: string,
+ *     important: bool,
+ *     dueDate: ?string,
+ *     repeat: ?MinnodoRepeat,
+ *     categories: list<string>,
+ *     assigneeId: ?string,
+ *     position: string,
+ *     completedAt: ?string,
+ *     completedBy: ?string,
+ *     previousId: ?string,
+ *     createdAt: string,
+ *     createdBy: string,
+ *     seq: int,
+ *     deletedAt: ?string,
+ * }
+ *
+ * @psalm-type MinnodoPerson = array{
+ *     id: string,
+ *     displayName: string,
+ * }
+ *
+ * @psalm-type MinnodoChanges = array{
+ *     cursor: string,
+ *     hasMore: bool,
+ *     resyncRequired: bool,
+ *     serverTime: string,
+ *     lists: list<MinnodoList>,
+ *     access: list<MinnodoAccess>,
+ *     tasks: list<MinnodoTask>,
+ *     people: list<MinnodoPerson>,
+ * }
+ *
+ * @psalm-type MinnodoMutation = array{
+ *     type: string,
+ *     op: 'upsert'|'delete',
+ *     id: string,
+ *     clock: int,
+ *     fields?: array<string, mixed>,
+ * }
+ *
+ * @psalm-type MinnodoMutationResult = array{
+ *     status: 'applied'|'ignored'|'rejected',
+ *     reason?: 'forbidden'|'notFound'|'invalid'|'limit',
+ * }
+ *
+ * @psalm-type MinnodoMutationResults = array{
+ *     serverTime: string,
+ *     results: list<MinnodoMutationResult>,
+ * }
+ *
+ * @psalm-type MinnodoCapabilities = array{
+ *     version: string,
+ *     apiVersion: int,
+ *     pollInterval: int,
+ *     maxAttachmentSize: int,
+ * }
+ *
+ * @psalm-suppress UnusedClass It only holds the types, which the other classes import.
+ */
+final class ResponseDefinitions {
+}

@@ -15,8 +15,17 @@
 			<directory name="vendor"/>
 		</ignoreFiles>
 	</projectFiles>
-	<!-- Nextcloud's public API (nextcloud/ocp), for knowing its classes, not for checking them. -->
+	<!-- Nextcloud's public API (nextcloud/ocp) and the Doctrine DBAL it returns in migrations, for
+	     knowing their classes, not for checking them. -->
 	<extraFiles>
 		<directory name="vendor"/>
 	</extraFiles>
+	<issueHandlers>
+		<!-- Nextcloud's dependency injection creates the controllers and services. -->
+		<PossiblyUnusedMethod>
+			<errorLevel type="suppress">
+				<referencedMethod name="*::__construct"/>
+			</errorLevel>
+		</PossiblyUnusedMethod>
+	</issueHandlers>
 </psalm>

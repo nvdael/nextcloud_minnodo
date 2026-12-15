@@ -1,0 +1,717 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "minnodo",
+        "version": "0.0.1",
+        "description": "Tasks with My Day, smart lists, steps, reminders and shared lists",
+        "license": {
+            "name": "MIT"
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "basic_auth": {
+                "type": "http",
+                "scheme": "basic"
+            },
+            "bearer_auth": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        },
+        "schemas": {
+            "Access": {
+                "type": "object",
+                "required": [
+                    "listId",
+                    "role",
+                    "granted",
+                    "seq"
+                ],
+                "properties": {
+                    "listId": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "owner",
+                            "member"
+                        ]
+                    },
+                    "granted": {
+                        "type": "boolean"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            },
+            "Capabilities": {
+                "type": "object",
+                "required": [
+                    "minnodo"
+                ],
+                "properties": {
+                    "minnodo": {
+                        "$ref": "#/components/schemas/Capabilities"
+                    }
+                }
+            },
+            "Changes": {
+                "type": "object",
+                "required": [
+                    "cursor",
+                    "hasMore",
+                    "resyncRequired",
+                    "serverTime",
+                    "lists",
+                    "access",
+                    "tasks",
+                    "people"
+                ],
+                "properties": {
+                    "cursor": {
+                        "type": "string"
+                    },
+                    "hasMore": {
+                        "type": "boolean"
+                    },
+                    "resyncRequired": {
+                        "type": "boolean"
+                    },
+                    "serverTime": {
+                        "type": "string"
+                    },
+                    "lists": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/List"
+                        }
+                    },
+                    "access": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Access"
+                        }
+                    },
+                    "tasks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Task"
+                        }
+                    },
+                    "people": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        }
+                    }
+                }
+            },
+            "Error": {
+                "type": "object",
+                "required": [
+                    "error",
+                    "message"
+                ],
+                "properties": {
+                    "error": {
+                        "type": "string",
+                        "enum": [
+                            "invalid"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
+            "List": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "ownerId",
+                    "name",
+                    "theme",
+                    "isDefault",
+                    "inviteToken",
+                    "createdAt",
+                    "seq",
+                    "deletedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "ownerId": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "theme": {
+                        "type": "string"
+                    },
+                    "isDefault": {
+                        "type": "boolean"
+                    },
+                    "inviteToken": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "deletedAt": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "Mutation": {
+                "type": "object",
+                "required": [
+                    "type",
+                    "op",
+                    "id",
+                    "clock"
+                ],
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    },
+                    "op": {
+                        "type": "string",
+                        "enum": [
+                            "upsert",
+                            "delete"
+                        ]
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "clock": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "fields": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object"
+                        }
+                    }
+                }
+            },
+            "MutationResult": {
+                "type": "object",
+                "required": [
+                    "status"
+                ],
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "applied",
+                            "ignored",
+                            "rejected"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string",
+                        "enum": [
+                            "forbidden",
+                            "notFound",
+                            "invalid",
+                            "limit"
+                        ]
+                    }
+                }
+            },
+            "MutationResults": {
+                "type": "object",
+                "required": [
+                    "serverTime",
+                    "results"
+                ],
+                "properties": {
+                    "serverTime": {
+                        "type": "string"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MutationResult"
+                        }
+                    }
+                }
+            },
+            "OCSMeta": {
+                "type": "object",
+                "required": [
+                    "status",
+                    "statuscode"
+                ],
+                "properties": {
+                    "status": {
+                        "type": "string"
+                    },
+                    "statuscode": {
+                        "type": "integer"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "totalitems": {
+                        "type": "string"
+                    },
+                    "itemsperpage": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Person": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "displayName"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Repeat": {
+                "type": "object",
+                "required": [
+                    "frequency",
+                    "interval"
+                ],
+                "properties": {
+                    "frequency": {
+                        "type": "string",
+                        "enum": [
+                            "daily",
+                            "weekly",
+                            "monthly",
+                            "yearly"
+                        ]
+                    },
+                    "interval": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "weekdays": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "mo",
+                                "tu",
+                                "we",
+                                "th",
+                                "fr",
+                                "sa",
+                                "su"
+                            ]
+                        }
+                    }
+                }
+            },
+            "Task": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "listId",
+                    "title",
+                    "note",
+                    "important",
+                    "dueDate",
+                    "repeat",
+                    "categories",
+                    "assigneeId",
+                    "position",
+                    "completedAt",
+                    "completedBy",
+                    "previousId",
+                    "createdAt",
+                    "createdBy",
+                    "seq",
+                    "deletedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "listId": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "important": {
+                        "type": "boolean"
+                    },
+                    "dueDate": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "repeat": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Repeat"
+                            }
+                        ]
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "assigneeId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "position": {
+                        "type": "string"
+                    },
+                    "completedAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "completedBy": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "previousId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "createdBy": {
+                        "type": "string"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "deletedAt": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            }
+        }
+    },
+    "paths": {
+        "/ocs/v2.php/apps/minnodo/api/v1/sync": {
+            "get": {
+                "operationId": "sync-changes",
+                "summary": "Get the changes since a cursor",
+                "description": "Every row the user may see with a change number above the cursor, in order of that number.",
+                "tags": [
+                    "sync"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "The cursor of the previous response; empty for a first sync",
+                        "schema": {
+                            "type": "string",
+                            "default": ""
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "The most rows in one response",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64",
+                            "minimum": 1,
+                            "maximum": 5000
+                        }
+                    },
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The changes",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Changes"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The cursor or the limit is not valid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "sync-mutate",
+                "summary": "Send a batch of changes",
+                "description": "The server applies each mutation on its own and answers with one result per mutation, in the same order. Sending the same batch again changes nothing.",
+                "tags": [
+                    "sync"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "deviceId": {
+                                        "type": "string",
+                                        "default": "",
+                                        "description": "The ID of the device that made the changes, a UUID"
+                                    },
+                                    "mutations": {
+                                        "type": "array",
+                                        "default": [],
+                                        "description": "The changes in the order they were made, at most 500",
+                                        "items": {
+                                            "$ref": "#/components/schemas/Mutation"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The result of each mutation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/MutationResults"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The device ID is not valid, or there are too many mutations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "$ref": "#/components/schemas/Error"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "page",
+            "description": "Serves the page that loads the web client."
+        },
+        {
+            "name": "sync",
+            "description": "GET and POST /sync: the changes since a cursor, and a batch of changes from a client. See docs/api.md#sync and docs/sync.md."
+        }
+    ]
+}

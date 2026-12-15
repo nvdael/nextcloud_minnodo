@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\AppInfo;
 
+use OCA\Minnodo\Capabilities;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -19,6 +20,7 @@ final class Application extends App implements IBootstrap {
 
 	#[\Override]
 	public function register(IRegistrationContext $context): void {
+		$context->registerCapability(Capabilities::class);
 	}
 
 	#[\Override]

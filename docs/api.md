@@ -74,12 +74,19 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   "settings":    [ { "key": "addToTop", "value": true, "seq": 4790 } ],
   "events":      [ … ],
   "taskMoves":   [ { "taskId": "…", "fromListId": "…", "seq": 4815 } ],
-  "people":      { "anna": "Anna de Vries", "bram": "Bram" }
+  "people":      [ { "id": "anna", "displayName": "Anna de Vries" },
+                   { "id": "bram", "displayName": "Bram" } ]
 }
 ```
 
-Every row carries `seq`, and `deletedAt` where rows can be deleted. Rows never include
-`field_clock`.
+- Every row carries `seq`, and `deletedAt` where rows can be deleted. Rows never include
+  `field_clock`.
+- `people` has the display names of the users the rows in this response mention. A user that no
+  longer exists has their user ID as display name.
+- A client treats an array that is missing as empty. The server sends the arrays of the data it
+  has: so far `lists`, `access`, `tasks` and `people`.
+- 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
+  1–5,000.
 
 ### `POST /sync`
 
@@ -97,7 +104,8 @@ per batch. The response:
 }
 ```
 
-`results` has one entry per mutation, in the same order.
+`results` has one entry per mutation, in the same order. The whole request gets 400 `invalid`
+when `deviceId` is not a UUID in lower case, or the batch has more than 500 mutations.
 
 ### `GET /lists/{listId}/snapshot`
 
@@ -163,7 +171,7 @@ Errors use the HTTP status, with an OCS envelope whose `data` has `error` (a fix
 | Status | `error` | When |
 |---|---|---|
 | 400 | `invalid` | A parameter or body is not valid. |
-| 400 | `defaultList` | The default list cannot be shared or deleted. |
+| 400 | `defaultList` | The default list cannot be shared. |
 | 401 | | Not logged in, or the app password was revoked. Android then asks to log in again. |
 | 403 | `forbidden` | The caller has no access, or is not the owner. |
 | 404 | `notFound` | The list, task, attachment or invite does not exist, or the caller may not know it exists. |

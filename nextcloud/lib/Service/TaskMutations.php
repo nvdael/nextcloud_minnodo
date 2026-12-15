@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Minnodo\Service;
+
+use OCA\Minnodo\Db\AccessStore;
+use OCA\Minnodo\Db\ChangeCounter;
+use OCA\Minnodo\Db\Row;
+use OCA\Minnodo\Db\RowStore;
+use OCA\Minnodo\Db\Tables;
+use OCA\Minnodo\Sync\FieldClocks;
+use OCA\Minnodo\Sync\Mutation;
+use OCA\Minnodo\Sync\Rejected;
+
+/**
+ * Mutations of type task. Everyone with access to a task's list may change it. The server's own
+ * rules (docs/sync.md#merging-changes):
+ *
+ * - moving a task to another list clears its assignment, with the mutation's clock;
+ * - an assignee must have access to the task's list, otherwise that field is rejected;
+ * - completing or reopening a task records who did it in completedBy.
+ */
+final class TaskMutations implements MutationHandler {
+	public function __construct(
+		private readonly RowStore $rows,
+		private readonly AccessStore $access,
+		private readonly ChangeCounter $counter,
+	) {
+	}
+
+	#[\Override]
+	public function upsert(string $userId, Mutation $mutation): bool {
+		$tasks = Tables::tasks();
+		$changes = $tasks->check($mutation->fields);
+		$row = $this->rows->find($tasks, $mutation->id);
+
+		if ($row === null) {
+			$this->create($userId, $mutation, $changes);
+			return true;
+		}
+		if ($row->isDeleted()) {
+			return false;
+		}
+		return $this->change($userId, $mutation, $row, $changes);
+	}
+
+	#[\Override]
+	public function delete(string $userId, Mutation $mutation): bool {
+		$tasks = Tables::tasks();
+		$row = $this->rows->find($tasks, $mutation->id);
+		if ($row === null || $row->isDeleted()) {
+			return false;
+		}
+		if ($this->access->role($row->string('listId'), $userId) === null) {
+			throw Rejected::forbidden('No access to the list of this task');
+		}
+		$this->rows->markDeleted($tasks, $row->id, $userId, $mutation->clock->millis, $this->counter->next());
+		return true;
+	}
+
+	/**
+	 * @param array<string, string|int|bool|null> $changes
+	 * @throws Rejected
+	 */
+	private function create(string $userId, Mutation $mutation, array $changes): void {
+		$tasks = Tables::tasks();
+		$listId = $changes['listId'] ?? null;
+		if (!is_string($listId)) {
+			throw Rejected::invalid('A new task needs listId');
+		}
+		if ($this->access->role($listId, $userId) === null) {
+			throw Rejected::notFound('The list of the new task does not exist');
+		}
+		$this->rows->assertIdUnused($mutation->id);
+
+		$assignee = $changes['assigneeId'] ?? null;
+		if (is_string($assignee) && $this->access->role($listId, $assignee) === null) {
+			unset($changes['assigneeId']);
+		}
+		$completedAt = $changes['completedAt'] ?? null;
+		$server = [
+			'completedBy' => $completedAt === null ? null : $userId,
+			'createdAt' => $mutation->clock->millis,
+			'createdBy' => $userId,
+		];
+		$clocked = array_keys($changes);
+		if ($completedAt !== null) {
+			$clocked[] = 'completedBy';
+		}
+		$this->rows->insert(
+			$tasks,
+			$mutation->id,
+			$tasks->newRow($server, $changes),
+			$this->counter->next(),
+			FieldClocks::none()->with($clocked, $mutation->clock),
+		);
+	}
+
+	/**
+	 * @param array<string, string|int|bool|null> $changes
+	 * @throws Rejected
+	 */
+	private function change(string $userId, Mutation $mutation, Row $row, array $changes): bool {
+		$currentList = $row->string('listId');
+		if ($this->access->role($currentList, $userId) === null) {
+			throw Rejected::forbidden('No access to the list of this task');
+		}
+
+		$clock = $mutation->clock;
+		$winners = $row->clocks->winners($changes, $clock);
+		$rejection = null;
+
+		$newList = $winners['listId'] ?? $currentList;
+		if (is_string($newList) && $newList !== $currentList) {
+			if ($this->access->role($newList, $userId) === null) {
+				unset($winners['listId']);
+				$newList = $currentList;
+				$rejection = Rejected::notFound('The list to move the task to does not exist');
+			} elseif (!array_key_exists('assigneeId', $changes) && $row->clocks->isWonBy('assigneeId', $clock)) {
+				$winners['assigneeId'] = null;
+			}
+		}
+
+		$assignee = $winners['assigneeId'] ?? null;
+		if (is_string($assignee) && is_string($newList) && $this->access->role($newList, $assignee) === null) {
+			unset($winners['assigneeId']);
+			$rejection = Rejected::invalid('The assignee has no access to the list');
+		}
+
+		if (array_key_exists('completedAt', $winners)) {
+			$winners['completedBy'] = $winners['completedAt'] === null ? null : $userId;
+		}
+
+		if ($winners === []) {
+			if ($rejection !== null) {
+				throw $rejection;
+			}
+			return false;
+		}
+		$this->rows->update(Tables::tasks(), $row, $winners, $clock, $this->counter->next());
+		return true;
+	}
+}

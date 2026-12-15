@@ -23,7 +23,8 @@ even inside a shared list. This split follows To Do:
 ## Entities
 
 Field names are given as the API uses them (camelCase). The tables use the same names in
-snake_case.
+snake_case, except a task's `repeat`, which is the column `repeat_rule`. How the server stores
+each kind of value is in [nextcloud-app.md](nextcloud-app.md#database).
 
 ### List (`minnodo_lists`)
 
@@ -33,7 +34,7 @@ snake_case.
 | `ownerId` | user ID | Changes only when ownership is handed over. |
 | `name` | string, 1–255 | May start with an emoji, which clients show as the icon. |
 | `theme` | string | `color:<name>` or `background:<name>`; see [Themes](#themes). |
-| `isDefault` | boolean | The user's list *Tasks*. Exactly one per user; never shared or deleted. |
+| `isDefault` | boolean | The user's list *Tasks*. Exactly one per user; never shared, renamed or deleted. The server stores the name `Tasks`; clients show the name in the user's language. |
 | `inviteToken` | string or null | 32 random characters; null when the link is off. Only the owner sees it. |
 | `createdAt` | timestamp | |
 
@@ -198,7 +199,7 @@ Activity in shared lists, one row per recipient. Written by the server only; kep
 | Column | Purpose |
 |---|---|
 | `seq` | The change number: a 64-bit integer, higher for every write. See [sync.md](sync.md#change-numbers). |
-| `field_clock` | JSON: for each field, the clock of the change that last set it. See [sync.md](sync.md#merging-changes). |
+| `field_clock` | JSON: for each field, the clock (moment and device) of the change that last set it. See [sync.md](sync.md#merging-changes). |
 | `deleted_at`, `deleted_by` | Set when the row is deleted. The row is kept as a tombstone for 90 days, so every device learns about the deletion. |
 
 Tables with a user in their key (`list_prefs`, `task_prefs`, `settings`, `list_groups`,
@@ -237,7 +238,7 @@ makes a key between theirs; no other item changes. This is the "fractional index
 |---|---|
 | `frequency` | `daily`, `weekly`, `monthly`, `yearly` |
 | `interval` | 1–999: every *n* days, weeks, months or years |
-| `weekdays` | Only for `weekly`: the days, `mo` to `su`. Empty or missing: the weekday of the due date. |
+| `weekdays` | Only for `weekly`: the days, `mo` to `su`, each once. Empty or missing: the weekday of the due date. The server sends them in the order `mo` to `su`. |
 
 The choice *Weekdays* in the interface is `weekly`, interval 1, Monday to Friday. How the next
 date is found is in the [specification](spec.md#repeating-tasks); the cases are in
@@ -256,6 +257,9 @@ A theme is `color:<name>` or `background:<name>`.
   client.
 - **Proposed:** a client that does not know a theme, such as one added in a later version, shows
   `color:blue`. That leaves room for other kinds later, such as uploaded images.
+- The server accepts any name of at most 50 lower-case letters, digits and hyphens that starts
+  with a letter, so a new theme needs no new server. A new list gets `color:blue` when the client
+  sends no theme.
 
 ## Time
 
@@ -272,8 +276,10 @@ A theme is `color:<name>` or `background:<name>`.
 | List and group names | 255 characters |
 | Task and step titles | 1,000 characters |
 | Note | 50,000 characters |
+| Position key | 255 characters |
 | Steps per task | 100 |
 | Categories per task | 25 |
+| Category names | 100 characters |
 | Attachment | 25 MB by default (administrator setting) |
 | Attachments per user, in total | The sum of `size` over the user's attachments (`uploadedBy`) that are not deleted. No limit by default (administrator setting). |
 

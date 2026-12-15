@@ -46,7 +46,8 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `AppInfo/` | `Application`, which registers everything with Nextcloud (`IBootstrap`): capabilities, notifier, dashboard widget, search provider and event listeners. |
 | `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController`, `InviteController`, `AttachmentController`, `TaskController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
 | `Service/` | The logic, see below. |
-| `Db/` | One entity and one mapper (`QBMapper`) per table, plus the change counter. |
+| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
+| `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, and the reasons a mutation is rejected. |
 | `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
 | `Dashboard/` | `MyDayWidget`. |
 | `Search/` | `TaskSearchProvider`. |
@@ -55,14 +56,15 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `Listener/` | Listeners for user and group events. |
 | `Migration/` | Database migrations. |
 | `Capabilities.php` | The `minnodo` capabilities. |
+| `ResponseDefinitions.php` | The shapes of the API's data, as Psalm types; `openapi-extractor` turns them into `openapi.json`. |
 
 ### Services
 
 | Service | Does |
 |---|---|
 | `SyncService` | Reads changes for `GET /sync` and snapshots: queries each table above the cursor, filtered by access, merged by `seq`. |
-| `MutationService` | Applies `POST /sync`: validation, permissions, merging per field, the server's own rules (see [sync.md](sync.md#merging-changes)), and the follow-up work below. |
-| `AccessService` | Answers "may this user see or change this list?" from `minnodo_access`, and rebuilds those rows. |
+| `MutationService` | Applies `POST /sync`, each mutation in a transaction of its own, and triggers the follow-up work below. It hands each mutation to the handler for its type (`ListMutations`, `TaskMutations`, …), which checks it, checks the permissions, merges it per field and applies the server's own rules (see [sync.md](sync.md#merging-changes)). |
+| `AccessService` | Rebuilds the rows of `minnodo_access` when members or groups change. Who may see or change a list is read from those rows by `Db/AccessStore`. |
 | `ShareService` | Members, invite links, joining, leaving, stopping sharing; searching sharees with Nextcloud's collaborator search, which follows the server's sharing settings. |
 | `EventService` | Writes activity events for the other members, and the Nextcloud notifications that go with them. |
 | `ReminderService` | Posts and withdraws reminder notifications. |
@@ -70,7 +72,6 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `AttachmentService` | Stores, serves and deletes files in the app's data folder (`IAppData`, folder `attachments`), and checks the largest attachment and the user's attachment quota. |
 | `OwnershipService` | Hands over or deletes the lists of a deleted user, and removes the rest of their data. |
 | `DefaultListService` | Creates the default list *Tasks* the first time a user syncs. |
-| `CounterService` | Hands out change numbers inside the current transaction. |
 | `SettingsService` | The administrator's settings (`IAppConfig`) and the users' settings. |
 
 After merging a mutation, `MutationService` triggers what follows from it: events and
@@ -87,9 +88,19 @@ same transaction as the change.
 - Every synced table has an index on `seq`. Tables with a list in them also have one on
   (`list_id`, `seq`); tables with a user, one on (`user_id`, `seq`). `minnodo_access` has one on
   (`user_id`, `granted`).
-- Booleans are nullable in Nextcloud's database layer on purpose (a quirk of Oracle); the mappers
-  treat null as false.
-- UUIDs are stored as strings of 36 characters.
+- There are no entities or mappers. `Db/Tables` declares the fields of each synced table once;
+  checking a mutation, writing a row and turning it into the API's shape all follow from that.
+- How values are stored:
+  - UUIDs as strings of 36 characters;
+  - timestamps as 64-bit integers, milliseconds since 1970 in UTC;
+  - dates as strings `YYYY-MM-DD`;
+  - a task's repeat rule as JSON in the column `repeat_rule` (`REPEAT` is a reserved word in
+    SQL), and its categories as a JSON list;
+  - `field_clock` as JSON, per field the clock and the device: `{"title":[1797240600123,"3f1c9e2a-…"]}`.
+- Booleans are nullable in Nextcloud's database layer on purpose (a quirk of Oracle); the code
+  treats null as false.
+- The row of `minnodo_counter` is made by the first write, not by the migration: Nextcloud skips a
+  migration's data steps when it installs an app. Until then the counter reads as 0.
 
 ## Notifications
 
@@ -205,7 +216,8 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 - **PHP**: PHPUnit in `tests/`, which runs inside a Nextcloud server: unit tests in
   `tests/Unit/`, with Nextcloud's services replaced by stubs, and integration tests in
   `tests/Integration/`, with the real services and database. Psalm at its strictest level, with
-  Nextcloud's public API from `nextcloud/ocp` (the oldest supported version); code style with
+  Nextcloud's public API from `nextcloud/ocp` (the oldest supported version) and `doctrine/dbal`
+  in the version Nextcloud ships, because the public API uses its types; code style with
   `nextcloud/coding-standard`. Each tool has its own folder in `vendor-bin/`
   (`bamarni/composer-bin-plugin`), so their dependencies cannot clash.
 - **TypeScript and Vue**: Vitest for `src/model/` and the stores; ESLint with Nextcloud's

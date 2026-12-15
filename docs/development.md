@@ -24,10 +24,12 @@ Build the web client first (see [Web client](#web-client)), then:
 
 ```sh
 docker compose -f dev/docker-compose.yml up -d
+docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ config:system:set debug --value=true --type=boolean
 docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ app:enable minnodo
 ```
 
 - The first start installs Nextcloud, which takes a minute or two; `occ` works once it is done.
+- Debug mode shows errors in full, and only with it does `occ` have the `migrations:` commands.
 - Nextcloud is at <http://localhost:8080>, with the user `admin` and password `admin`. These are
   for local development only.
 - `localhost` and `10.0.2.2` (the host as seen from the Android emulator) are trusted domains.
@@ -35,6 +37,12 @@ docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ app:
   `NEXTCLOUD_VERSION=34 docker compose -f dev/docker-compose.yml up -d`. Nextcloud cannot go back to
   an older version on the same data.
 - To start over: `docker compose -f dev/docker-compose.yml down -v`.
+- Nextcloud runs Minnodo's migrations when the app is enabled or its version goes up. A new
+  migration while the version stays the same is run with
+  `docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ migrations:migrate minnodo`
+  (in debug mode).
+- To try the API by hand:
+  `curl -u admin:admin -H 'OCS-APIRequest: true' -H 'Accept: application/json' http://localhost:8080/ocs/v2.php/apps/minnodo/api/v1/sync`.
 
 Users and a group for trying out sharing (Nextcloud wants passwords of at least 10 characters):
 
@@ -74,7 +82,7 @@ $composer install           # the tools; again after a change in composer.json
 $composer run lint          # PHP syntax
 $composer run cs:check      # code style (cs:fix to fix)
 $composer run psalm         # static analysis
-$composer run openapi       # regenerate openapi.json after changing a controller
+$composer run openapi       # regenerate openapi.json after changing the API
 ```
 
 The container has the newest PHP. CI also runs lint, code style and Psalm on PHP 8.4, the lowest

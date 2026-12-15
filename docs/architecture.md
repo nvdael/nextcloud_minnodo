@@ -75,7 +75,7 @@ The details of each part are in [nextcloud-app.md](nextcloud-app.md) and
 | Part | Choice |
 |---|---|
 | Server | PHP, as a Nextcloud app (`OCA\Minnodo`), using Nextcloud's public API (`OCP\…`) only. |
-| Database | Nextcloud's database layer (`IDBConnection`, `QBMapper`, migrations): MySQL/MariaDB, PostgreSQL and SQLite. |
+| Database | Nextcloud's database layer (`IDBConnection` with its query builder, migrations): MySQL/MariaDB, PostgreSQL and SQLite. |
 | API | Nextcloud OCS controllers with attribute routing; `openapi.json` generated with Nextcloud's `openapi-extractor`. |
 | Web client | Vue 3, TypeScript, `@nextcloud/vue` 9, Pinia, Vue Router, Vite with `@nextcloud/vite-config`. |
 | Android | Kotlin, Jetpack Compose, Material 3, Room, WorkManager, OkHttp, kotlinx.serialization, Glance (widget), Coil (images). |

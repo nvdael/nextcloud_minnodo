@@ -23,6 +23,9 @@ data is in [data-model.md](data-model.md).
   therefore commit in the order of their numbers, and a client can never skip a number that
   commits later. Minnodo's scale (see [architecture.md](architecture.md#scale)) makes this lock
   harmless.
+- A read takes no lock. It reads the committed counter first and returns rows up to that number
+  only: every number up to it belongs to a write that has committed, so nothing is missed while
+  others write.
 - The client stores the highest number it has processed as its **cursor**. The API hands the
   cursor out as an opaque string; clients must not parse it.
 
@@ -44,7 +47,7 @@ that the user may see:
   incoming row only if its `seq` is higher than that of the copy it has.
 - **Deleted rows** come with `deletedAt` set. The client deletes its copy, and everything under it
   (a list's tasks, a task's steps and attachments).
-- **People**: the response includes the display names of all users it mentions.
+- **People**: the response includes the display names of all users its rows mention.
 - **Paging**: at most `limit` rows per response (1,000 by default). When there are more,
   `hasMore` is true and the client asks again with the new cursor.
 - The **invite token** of a list is only sent to its owner.
@@ -82,11 +85,11 @@ would never hear that it is gone. The server therefore writes a **task move** ro
 {
   "deviceId": "3f1c9e2a-…",
   "mutations": [
-    { "type": "task", "op": "upsert", "id": "0193c1f0-…", "clock": 1765704600123,
+    { "type": "task", "op": "upsert", "id": "0193c1f0-…", "clock": 1797240600123,
       "fields": { "listId": "0193c1e2-…", "title": "Milk", "position": "a1" } },
-    { "type": "taskPref", "op": "upsert", "id": "0193c1f0-…", "clock": 1765704600123,
+    { "type": "taskPref", "op": "upsert", "id": "0193c1f0-…", "clock": 1797240600123,
       "fields": { "myDayDate": "2026-12-14" } },
-    { "type": "step", "op": "delete", "id": "0193c1f7-…", "clock": 1765704600200 }
+    { "type": "step", "op": "delete", "id": "0193c1f7-…", "clock": 1797240600200 }
   ]
 }
 ```
@@ -95,16 +98,20 @@ would never hear that it is gone. The server therefore writes a **task move** ro
   `attachment` (delete only) or `setting`. For `listPref` and `taskPref` the `id` is the list's or
   the task's; the user is always the caller. For `setting` the `id` is the key.
 - **`op`**: `upsert` creates the row or changes the given fields; `delete` deletes it.
-- **`fields`**: only the fields that changed. A new row needs its required fields.
-- **`clock`**: see [Clocks](#clocks).
+- **`id`**: a UUID in lower case.
+- **`fields`**: only the fields that changed. A new row needs its required fields. A field the
+  server does not know, or one clients may not write (such as `ownerId`, `createdAt` or
+  `completedBy`), makes the mutation `invalid`.
+- **`clock`**: milliseconds, see [Clocks](#clocks). The device in the clock is the batch's
+  `deviceId`.
 
 The server handles each mutation on its own and answers per mutation:
 
 | Result | Meaning | What the client does |
 |---|---|---|
 | `applied` | Merged (some fields may have lost to newer changes). | Removes it from the outbox. |
-| `ignored` | Nothing to do: the row is deleted, or every field lost. | Removes it from the outbox. |
-| `rejected` | Not allowed or not valid; a `reason` says why (`forbidden`, `notFound`, `invalid`, `limit`). | Removes it from the outbox; the next sync restores the server's state. A rejected new row is deleted locally. |
+| `ignored` | Nothing to do: the row is deleted, a row to delete does not exist, or every field lost. | Removes it from the outbox. |
+| `rejected` | Not allowed or not valid; a `reason` says why: `forbidden` (no access, or not the owner), `notFound` (the list does not exist for the caller), `invalid` (a value is not valid) or `limit` (a value breaks a [limit](data-model.md#limits)). | Removes it from the outbox; the next sync restores the server's state. A rejected new row is deleted locally. |
 
 Applying the same mutation twice changes nothing, so a client that is not sure whether a batch
 arrived simply sends it again.
@@ -115,17 +122,28 @@ there and then, and have their own endpoints (see [api.md](api.md)).
 ## Merging changes
 
 - **Per field, the latest clock wins.** Each row keeps, per field, the clock of the change that
-  set it (`field_clock`). A field in a mutation is applied only if the mutation's clock is later.
-  Two people who change different fields of the same task both keep their change.
+  set it (`field_clock`: the moment and the device). A field in a mutation is applied only if the
+  mutation's clock is later. A field that no change has set yet, such as a default, loses to any
+  change. Two people who change different fields of the same task both keep their change.
 - **Deleting wins.** Once a row is deleted, later mutations on it are ignored, whatever their
   clock. There is no undelete; "undo" in the clients works by not sending the deletion yet (see
   the [specification](spec.md#working-with-tasks)).
 - **Creating an existing row** merges like an update. This is how two devices that create the
   same derived ID end up with one row.
 - **Rules the server adds**:
-  - moving a task to another list clears its assignment (with the mutation's clock), as in To Do;
-  - an assignee must have access to the list; otherwise the field is rejected;
-  - a field only the owner may change (a list's name and theme) is rejected for others.
+  - moving a task to another list clears its assignment (with the mutation's clock), as in To Do,
+    unless the same mutation sets a new assignee;
+  - a task can only move to a list the caller has access to, and an assignee must have access to
+    the list. Otherwise that field is left out and the rest of the mutation is applied; when
+    nothing is left, the mutation is rejected (`notFound` for the list, `invalid` for the
+    assignee);
+  - completing or reopening a task sets `completedBy` to the caller, or back to null;
+  - `createdAt` of a new row is the clock of the mutation that created it, and `createdBy` (or a
+    list's `ownerId`) is the caller;
+  - only the owner may change a list's name and theme, or delete it; for others the mutation is
+    rejected (`forbidden`);
+  - the default list cannot be renamed or deleted (`forbidden`); its theme can change;
+  - deleting a list deletes its tasks too, each with a change number of its own.
 
 ### Clocks
 
