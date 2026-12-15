@@ -67,7 +67,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `EventService` | Writes activity events for the other members, and the Nextcloud notifications that go with them. |
 | `ReminderService` | Posts and withdraws reminder notifications. |
 | `RepeatService` | When a next repeating task arrives: moves the other users' reminders along. |
-| `AttachmentService` | Stores, serves and deletes files in the app's data folder (`IAppData`, folder `attachments`). |
+| `AttachmentService` | Stores, serves and deletes files in the app's data folder (`IAppData`, folder `attachments`), and checks the largest attachment and the user's attachment quota. |
 | `OwnershipService` | Hands over or deletes the lists of a deleted user, and removes the rest of their data. |
 | `DefaultListService` | Creates the default list *Tasks* the first time a user syncs. |
 | `CounterService` | Hands out change numbers inside the current transaction. |
@@ -154,6 +154,7 @@ A section "Minnodo" under Administration settings, with:
 
 - the sync interval while an app is open (2–60 seconds, default 5);
 - the largest attachment (default 25 MB), with a warning when PHP's upload limits are lower;
+- the space a user's attachments may take in total (default: no limit);
 - a note when background jobs do not run with the system cron.
 
 ## Web client

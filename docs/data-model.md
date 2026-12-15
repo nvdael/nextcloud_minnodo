@@ -270,5 +270,6 @@ A theme is `color:<name>` or `photo:<name>`.
 | Steps per task | 100 |
 | Categories per task | 25 |
 | Attachment | 25 MB by default (administrator setting) |
+| Attachments per user, in total | The sum of `size` over the user's attachments (`uploadedBy`) that are not deleted. No limit by default (administrator setting). |
 
 The server rejects a change that breaks a limit; see [api.md](api.md#errors).

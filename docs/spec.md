@@ -199,6 +199,10 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** on Android a file is downloaded only when you open it, and kept in a cache. A
   file added without a connection is uploaded as soon as there is one.
 - **Proposed:** the administrator can change the 25 MB limit.
+- **Decided:** the administrator can set how much space a user's attachments may take in total.
+- **Proposed:** it counts the attachments the user added, in all lists, shared lists included.
+  There is no limit by default. A file that does not fit is refused, and the app says why; the
+  files already there stay.
 
 ## My Day
 
@@ -360,7 +364,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** the app has a page in Nextcloud's administration settings.
 - **Proposed:** on it:
   - **sync interval** while an app is open: 5 seconds by default, from 2 to 60;
-  - **largest attachment**: 25 MB by default.
+  - **largest attachment**: 25 MB by default;
+  - **attachments per user**, in total: no limit by default.
 
 ## Web client
 
@@ -466,4 +471,3 @@ Not in the first version, but expected:
 
 - **Open:** which photos the list themes offer, and where they come from (they must be free to
   use, for example CC0).
-- **Open:** whether the administrator can set a limit on the total size of attachments per user.

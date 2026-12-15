@@ -137,6 +137,9 @@ The default list cannot be shared: adding a member to it, or making a link for i
 Deleting an attachment is a mutation. The PHP settings `upload_max_filesize` and `post_max_size`
 must allow the administrator's limit; the administration page warns when they do not.
 
+An upload above the largest attachment gets `tooLarge`; one that does not fit in the user's
+attachment quota gets `quotaExceeded` (see [Errors](#errors)). Clients do not retry those.
+
 ## Tasks
 
 | Request | Does |
@@ -149,8 +152,8 @@ Only for Nextcloud administrators.
 
 | Request | Does |
 |---|---|
-| `GET /admin/settings` | Returns `{ "pollInterval": 5, "maxAttachmentSize": 26214400, "phpUploadLimit": 536870912 }`. |
-| `PUT /admin/settings` | Body with `pollInterval` (2–60) and/or `maxAttachmentSize` (bytes). |
+| `GET /admin/settings` | Returns `{ "pollInterval": 5, "maxAttachmentSize": 26214400, "attachmentQuota": null, "phpUploadLimit": 536870912 }`. |
+| `PUT /admin/settings` | Body with `pollInterval` (2–60), `maxAttachmentSize` (bytes) and/or `attachmentQuota` (bytes per user, or `null` for no limit). |
 
 ## Errors
 
@@ -166,6 +169,7 @@ Errors use the HTTP status, with an OCS envelope whose `data` has `error` (a fix
 | 404 | `notFound` | The list, task, attachment or invite does not exist, or the caller may not know it exists. |
 | 413 | `tooLarge` | The attachment is above the limit. |
 | 429 | | Too many attempts (brute-force protection). |
+| 507 | `quotaExceeded` | The attachment does not fit in the user's attachment quota. |
 
 Problems with single mutations in `POST /sync` are not HTTP errors: the request returns 200 and
 the result of that mutation says `rejected` (see [sync.md](sync.md#sending-changes)).

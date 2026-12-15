@@ -202,7 +202,8 @@ notifications, and refreshes widgets.
 - Opening downloads the file into the app's cache, then hands it to another app through the
   `FileProvider`. The cache is limited to 200 MB, oldest files first out.
 - A file added offline is copied into the app's storage and uploaded before the mutations made
-  after it.
+  after it. When the server refuses it because it is too large or the user's attachment quota
+  is full, the app removes it from the task and says why.
 
 ## Permissions
 

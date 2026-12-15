@@ -170,6 +170,8 @@ moves the reminders of the *other* users who had one on the previous task.
   same ID does nothing.
 - On Android a file added offline waits in the outbox (as a file in the app's storage) and is
   uploaded before the mutations made after it.
+- An upload the server refuses because of a limit (`tooLarge`, `quotaExceeded`) is not retried:
+  the client drops the attachment from the task and tells the user why.
 - **Deleting** is a normal mutation (`type: attachment`, `op: delete`). The server removes the
   file at once and keeps the row as a tombstone.
 
