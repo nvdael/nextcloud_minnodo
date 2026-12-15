@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Repeat } from '../api/types.ts'
 
-import { mdiCalendarArrowRight, mdiCalendarEdit, mdiCalendarMonth, mdiCalendarOutline, mdiCalendarRemove, mdiCalendarStar, mdiCalendarToday, mdiCalendarWeek, mdiCalendarWeekBegin, mdiClose, mdiDelete, mdiRepeat, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiCalendarArrowRight, mdiCalendarEdit, mdiCalendarMonth, mdiCalendarOutline, mdiCalendarRemove, mdiCalendarStar, mdiCalendarToday, mdiCalendarWeek, mdiCalendarWeekBegin, mdiDelete, mdiRepeat, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -208,7 +208,7 @@ const completedText = computed(() => task.value?.completedAt
 						:title="t('minnodo', 'Remove from My Day')"
 						@click="store.removeFromMyDay(task.id)">
 						<template #icon>
-							<NcIconSvgWrapper :path="mdiClose" />
+							<NcIconSvgWrapper :path="mdiWeatherSunnyOff" />
 						</template>
 					</NcButton>
 				</template>
@@ -376,7 +376,6 @@ const completedText = computed(() => task.value?.completedAt
 
 .task-details__my-day {
 	display: flex;
-	flex: 1 1 auto;
 	align-items: center;
 	min-height: var(--default-clickable-area);
 	padding-inline-end: calc(var(--default-grid-baseline) * 3);
