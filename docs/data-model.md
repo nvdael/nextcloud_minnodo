@@ -245,8 +245,14 @@ makes a key between theirs; no other item changes. This is the "fractional index
 | `weekdays` | Only for `weekly`: the days, `mo` to `su`, each once. Empty or missing: the weekday of the due date. The server sends them in the order `mo` to `su`. |
 
 The choice *Weekdays* in the interface is `weekly`, interval 1, Monday to Friday. How the next
-date is found is in the [specification](spec.md#repeating-tasks); the cases are in
-`testdata/repeat.json`, shared by the Kotlin and TypeScript tests.
+date is found is in the [specification](spec.md#repeating-tasks). For `weekly` with an interval
+above 1, weeks run from Monday to Sunday and are counted from the week of the current due date:
+the next date is a later chosen day in that week, or a chosen day in the week *interval* weeks
+on. Every rule counts from the current due date only, so *monthly* from 31 January gives
+28 February and then 28 March.
+
+`testdata/repeat.json` holds the cases of the next due date and of the next task's
+[derived ID](#identifiers), shared by the Kotlin and TypeScript tests.
 
 ## Themes
 

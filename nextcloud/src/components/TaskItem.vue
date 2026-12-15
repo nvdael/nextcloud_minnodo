@@ -2,7 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiCalendarOutline, mdiDelete, mdiNoteTextOutline, mdiStar, mdiStarOutline } from '@mdi/js'
+import { mdiCalendarOutline, mdiDelete, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -47,11 +47,16 @@ const overdue = computed(() => props.task.dueDate !== null && !completed.value &
 		</NcCheckboxRadioSwitch>
 		<RouterLink class="task__main" :to="to" :aria-current="selected ? 'true' : undefined">
 			<span class="task__title">{{ task.title }}</span>
-			<span v-if="task.dueDate !== null || task.note !== ''" class="task__meta">
+			<span v-if="task.dueDate !== null || task.repeat !== null || task.note !== ''" class="task__meta">
 				<span v-if="task.dueDate !== null" class="task__due" :class="{ 'task__due--overdue': overdue }">
 					<NcIconSvgWrapper :path="mdiCalendarOutline" :size="16" />
 					{{ dateLabel(task.dueDate) }}
 				</span>
+				<NcIconSvgWrapper
+					v-if="task.repeat !== null"
+					:path="mdiRepeat"
+					:size="16"
+					:name="t('minnodo', 'Repeats')" />
 				<NcIconSvgWrapper
 					v-if="task.note !== ''"
 					:path="mdiNoteTextOutline"

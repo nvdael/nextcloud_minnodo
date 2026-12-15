@@ -3,6 +3,8 @@ import type { Changes, Mutation, MutationResults } from '../api/types.ts'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
+import { today } from '../model/dates.ts'
+import { nextTaskId } from '../model/repeat.ts'
 import { aList, aTask } from '../model/testRows.ts'
 import { useSyncStore } from './sync.ts'
 
@@ -220,6 +222,40 @@ describe('the sync store', () => {
 		expect(store.task('t1')).toMatchObject({ title: 'Oat milk', note: 'The one in the blue carton', dueDate: '2026-12-15' })
 		store.setDueDate('t1', null)
 		expect(store.task('t1')?.dueDate).toBeNull()
+	})
+
+	it('creates the next task when a repeating task is completed, once', async () => {
+		const repeat = { frequency: 'weekly', interval: 1 } as const
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1', title: 'Bins', position: 'a3', dueDate: '2026-12-15', repeat })] }))
+		const store = useSyncStore()
+		await store.pull()
+		fetchMock.mockResolvedValue(changes())
+		sendMock.mockImplementation(async (_device, mutations) => results(...mutations.map(() => 'applied' as const)))
+
+		store.setCompleted('t1', true)
+		store.setCompleted('t1', false)
+		store.setCompleted('t1', true)
+
+		const nextId = nextTaskId('t1')
+		expect(store.openTasksOf('l1').map((task) => task.id)).toEqual([nextId])
+		expect(store.task(nextId)).toMatchObject({ title: 'Bins', position: 'a3', dueDate: '2026-12-22', repeat, previousId: 't1', completedAt: null })
+		expect(store.completedTasksOf('l1').map((task) => task.id)).toEqual(['t1'])
+		await settle()
+		const created = sendMock.mock.calls.flatMap((call) => call[1]).filter((mutation) => mutation.id === nextId)
+		expect(created).toHaveLength(1)
+	})
+
+	it('makes a task due today when it gets a repeat, and stops the repeat without a due date', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.setRepeat('t1', { frequency: 'daily', interval: 1 })
+		expect(store.task('t1')).toMatchObject({ repeat: { frequency: 'daily', interval: 1 }, dueDate: today() })
+
+		store.setDueDate('t1', null)
+		expect(store.task('t1')).toMatchObject({ repeat: null, dueDate: null })
 	})
 
 	it('knows which lists the user owns', async () => {

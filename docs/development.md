@@ -126,7 +126,7 @@ Check performance on a low-spec emulator (little memory, a slow CPU), not only o
 
 | File | Rules |
 |---|---|
-| `repeat.json` | The next due date of a repeating task. |
+| `repeat.json` | The next due date of a repeating task, and the ID of its next task. |
 | `positions.json` | Making position keys between two others. |
 | `smart-lists.json` | Which tasks a smart list and the My Day suggestions show. |
 | `merge.json` | Merging mutations per field, with clocks and deletions. |

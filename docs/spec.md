@@ -233,6 +233,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** as in To Do, completing a repeating task creates the next one: a new task in the
   same list with the next due date. The completed task stays in *Completed*.
 - **Decided:** setting a repeat on a task without a due date makes it due today.
+- **Proposed:** removing the due date also stops the repeat, as in To Do.
 - **Proposed:** the next task gets the same title, note, importance, categories, assignment and
   repeat, and the steps, all unticked. Attachments are not copied. Every user who had a reminder
   on the completed task gets one on the next task, moved by the same number of days as the due

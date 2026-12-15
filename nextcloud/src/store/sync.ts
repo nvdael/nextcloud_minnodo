@@ -1,4 +1,4 @@
-import type { Mutation, Task, TaskList } from '../api/types.ts'
+import type { Mutation, Repeat, Task, TaskList } from '../api/types.ts'
 import type { ServerState } from '../model/state.ts'
 
 import { getCurrentUser } from '@nextcloud/auth'
@@ -6,7 +6,9 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { Clock } from '../model/clock.ts'
+import { today } from '../model/dates.ts'
 import { completedTasks, openTasks, positionAtEnd, sortLists } from '../model/lists.ts'
+import { nextTaskFields, nextTaskId } from '../model/repeat.ts'
 import { applyMutations, emptyState, withChanges } from '../model/state.ts'
 import { uuidV4, uuidV7 } from '../model/uuid.ts'
 
@@ -326,14 +328,22 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
-	 * Completes a task, or makes it active again.
+	 * Completes a task, or makes it active again. Completing a repeating task creates the next one,
+	 * unless it is there already (docs/sync.md#repeating-tasks).
 	 *
 	 * @param taskId the task
 	 * @param completed whether it is completed
 	 */
 	function setCompleted(taskId: string, completed: boolean): void {
+		const current = task(taskId)
 		const completedAt = completed ? new Date(clock.next()).toISOString() : null
 		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { completedAt } })
+		if (completed && current !== null && current.completedAt === null && current.repeat !== null) {
+			const nextId = nextTaskId(taskId)
+			if (task(nextId) === null) {
+				mutate({ type: 'task', op: 'upsert', id: nextId, fields: nextTaskFields({ ...current, repeat: current.repeat }) })
+			}
+		}
 	}
 
 	/**
@@ -367,13 +377,26 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
-	 * Sets or removes the due date of a task.
+	 * Sets or removes the due date of a task. Without a due date a task does not repeat, as in To Do.
 	 *
 	 * @param taskId the task
 	 * @param dueDate the date as YYYY-MM-DD, or null
 	 */
 	function setDueDate(taskId: string, dueDate: string | null): void {
-		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { dueDate } })
+		const fields: Partial<Task> = dueDate === null && task(taskId)?.repeat ? { dueDate, repeat: null } : { dueDate }
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields })
+	}
+
+	/**
+	 * Sets or removes the repeat of a task. A task that gets a repeat without a due date is due
+	 * today (docs/spec.md#repeating-tasks).
+	 *
+	 * @param taskId the task
+	 * @param repeat the repeat rule, or null
+	 */
+	function setRepeat(taskId: string, repeat: Repeat | null): void {
+		const fields: Partial<Task> = repeat !== null && task(taskId)?.dueDate === null ? { repeat, dueDate: today() } : { repeat }
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields })
 	}
 
 	/**
@@ -408,6 +431,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		renameTask,
 		setNote,
 		setDueDate,
+		setRepeat,
 		deleteTask,
 	}
 })

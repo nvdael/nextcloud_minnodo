@@ -33,7 +33,40 @@ OC.L10N.register(
         "Next week": "Nächste Woche",
         "Pick a date": "Datum auswählen",
         "Remove due date": "Fälligkeitsdatum entfernen",
-        "Note": "Notiz"
+        "Note": "Notiz",
+        "Repeat": "Wiederholen",
+        "Daily": "Täglich",
+        "Weekdays": "Wochentags",
+        "Weekly": "Wöchentlich",
+        "Monthly": "Monatlich",
+        "Yearly": "Jährlich",
+        "Custom": "Benutzerdefiniert",
+        "Stop repeating": "Nicht mehr wiederholen",
+        "Repeats": "Wiederholt sich",
+        "{frequency} on {weekdays}": "{frequency} am {weekdays}",
+        "_Every day_::_Every %n days_": [
+            "Jeden Tag",
+            "Alle %n Tage"
+        ],
+        "_Every week_::_Every %n weeks_": [
+            "Jede Woche",
+            "Alle %n Wochen"
+        ],
+        "_Every month_::_Every %n months_": [
+            "Jeden Monat",
+            "Alle %n Monate"
+        ],
+        "_Every year_::_Every %n years_": [
+            "Jedes Jahr",
+            "Alle %n Jahre"
+        ],
+        "Every": "Alle",
+        "Period": "Zeitraum",
+        "Days": "Tage",
+        "Weeks": "Wochen",
+        "Months": "Monate",
+        "Years": "Jahre",
+        "On these days": "An diesen Tagen"
     },
     "nplurals=2; plural=(n != 1);"
 );

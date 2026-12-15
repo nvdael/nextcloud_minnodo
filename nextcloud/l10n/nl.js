@@ -33,7 +33,40 @@ OC.L10N.register(
         "Next week": "Volgende week",
         "Pick a date": "Datum kiezen",
         "Remove due date": "Vervaldatum verwijderen",
-        "Note": "Notitie"
+        "Note": "Notitie",
+        "Repeat": "Herhalen",
+        "Daily": "Dagelijks",
+        "Weekdays": "Werkdagen",
+        "Weekly": "Wekelijks",
+        "Monthly": "Maandelijks",
+        "Yearly": "Jaarlijks",
+        "Custom": "Aangepast",
+        "Stop repeating": "Niet meer herhalen",
+        "Repeats": "Herhaalt",
+        "{frequency} on {weekdays}": "{frequency} op {weekdays}",
+        "_Every day_::_Every %n days_": [
+            "Elke dag",
+            "Elke %n dagen"
+        ],
+        "_Every week_::_Every %n weeks_": [
+            "Elke week",
+            "Elke %n weken"
+        ],
+        "_Every month_::_Every %n months_": [
+            "Elke maand",
+            "Elke %n maanden"
+        ],
+        "_Every year_::_Every %n years_": [
+            "Elk jaar",
+            "Elke %n jaar"
+        ],
+        "Every": "Elke",
+        "Period": "Periode",
+        "Days": "Dagen",
+        "Weeks": "Weken",
+        "Months": "Maanden",
+        "Years": "Jaren",
+        "On these days": "Op deze dagen"
     },
     "nplurals=2; plural=(n != 1);"
 );
