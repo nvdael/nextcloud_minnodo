@@ -426,6 +426,9 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   [translations.md](translations.md).
 - **Decided:** the app follows the user's language in Nextcloud (web, notifications) and on the
   phone (Android).
+- **Decided:** every language addresses the user informally: Dutch with *je*, German with *du*,
+  and every language added later with its informal form. A user who chose formal German in
+  Nextcloud sees the same informal German.
 
 ## Supported versions
 

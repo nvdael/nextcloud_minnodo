@@ -45,6 +45,8 @@ These are explained in [docs/architecture.md](docs/architecture.md#key-decisions
   the sync protocol updates the matching document in `docs/` in the same commit.
 - Look up current stable versions of tools and libraries; don't guess them.
 - Translations: English, Dutch and German, in each part's own format; see
-  [docs/translations.md](docs/translations.md). Every new text goes into all three.
+  [docs/translations.md](docs/translations.md). Every new text goes into all three. Every
+  language addresses the user informally: Dutch *je*, German *du*, and the informal form in any
+  language added later.
 - Commit messages are the release notes: see
   [docs/releasing.md](docs/releasing.md#commit-messages-are-the-release-notes).

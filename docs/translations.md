@@ -10,7 +10,9 @@ same everywhere.
 ## Writing style
 
 - Short and plain, as in To Do: "Add a task", not "Click here to create a new task".
-- **Proposed:** Dutch addresses the user with *je*, German with *du*.
+- **Decided:** every language addresses the user informally: Dutch with *je*, German with *du*,
+  and every language added later with its informal form. There is no formal version of any
+  language.
 - Sentence case for buttons and headings: "Add to My Day", not "Add To My Day".
 - The names of the smart lists are names: they keep their capitals in running text ("Added to My
   Day").
@@ -36,7 +38,8 @@ Nextcloud's translation system: the English text itself is the key.
   ```
 
 - **Files**: `nextcloud/l10n/<language>.json` and `nextcloud/l10n/<language>.js`, for `nl` and
-  `de`. English needs no file. The JSON file looks like this:
+  `de`, plus `de_DE` (see [Formal German in Nextcloud](#formal-german-in-nextcloud)). English needs
+  no file. The JSON file looks like this:
 
   ```json
   {
@@ -49,11 +52,20 @@ Nextcloud's translation system: the English text itself is the key.
   ```
 
 - **Proposed:** the `.json` files are the ones we edit. A script (`npm run l10n`) writes the `.js`
-  files from them, and checks that every text used in `src/` and `lib/` has a translation in both
-  languages. CI runs the check.
+  files from them, copies `de` to `de_DE`, and checks that every text used in `src/` and `lib/` has
+  a translation in both languages. CI runs the check.
 - Changing an English text changes its key: update the translations in the same commit.
-- **Open:** Nextcloud also offers formal German (`de_DE`, *Sie*). Decide whether Minnodo provides
-  it, and check which file Nextcloud falls back to when it is missing.
+
+### Formal German in Nextcloud
+
+Nextcloud offers two kinds of German: *Deutsch (Persönlich: Du)*, language code `de`, and *Deutsch
+(Förmlich: Sie)*, `de_DE`. Minnodo has only the informal texts, but ships them under both codes:
+`de_DE.json` and `de_DE.js` are exact copies of `de`, written by `npm run l10n`, never edited by
+hand.
+
+- **Why:** when a user's language is `de_DE` and an app has no `de_DE` file, Nextcloud does not
+  fall back to `de`. It tries the browser's language instead, and then English. Notifications made
+  outside a browser would then come in English.
 
 Nextcloud's own translation platform (Transifex) is only for Nextcloud's own apps, so Minnodo's
 translations are kept in this repository.
