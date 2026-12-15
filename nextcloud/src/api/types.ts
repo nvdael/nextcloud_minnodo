@@ -25,6 +25,8 @@ export interface Repeat {
 	frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'
 	interval: number
 	weekdays?: ('mo' | 'tu' | 'we' | 'th' | 'fr' | 'sa' | 'su')[]
+	/** For weekly: the first day of the week of whoever set the rule; missing is Monday. */
+	weekStart?: 'mo' | 'tu' | 'we' | 'th' | 'fr' | 'sa' | 'su'
 }
 
 export interface Task {

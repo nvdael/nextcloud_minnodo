@@ -52,7 +52,7 @@ final class SyncTest extends SyncTestCase {
 				'note' => 'The organic one',
 				'important' => true,
 				'dueDate' => '2025-12-19',
-				'repeat' => ['frequency' => 'weekly', 'interval' => 1, 'weekdays' => ['fr', 'mo']],
+				'repeat' => ['frequency' => 'weekly', 'interval' => 2, 'weekdays' => ['fr', 'mo'], 'weekStart' => 'su'],
 				'categories' => ['Shop'],
 				'assigneeId' => self::ANNA,
 				'position' => 'a0',
@@ -76,7 +76,7 @@ final class SyncTest extends SyncTestCase {
 			'note' => 'The organic one',
 			'important' => true,
 			'dueDate' => '2025-12-19',
-			'repeat' => ['frequency' => 'weekly', 'interval' => 1, 'weekdays' => ['mo', 'fr']],
+			'repeat' => ['frequency' => 'weekly', 'interval' => 2, 'weekdays' => ['mo', 'fr'], 'weekStart' => 'su'],
 			'categories' => ['Shop'],
 			'assigneeId' => self::ANNA,
 			'position' => 'a0',
@@ -205,6 +205,12 @@ final class SyncTest extends SyncTestCase {
 		$this->assertRejected('invalid', $this->send(self::ANNA, 'task', 'upsert', $taskId, self::T + 1, ['createdBy' => self::BRAM]));
 		$this->assertRejected('limit', $this->send(self::ANNA, 'task', 'upsert', $taskId, self::T + 1, ['title' => str_repeat('a', 1001)]));
 		$this->assertRejected('invalid', $this->send(self::ANNA, 'list', 'upsert', self::newId(), self::T, ['theme' => 'color:red']));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'task', 'upsert', $taskId, self::T + 1, [
+			'repeat' => ['frequency' => 'weekly', 'interval' => 2, 'weekStart' => 'sunday'],
+		]));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'task', 'upsert', $taskId, self::T + 1, [
+			'repeat' => ['frequency' => 'monthly', 'interval' => 1, 'weekStart' => 'su'],
+		]));
 		// An ID belongs to one row: a task cannot take the ID of a list.
 		$this->assertRejected('invalid', $this->send(self::ANNA, 'task', 'upsert', $listId, self::T, [
 			'listId' => $listId, 'title' => 'Eggs', 'position' => 'a1',

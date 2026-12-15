@@ -1,5 +1,5 @@
 {
-  "description": "Repeating tasks (docs/data-model.md#repeat-rules, docs/sync.md#repeating-tasks). nextDueDate: for a rule and a due date, the due date of the next task. nextTaskId: the ID of the next task, uuid5 in the namespace 79e4825a-290e-491e-b125-5d3824de561b of \"<task ID>/next\".",
+  "description": "Repeating tasks (docs/data-model.md#repeat-rules, docs/sync.md#repeating-tasks). nextDueDate: for a rule and a due date, the due date of the next task; a weekly rule without weekStart counts weeks from Monday. nextTaskId: the ID of the next task, uuid5 in the namespace 79e4825a-290e-491e-b125-5d3824de561b of \"<task ID>/next\".",
   "nextDueDate": [
     {"rule": {"frequency": "daily", "interval": 1}, "from": "2026-12-15", "next": "2026-12-16"},
     {"rule": {"frequency": "daily", "interval": 3}, "from": "2026-12-30", "next": "2027-01-02"},
@@ -16,6 +16,13 @@
     {"rule": {"frequency": "weekly", "interval": 2, "weekdays": ["mo", "we"]}, "from": "2026-12-20", "next": "2026-12-28"},
     {"rule": {"frequency": "weekly", "interval": 3, "weekdays": ["fr"]}, "from": "2026-12-18", "next": "2027-01-08"},
     {"rule": {"frequency": "weekly", "interval": 1, "weekdays": ["th"]}, "from": "2026-12-31", "next": "2027-01-07"},
+    {"rule": {"frequency": "weekly", "interval": 2, "weekdays": ["mo", "we"], "weekStart": "mo"}, "from": "2026-12-16", "next": "2026-12-28"},
+    {"rule": {"frequency": "weekly", "interval": 2, "weekdays": ["sa", "su"], "weekStart": "mo"}, "from": "2026-12-19", "next": "2026-12-20"},
+    {"rule": {"frequency": "weekly", "interval": 2, "weekdays": ["sa", "su"], "weekStart": "su"}, "from": "2026-12-19", "next": "2026-12-27"},
+    {"rule": {"frequency": "weekly", "interval": 2, "weekdays": ["sa", "su"], "weekStart": "su"}, "from": "2026-12-20", "next": "2026-12-26"},
+    {"rule": {"frequency": "weekly", "interval": 2, "weekdays": ["fr", "sa"], "weekStart": "sa"}, "from": "2026-12-18", "next": "2026-12-26"},
+    {"rule": {"frequency": "weekly", "interval": 1, "weekdays": ["mo", "su"], "weekStart": "su"}, "from": "2026-12-20", "next": "2026-12-21"},
+    {"rule": {"frequency": "weekly", "interval": 2, "weekStart": "su"}, "from": "2026-12-15", "next": "2026-12-29"},
     {"rule": {"frequency": "monthly", "interval": 1}, "from": "2026-12-15", "next": "2027-01-15"},
     {"rule": {"frequency": "monthly", "interval": 1}, "from": "2027-01-31", "next": "2027-02-28"},
     {"rule": {"frequency": "monthly", "interval": 1}, "from": "2028-01-31", "next": "2028-02-29"},

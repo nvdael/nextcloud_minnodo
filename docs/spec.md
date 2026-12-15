@@ -248,6 +248,9 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** as in To Do, completing a repeating task creates the next one: a new task in the
   same list with the next due date. The completed task stays in *Completed*.
 - **Decided:** setting a repeat on a task without a due date makes it due today.
+- **Decided:** a weekly repeat keeps the first day of the week of whoever sets it, as in To Do.
+  *Every n weeks* counts its weeks from that day, so every member of a shared list gets the same
+  next date, whatever their own first day of the week.
 - **Proposed:** removing the due date also stops the repeat, as in To Do.
 - **Proposed:** the next task gets the same title, note, importance, categories, assignment and
   repeat, and the steps, all unticked. Attachments are not copied. Every user who had a reminder
@@ -358,7 +361,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** a setting Nextcloud already has is taken from Nextcloud, and Minnodo has none of
   its own for it. So far that is the **first day of the week**: the one the user chose in
   Nextcloud's personal settings, or else the one of their Nextcloud locale. It applies on the web
-  and on Android.
+  and on Android, and a weekly repeat keeps the one of whoever set it (see
+  [Repeating tasks](#repeating-tasks)).
 - **Decided:** these settings, as in To Do. Each is yours alone and the same on every device.
   **Proposed:** the defaults.
 

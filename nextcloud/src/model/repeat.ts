@@ -14,6 +14,15 @@ export type Weekday = NonNullable<Repeat['weekdays']>[number]
 /** The days of the week, from Monday, as repeat rules name them. */
 export const WEEKDAYS: readonly Weekday[] = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su']
 
+/**
+ * The day a week starts on, as repeat rules name it.
+ *
+ * @param firstDay the first day of the week as Nextcloud has it, 0 for Sunday to 6 for Saturday
+ */
+export function weekStartOf(firstDay: number): Weekday {
+	return WEEKDAYS[(firstDay + 6) % 7] ?? 'mo'
+}
+
 /** The namespace of derived IDs (docs/data-model.md#identifiers). */
 const NAMESPACE = '79e4825a-290e-491e-b125-5d3824de561b'
 
@@ -26,8 +35,9 @@ export const REPEAT_INTERVAL_MAX = 999
 /**
  * The due date of the next task: the first date after the current due date that fits the rule.
  *
- * - Weekly with days: the next of those days in the same week (Monday to Sunday), else in the week
- *   interval* weeks after it. Without days: the due date's own weekday.
+ * - Weekly with days: the next of those days in the same week, else in the week *interval* weeks
+ *   after it. Weeks start on the rule's weekStart, Monday when it has none. Without days: the due
+ *   date's own weekday.
  * - Monthly keeps the day of the month, or takes the last day of a shorter month; yearly on
  *   29 February takes 28 February in other years.
  *
@@ -50,9 +60,11 @@ export function nextDueDate(rule: Repeat, dueDate: string): string {
 			if (days.size === 0) {
 				days.add(weekdayOf(start))
 			}
-			const firstMonday = start - weekdayOf(start) * DAY
+			const first = WEEKDAYS.indexOf(rule.weekStart ?? 'mo')
+			const weekOf = (time: number) => time - ((weekdayOf(time) - first + 7) % 7) * DAY
+			const firstWeek = weekOf(start)
 			for (let time = start + DAY; ; time += DAY) {
-				const weeks = Math.round((time - weekdayOf(time) * DAY - firstMonday) / WEEK)
+				const weeks = Math.round((weekOf(time) - firstWeek) / WEEK)
 				if (weeks % rule.interval === 0 && days.has(weekdayOf(time))) {
 					return format(new Date(time))
 				}

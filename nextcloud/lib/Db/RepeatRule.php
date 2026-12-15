@@ -16,14 +16,15 @@ final class RepeatRule {
 	private const WEEKDAYS = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'];
 
 	/**
-	 * Checks a rule from a client and returns it as JSON, with the weekdays in their order.
+	 * Checks a rule from a client and returns it as JSON, with the weekdays in their order. A weekly
+	 * rule may say on which day its weeks start (`weekStart`); without it they start on Monday.
 	 *
 	 * @param array<array-key, mixed> $rule
 	 * @throws Rejected
 	 */
 	public static function toJson(array $rule): string {
 		foreach (array_keys($rule) as $key) {
-			if (!in_array($key, ['frequency', 'interval', 'weekdays'], true)) {
+			if (!in_array($key, ['frequency', 'interval', 'weekdays', 'weekStart'], true)) {
 				throw Rejected::invalid('repeat has an unknown field');
 			}
 		}
@@ -50,10 +51,20 @@ final class RepeatRule {
 		if ($frequency !== 'weekly' && $weekdays !== []) {
 			throw Rejected::invalid('repeat.weekdays is only for a weekly repeat');
 		}
+		$weekStart = $rule['weekStart'] ?? null;
+		if ($weekStart !== null && !in_array($weekStart, self::WEEKDAYS, true)) {
+			throw Rejected::invalid('repeat.weekStart must be one of mo, tu, we, th, fr, sa and su');
+		}
+		if ($frequency !== 'weekly' && $weekStart !== null) {
+			throw Rejected::invalid('repeat.weekStart is only for a weekly repeat');
+		}
 
 		$canonical = ['frequency' => $frequency, 'interval' => $interval];
 		if ($frequency === 'weekly') {
 			$canonical['weekdays'] = array_values(array_intersect(self::WEEKDAYS, $weekdays));
+			if ($weekStart !== null) {
+				$canonical['weekStart'] = $weekStart;
+			}
 		}
 		return json_encode($canonical, JSON_THROW_ON_ERROR);
 	}
@@ -83,6 +94,13 @@ final class RepeatRule {
 				}
 			}
 			$result['weekdays'] = $weekdays;
+		}
+		if ($frequency === 'weekly') {
+			foreach (self::WEEKDAYS as $day) {
+				if (($rule['weekStart'] ?? null) === $day) {
+					$result['weekStart'] = $day;
+				}
+			}
 		}
 		return $result;
 	}

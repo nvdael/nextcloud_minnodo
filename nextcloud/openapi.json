@@ -338,6 +338,18 @@
                                 "su"
                             ]
                         }
+                    },
+                    "weekStart": {
+                        "type": "string",
+                        "enum": [
+                            "mo",
+                            "tu",
+                            "we",
+                            "th",
+                            "fr",
+                            "sa",
+                            "su"
+                        ]
                     }
                 }
             },

@@ -220,7 +220,8 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   `src/model/smartLists.ts` (the cases are in `testdata/smart-lists.json`). "Today" moves on with
   the first poll after midnight, so My Day starts empty again while the tab stays open. The first
   day of the week, for *Planned* and the days of a repeat, is Nextcloud's (`getFirstDay()` from
-  `@nextcloud/l10n`, the same value as `firstDayOfWeek` in `/sync`).
+  `@nextcloud/l10n`, the same value as `firstDayOfWeek` in `/sync`). Setting a weekly repeat
+  stores it in the rule as `weekStart`.
 - The navigation shows My Day, Important, Planned and Assigned to me. All and Completed are off by
   default ([settings](spec.md#your-settings)); until the settings are built they are only reached
   by their address.

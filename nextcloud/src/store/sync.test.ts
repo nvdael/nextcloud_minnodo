@@ -323,6 +323,24 @@ describe('the sync store', () => {
 		expect(store.assignedToMe.map((task) => task.title)).toEqual(['Book a table'])
 	})
 
+	it('gives a weekly repeat the user\'s first day of the week', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1', dueDate: '2026-12-19' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+		const page = globalThis as { firstDay?: number }
+		page.firstDay = 0
+		try {
+			store.setRepeat('t1', { frequency: 'weekly', interval: 2, weekdays: ['sa', 'su'] })
+			expect(store.task('t1')?.repeat).toEqual({ frequency: 'weekly', interval: 2, weekdays: ['sa', 'su'], weekStart: 'su' })
+
+			store.setRepeat('t1', { frequency: 'monthly', interval: 1 })
+			expect(store.task('t1')?.repeat).toEqual({ frequency: 'monthly', interval: 1 })
+		} finally {
+			delete page.firstDay
+		}
+	})
+
 	it('knows which lists the user owns', async () => {
 		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList, aList({ id: 'l2', ownerId: 'bram' })] }))
 		const store = useSyncStore()

@@ -35,6 +35,7 @@ namespace OCA\Minnodo;
  *     frequency: 'daily'|'weekly'|'monthly'|'yearly',
  *     interval: int,
  *     weekdays?: list<'mo'|'tu'|'we'|'th'|'fr'|'sa'|'su'>,
+ *     weekStart?: 'mo'|'tu'|'we'|'th'|'fr'|'sa'|'su',
  * }
  *
  * @psalm-type MinnodoTask = array{

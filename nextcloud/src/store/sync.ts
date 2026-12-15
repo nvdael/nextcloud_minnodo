@@ -11,7 +11,7 @@ import { Clock } from '../model/clock.ts'
 import { today } from '../model/dates.ts'
 import { completedTasks, openTasks, positionAtEnd, sortLists } from '../model/lists.ts'
 import { keyBetween } from '../model/positions.ts'
-import { nextTaskFields, nextTaskId } from '../model/repeat.ts'
+import { nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
 import * as smartLists from '../model/smartLists.ts'
 import { applyMutations, emptyState, withChanges } from '../model/state.ts'
 import { uuidV4, uuidV7 } from '../model/uuid.ts'
@@ -510,12 +510,14 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 
 	/**
 	 * Sets or removes the repeat of a task. A task that gets a repeat without a due date is due
-	 * today (docs/spec.md#repeating-tasks).
+	 * today. A weekly rule gets the user's first day of the week, so that every member of a shared
+	 * list counts its weeks alike (docs/spec.md#repeating-tasks).
 	 *
 	 * @param taskId the task
-	 * @param repeat the repeat rule, or null
+	 * @param rule the repeat rule, or null
 	 */
-	function setRepeat(taskId: string, repeat: Repeat | null): void {
+	function setRepeat(taskId: string, rule: Repeat | null): void {
+		const repeat = rule?.frequency === 'weekly' ? { ...rule, weekStart: weekStartOf(getFirstDay()) } : rule
 		const fields: Partial<Task> = repeat !== null && task(taskId)?.dueDate === null ? { repeat, dueDate: today() } : { repeat }
 		mutate({ type: 'task', op: 'upsert', id: taskId, fields })
 	}

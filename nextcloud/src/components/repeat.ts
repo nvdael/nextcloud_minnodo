@@ -2,7 +2,7 @@ import type { Repeat } from '../api/types.ts'
 import type { Weekday } from '../model/repeat.ts'
 
 import { getCanonicalLocale, getFirstDay, n, t } from '@nextcloud/l10n'
-import { WEEKDAYS } from '../model/repeat.ts'
+import { WEEKDAYS, weekStartOf } from '../model/repeat.ts'
 
 /**
  * How repeat rules are shown: To Do's names where it has one, otherwise "Every 2 weeks on Mon, Wed".
@@ -29,7 +29,7 @@ export function isWorkdays(rule: Repeat): boolean {
  * @param firstDay the first day of the week, 0 for Sunday to 6 for Saturday
  */
 export function weekdaysFrom(firstDay: number = getFirstDay()): Weekday[] {
-	const start = (firstDay + 6) % 7
+	const start = WEEKDAYS.indexOf(weekStartOf(firstDay))
 	return [...WEEKDAYS.slice(start), ...WEEKDAYS.slice(0, start)]
 }
 
