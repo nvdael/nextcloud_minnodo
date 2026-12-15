@@ -1,4 +1,4 @@
-import type { Access, Changes, Mutation, Task, TaskList } from '../api/types.ts'
+import type { Access, Changes, Mutation, Task, TaskList, TaskPref } from '../api/types.ts'
 
 /**
  * The data as the server last sent it, and the same data with this tab's own changes on top.
@@ -10,23 +10,26 @@ export interface ServerState {
 	/** The user's access, by list ID. */
 	access: Map<string, Access>
 	tasks: Map<string, Task>
+	/** The user's own settings for tasks, by task ID. */
+	taskPrefs: Map<string, TaskPref>
 	/** Display names, by user ID. */
 	people: Map<string, string>
 }
 
 /**
- * What the user sees: the server's lists and tasks with the mutations not yet in them.
+ * What the user sees: the server's data with the mutations not yet in it.
  */
 export interface View {
 	lists: Map<string, TaskList>
 	tasks: Map<string, Task>
+	taskPrefs: Map<string, TaskPref>
 }
 
 /**
  * State without any data, before the first sync.
  */
 export function emptyState(): ServerState {
-	return { lists: new Map(), access: new Map(), tasks: new Map(), people: new Map() }
+	return { lists: new Map(), access: new Map(), tasks: new Map(), taskPrefs: new Map(), people: new Map() }
 }
 
 /**
@@ -40,14 +43,16 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 	const lists = changes.lists ?? []
 	const access = changes.access ?? []
 	const tasks = changes.tasks ?? []
+	const taskPrefs = changes.taskPrefs ?? []
 	const people = changes.people ?? []
-	if (lists.length + access.length + tasks.length + people.length === 0) {
+	if (lists.length + access.length + tasks.length + taskPrefs.length + people.length === 0) {
 		return state
 	}
 	const next: ServerState = {
 		lists: new Map(state.lists),
 		access: new Map(state.access),
 		tasks: new Map(state.tasks),
+		taskPrefs: new Map(state.taskPrefs),
 		people: new Map(state.people),
 	}
 	for (const list of lists) {
@@ -76,6 +81,11 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 			}
 		}
 	}
+	for (const pref of taskPrefs) {
+		if (isNewer(pref, next.taskPrefs.get(pref.taskId))) {
+			next.taskPrefs.set(pref.taskId, pref)
+		}
+	}
 	for (const person of people) {
 		next.people.set(person.id, person.displayName)
 	}
@@ -83,7 +93,7 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 }
 
 /**
- * The server's lists and tasks with mutations applied on top, in order. Each mutation is applied
+ * The server's data with mutations applied on top, in order. Each mutation is applied
  * as the server would apply a newer change (docs/sync.md#merging-changes), so the user sees their
  * change at once.
  *
@@ -93,13 +103,16 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
  */
 export function applyMutations(state: ServerState, mutations: readonly Mutation[], userId: string): View {
 	if (mutations.length === 0) {
-		return { lists: state.lists, tasks: state.tasks }
+		return { lists: state.lists, tasks: state.tasks, taskPrefs: state.taskPrefs }
 	}
-	const view: View = { lists: new Map(state.lists), tasks: new Map(state.tasks) }
+	const view: View = { lists: new Map(state.lists), tasks: new Map(state.tasks), taskPrefs: new Map(state.taskPrefs) }
 	for (const mutation of mutations) {
 		const fields = mutation.fields ?? {}
 		const at = new Date(mutation.clock).toISOString()
-		if (mutation.type === 'list') {
+		if (mutation.type === 'taskPref') {
+			const pref = view.taskPrefs.get(mutation.id) ?? { taskId: mutation.id, myDayDate: null, myDayPosition: null, seq: 0 }
+			view.taskPrefs.set(mutation.id, { ...pref, ...fields })
+		} else if (mutation.type === 'list') {
 			if (mutation.op === 'delete') {
 				view.lists.delete(mutation.id)
 				for (const task of [...view.tasks.values()]) {

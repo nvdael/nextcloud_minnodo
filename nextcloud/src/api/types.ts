@@ -47,6 +47,16 @@ export interface Task {
 	deletedAt: string | null
 }
 
+/** The user's own settings for a task, keyed by the task (docs/data-model.md). */
+export interface TaskPref {
+	taskId: string
+	/** The task is in My Day when this is today. */
+	myDayDate: string | null
+	/** The task's place in My Day. */
+	myDayPosition: string | null
+	seq: number
+}
+
 export interface Person {
 	id: string
 	displayName: string
@@ -60,9 +70,12 @@ export interface Changes {
 	hasMore: boolean
 	resyncRequired: boolean
 	serverTime: string
+	/** The user's first day of the week in Nextcloud, 0 for Sunday to 6 for Saturday. */
+	firstDayOfWeek: number
 	lists?: TaskList[]
 	access?: Access[]
 	tasks?: Task[]
+	taskPrefs?: TaskPref[]
 	people?: Person[]
 }
 
@@ -70,7 +83,7 @@ export interface Changes {
  * A change sent with POST /sync. See docs/sync.md#sending-changes.
  */
 export interface Mutation {
-	type: 'list' | 'task'
+	type: 'list' | 'task' | 'taskPref'
 	op: 'upsert' | 'delete'
 	id: string
 	clock: number

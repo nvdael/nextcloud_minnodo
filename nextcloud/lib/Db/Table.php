@@ -7,9 +7,13 @@ namespace OCA\Minnodo\Db;
 use OCA\Minnodo\Sync\Rejected;
 
 /**
- * A synced table: its fields, and the column that says which list a row belongs to, which decides
- * who may see it. Besides its fields every synced table has id, seq, field_clock, deleted_at and
- * deleted_by (docs/data-model.md#columns-every-synced-table-has).
+ * A synced table: its fields, and what decides who may see a row. Besides its fields every synced
+ * table has its key, seq, field_clock, deleted_at and deleted_by
+ * (docs/data-model.md#columns-every-synced-table-has).
+ *
+ * A row of a shared table has an ID of its own and belongs to a list: whoever has access to the
+ * list sees it. A row of a personal table belongs to one user, who alone sees it; its key is an ID
+ * (such as the task it is about) together with the user.
  */
 final class Table {
 	/** @var array<string, Field> */
@@ -18,18 +22,30 @@ final class Table {
 	/**
 	 * @param string $type the type of its mutations and of its rows in GET /sync
 	 * @param list<Field> $fields
+	 * @param ?string $listColumn the column with the list a row belongs to; null for personal tables
+	 * @param string $idColumn the column with the row's ID
+	 * @param ?string $userColumn the column with the user a row belongs to; only for personal tables
 	 */
 	public function __construct(
 		public readonly string $type,
 		public readonly string $name,
-		public readonly string $listColumn,
 		array $fields,
+		public readonly ?string $listColumn = null,
+		public readonly string $idColumn = 'id',
+		public readonly ?string $userColumn = null,
 	) {
+		if (($listColumn === null) === ($userColumn === null)) {
+			throw new \LogicException("$name needs either a list column or a user column");
+		}
 		$byName = [];
 		foreach ($fields as $field) {
 			$byName[$field->name] = $field;
 		}
 		$this->fields = $byName;
+	}
+
+	public function isPersonal(): bool {
+		return $this->userColumn !== null;
 	}
 
 	/**

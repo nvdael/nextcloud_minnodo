@@ -69,7 +69,7 @@ abstract class SyncTestCase extends TestCase {
 	/**
 	 * Sends one mutation and returns its result.
 	 *
-	 * @param 'list'|'task'|string $type
+	 * @param 'list'|'task'|'taskPref'|string $type
 	 * @param array<string, mixed> $fields
 	 * @return MinnodoMutationResult
 	 */
@@ -155,6 +155,10 @@ abstract class SyncTestCase extends TestCase {
 		$qb = $db->getQueryBuilder();
 		$qb->delete(Tables::lists()->name)
 			->where($qb->expr()->in('owner_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
+		$qb->executeStatement();
+		$qb = $db->getQueryBuilder();
+		$qb->delete(Tables::taskPrefs()->name)
+			->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
 		$qb->executeStatement();
 		$qb = $db->getQueryBuilder();
 		$qb->delete(AccessStore::TABLE)

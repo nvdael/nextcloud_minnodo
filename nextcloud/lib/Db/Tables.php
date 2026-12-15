@@ -14,9 +14,10 @@ final class Tables {
 
 	private static ?Table $lists = null;
 	private static ?Table $tasks = null;
+	private static ?Table $taskPrefs = null;
 
 	public static function lists(): Table {
-		return self::$lists ??= new Table('list', 'minnodo_lists', 'id', [
+		return self::$lists ??= new Table('list', 'minnodo_lists', listColumn: 'id', fields: [
 			new Field('ownerId', 'owner_id', Kind::UserId, writable: false),
 			new Field('name', 'name', Kind::Text, required: true, maxLength: self::LIST_NAME_LENGTH),
 			new Field('theme', 'theme', Kind::Theme, default: 'color:blue'),
@@ -27,7 +28,7 @@ final class Tables {
 	}
 
 	public static function tasks(): Table {
-		return self::$tasks ??= new Table('task', 'minnodo_tasks', 'list_id', [
+		return self::$tasks ??= new Table('task', 'minnodo_tasks', listColumn: 'list_id', fields: [
 			new Field('listId', 'list_id', Kind::Uuid, required: true),
 			new Field('title', 'title', Kind::Text, required: true, maxLength: self::TASK_TITLE_LENGTH),
 			new Field('note', 'note', Kind::Note, maxLength: self::NOTE_LENGTH, default: ''),
@@ -46,9 +47,22 @@ final class Tables {
 	}
 
 	/**
+	 * A user's own settings for a task, keyed by the task's ID and the user. The reminder's fields
+	 * come with reminders.
+	 */
+	public static function taskPrefs(): Table {
+		return self::$taskPrefs ??= new Table('taskPref', 'minnodo_task_prefs', idColumn: 'task_id', userColumn: 'user_id', fields: [
+			new Field('myDayDate', 'my_day_date', Kind::Date, nullable: true),
+			new Field('myDayPosition', 'my_day_position', Kind::Position, nullable: true),
+		]);
+	}
+
+	/**
+	 * The tables whose rows have an ID of their own, which no other row may have.
+	 *
 	 * @return list<Table>
 	 */
-	public static function all(): array {
+	public static function withOwnIds(): array {
 		return [self::lists(), self::tasks()];
 	}
 }

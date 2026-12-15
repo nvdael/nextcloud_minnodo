@@ -134,6 +134,9 @@ The engine in `data` follows [sync.md](sync.md):
 | In the background | A periodic WorkManager job every 15 minutes, only with a network. |
 | A change while offline | WorkManager runs a one-off sync as soon as there is a network. |
 
+The first day of the week comes with every sync (`firstDayOfWeek`, see [api.md](api.md#get-sync)),
+not from the phone, so it is the same as in Nextcloud.
+
 Only one sync runs at a time. After each sync the app reschedules alarms, updates or cancels
 notifications, and refreshes widgets.
 

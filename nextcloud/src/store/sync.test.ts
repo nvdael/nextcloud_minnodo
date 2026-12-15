@@ -20,7 +20,7 @@ const sendMock = vi.mocked(sendMutations)
  * @param rows the rows in it, and other fields that differ
  */
 function changes(rows: Partial<Changes> = {}): Changes {
-	return { cursor: 'c2VxOjE', hasMore: false, resyncRequired: false, serverTime: new Date().toISOString(), ...rows }
+	return { cursor: 'c2VxOjE', hasMore: false, resyncRequired: false, firstDayOfWeek: 1, serverTime: new Date().toISOString(), ...rows }
 }
 
 /**

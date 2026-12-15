@@ -57,6 +57,13 @@ namespace OCA\Minnodo;
  *     deletedAt: ?string,
  * }
  *
+ * @psalm-type MinnodoTaskPref = array{
+ *     taskId: string,
+ *     myDayDate: ?string,
+ *     myDayPosition: ?string,
+ *     seq: int,
+ * }
+ *
  * @psalm-type MinnodoPerson = array{
  *     id: string,
  *     displayName: string,
@@ -67,9 +74,11 @@ namespace OCA\Minnodo;
  *     hasMore: bool,
  *     resyncRequired: bool,
  *     serverTime: string,
+ *     firstDayOfWeek: int<0, 6>,
  *     lists: list<MinnodoList>,
  *     access: list<MinnodoAccess>,
  *     tasks: list<MinnodoTask>,
+ *     taskPrefs: list<MinnodoTaskPref>,
  *     people: list<MinnodoPerson>,
  * }
  *

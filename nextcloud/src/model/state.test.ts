@@ -10,7 +10,7 @@ import { aList, aTask } from './testRows.ts'
  * @param rows the rows in it
  */
 function changes(rows: Partial<Changes>): Changes {
-	return { cursor: 'c2VxOjE', hasMore: false, resyncRequired: false, serverTime: '2026-12-14T09:30:00.000Z', ...rows }
+	return { cursor: 'c2VxOjE', hasMore: false, resyncRequired: false, firstDayOfWeek: 1, serverTime: '2026-12-14T09:30:00.000Z', ...rows }
 }
 
 describe('withChanges', () => {
@@ -33,6 +33,14 @@ describe('withChanges', () => {
 		expect(state.tasks.get('t1')?.title).toBe('New')
 		state = withChanges(state, changes({ tasks: [aTask({ id: 't1', listId: 'l1', title: 'Newer', seq: 6 })] }))
 		expect(state.tasks.get('t1')?.title).toBe('Newer')
+	})
+
+	it('keeps the user\'s task preferences by task, the newest copy only', () => {
+		let state = withChanges(emptyState(), changes({ taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-14', myDayPosition: 'a0', seq: 5 }] }))
+		state = withChanges(state, changes({ taskPrefs: [{ taskId: 't1', myDayDate: null, myDayPosition: 'a0', seq: 4 }] }))
+		expect(state.taskPrefs.get('t1')?.myDayDate).toBe('2026-12-14')
+		state = withChanges(state, changes({ taskPrefs: [{ taskId: 't1', myDayDate: null, myDayPosition: 'a0', seq: 6 }] }))
+		expect(state.taskPrefs.get('t1')?.myDayDate).toBeNull()
 	})
 
 	it('removes deleted tasks', () => {
@@ -105,6 +113,15 @@ describe('applyMutations', () => {
 			{ type: 'list', op: 'upsert', id: 'l3', clock: 1797240600123, fields: { name: 'Holiday' } },
 		], 'anna')
 		expect(view.lists.get('l3')).toMatchObject({ name: 'Holiday', ownerId: 'anna', theme: 'color:blue', isDefault: false })
+	})
+
+	it('shows task preferences the user just set, also before the server has any', () => {
+		const view = applyMutations(base, [
+			{ type: 'taskPref', op: 'upsert', id: 't1', clock: 1797240600123, fields: { myDayDate: '2026-12-14', myDayPosition: 'a0' } },
+			{ type: 'taskPref', op: 'upsert', id: 't1', clock: 1797240600124, fields: { myDayDate: null } },
+		], 'anna')
+		expect(view.taskPrefs.get('t1')).toEqual({ taskId: 't1', myDayDate: null, myDayPosition: 'a0', seq: 0 })
+		expect(base.taskPrefs.size).toBe(0)
 	})
 
 	it('changes only the fields of the mutation', () => {

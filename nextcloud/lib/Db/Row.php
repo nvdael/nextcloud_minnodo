@@ -12,6 +12,7 @@ use OCA\Minnodo\Sync\FieldClocks;
 final class Row {
 	/**
 	 * @param array<string, string|int|bool|null> $values
+	 * @param ?string $userId the user of a row of a personal table
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -19,6 +20,7 @@ final class Row {
 		public readonly int $seq,
 		public readonly ?int $deletedAt,
 		public readonly FieldClocks $clocks,
+		public readonly ?string $userId = null,
 	) {
 	}
 

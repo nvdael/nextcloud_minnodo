@@ -66,9 +66,11 @@
                     "hasMore",
                     "resyncRequired",
                     "serverTime",
+                    "firstDayOfWeek",
                     "lists",
                     "access",
                     "tasks",
+                    "taskPrefs",
                     "people"
                 ],
                 "properties": {
@@ -83,6 +85,12 @@
                     },
                     "serverTime": {
                         "type": "string"
+                    },
+                    "firstDayOfWeek": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 0,
+                        "maximum": 6
                     },
                     "lists": {
                         "type": "array",
@@ -100,6 +108,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Task"
+                        }
+                    },
+                    "taskPrefs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TaskPref"
                         }
                     },
                     "people": {
@@ -414,6 +428,32 @@
                     "deletedAt": {
                         "type": "string",
                         "nullable": true
+                    }
+                }
+            },
+            "TaskPref": {
+                "type": "object",
+                "required": [
+                    "taskId",
+                    "myDayDate",
+                    "myDayPosition",
+                    "seq"
+                ],
+                "properties": {
+                    "taskId": {
+                        "type": "string"
+                    },
+                    "myDayDate": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "myDayPosition": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
                     }
                 }
             }

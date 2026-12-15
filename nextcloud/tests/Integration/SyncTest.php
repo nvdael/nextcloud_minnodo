@@ -7,6 +7,7 @@ namespace OCA\Minnodo\Tests\Integration;
 use OCA\Minnodo\Db\ChangeCounter;
 use OCA\Minnodo\Sync\Cursor;
 use OCA\Minnodo\Sync\Timestamp;
+use OCP\Config\IUserConfig;
 use OCP\Server;
 
 /**
@@ -233,6 +234,30 @@ final class SyncTest extends SyncTestCase {
 		$this->assertFalse($page['hasMore']);
 		$this->assertSame(4, $pages);
 		$this->assertSame(array_merge([$listId], $taskIds), $seen);
+	}
+
+	public function testTheFirstDayOfTheWeekIsTheUsersOwnInNextcloud(): void {
+		$config = Server::get(IUserConfig::class);
+		try {
+			$config->setValueString(self::ANNA, 'core', 'first_day_of_week', '0');
+			$this->assertSame(0, $this->syncAs(self::ANNA)['firstDayOfWeek']);
+			$config->setValueString(self::ANNA, 'core', 'first_day_of_week', '6');
+			$this->assertSame(6, $this->syncAs(self::ANNA)['firstDayOfWeek']);
+
+			// Without a choice of their own, the one of their locale. Each with a language no other
+			// test uses: Nextcloud keeps the first translation object per language and app.
+			$config->deleteUserConfig(self::ANNA, 'core', 'first_day_of_week');
+			$config->setValueString(self::ANNA, 'core', 'lang', 'nl');
+			$config->setValueString(self::ANNA, 'core', 'locale', 'nl_NL');
+			$this->assertSame(1, $this->syncAs(self::ANNA)['firstDayOfWeek']);
+			$config->setValueString(self::ANNA, 'core', 'lang', 'pt_BR');
+			$config->setValueString(self::ANNA, 'core', 'locale', 'pt_BR');
+			$this->assertSame(0, $this->syncAs(self::ANNA)['firstDayOfWeek']);
+		} finally {
+			foreach (['first_day_of_week', 'lang', 'locale'] as $key) {
+				$config->deleteUserConfig(self::ANNA, 'core', $key);
+			}
+		}
 	}
 
 	public function testACursorAheadOfTheServerAsksForAResync(): void {

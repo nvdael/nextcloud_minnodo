@@ -58,7 +58,8 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   "cursor": "c2VxOjQ4MjE",
   "hasMore": false,
   "resyncRequired": false,
-  "serverTime": "2026-12-14T09:30:00.123Z",
+"  "serverTime": "2026-12-14T09:30:00.123Z",
+  "firstDayOfWeek": 1,
   "lists":       [ { "id": "…", "ownerId": "anna", "name": "🛒 Groceries", "theme": "color:green",
                      "isDefault": false, "inviteToken": null, "createdAt": "…",
                      "seq": 4810, "deletedAt": null } ],
@@ -80,11 +81,16 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
 ```
 
 - Every row carries `seq`, and `deletedAt` where rows can be deleted. Rows never include
-  `field_clock`.
+  `field_clock`. Task preferences are never deleted, so their rows have no `deletedAt`:
+  `{ "taskId": "…", "myDayDate": "2026-12-14", "myDayPosition": "a1", "seq": 4816 }`.
+- `firstDayOfWeek` is the user's first day of the week in Nextcloud, 0 for Sunday to 6 for
+  Saturday: the day they chose in Nextcloud's personal settings, or else the one of their
+  Nextcloud locale. Nextcloud offers it to its own pages only, so Minnodo passes it on for
+  Android; it is in every response, so a change shows with the next sync.
 - `people` has the display names of the users the rows in this response mention. A user that no
   longer exists has their user ID as display name.
 - A client treats an array that is missing as empty. The server sends the arrays of the data it
-  has: so far `lists`, `access`, `tasks` and `people`.
+  has: so far `lists`, `access`, `tasks`, `taskPrefs` and `people`.
 - 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
   1–5,000.
 

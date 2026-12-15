@@ -20,11 +20,13 @@ final class RowStore {
 	) {
 	}
 
-	public function find(Table $table, string $id): ?Row {
+	/**
+	 * @param ?string $userId for a personal table: whose row
+	 */
+	public function find(Table $table, string $id, ?string $userId = null): ?Row {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from($table->name)
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)));
+		$qb->select('*')->from($table->name);
+		$this->whereKey($qb, $table, $id, $userId);
 		$result = $qb->executeQuery();
 		$raw = $result->fetch();
 		$result->closeCursor();
@@ -38,7 +40,7 @@ final class RowStore {
 	 * @throws Rejected
 	 */
 	public function assertIdUnused(string $id): void {
-		foreach (Tables::all() as $table) {
+		foreach (Tables::withOwnIds() as $table) {
 			$qb = $this->db->getQueryBuilder();
 			$qb->select('id')
 				->from($table->name)
@@ -54,13 +56,17 @@ final class RowStore {
 
 	/**
 	 * @param array<string, string|int|bool|null> $values a value for every field
+	 * @param ?string $userId for a personal table: whose row
 	 */
-	public function insert(Table $table, string $id, array $values, int $seq, FieldClocks $clocks): void {
+	public function insert(Table $table, string $id, array $values, int $seq, FieldClocks $clocks, ?string $userId = null): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->insert($table->name)
-			->setValue('id', $qb->createNamedParameter($id))
+			->setValue($table->idColumn, $qb->createNamedParameter($id))
 			->setValue('seq', $qb->createNamedParameter($seq, IQueryBuilder::PARAM_INT))
 			->setValue('field_clock', $qb->createNamedParameter($clocks->toJson()));
+		if ($table->userColumn !== null) {
+			$qb->setValue($table->userColumn, $qb->createNamedParameter($userId ?? throw new \LogicException("A row of $table->name needs a user")));
+		}
 		foreach ($table->fields() as $name => $field) {
 			$qb->setValue($field->column, $this->parameter($qb, $values[$name] ?? null));
 		}
@@ -76,8 +82,8 @@ final class RowStore {
 		$qb = $this->db->getQueryBuilder();
 		$qb->update($table->name)
 			->set('seq', $qb->createNamedParameter($seq, IQueryBuilder::PARAM_INT))
-			->set('field_clock', $qb->createNamedParameter($row->clocks->with(array_keys($changes), $clock)->toJson()))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($row->id)));
+			->set('field_clock', $qb->createNamedParameter($row->clocks->with(array_keys($changes), $clock)->toJson()));
+		$this->whereKey($qb, $table, $row->id, $row->userId);
 		foreach ($changes as $name => $value) {
 			$qb->set($table->field($name)->column, $this->parameter($qb, $value));
 		}
@@ -88,6 +94,9 @@ final class RowStore {
 	 * Turns a row into a tombstone (docs/data-model.md#columns-every-synced-table-has).
 	 */
 	public function markDeleted(Table $table, string $id, string $userId, int $at, int $seq): void {
+		if ($table->isPersonal()) {
+			throw new \LogicException("Rows of $table->name are not deleted");
+		}
 		$qb = $this->db->getQueryBuilder();
 		$qb->update($table->name)
 			->set('seq', $qb->createNamedParameter($seq, IQueryBuilder::PARAM_INT))
@@ -103,10 +112,11 @@ final class RowStore {
 	 * @return list<string>
 	 */
 	public function liveIdsInList(Table $table, string $listId): array {
+		$listColumn = $table->listColumn ?? throw new \LogicException("$table->name has no list column");
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('id')
 			->from($table->name)
-			->where($qb->expr()->eq($table->listColumn, $qb->createNamedParameter($listId)))
+			->where($qb->expr()->eq($listColumn, $qb->createNamedParameter($listId)))
 			->andWhere($qb->expr()->isNull('deleted_at'))
 			->orderBy('seq');
 		$result = $qb->executeQuery();
@@ -119,21 +129,26 @@ final class RowStore {
 	}
 
 	/**
-	 * The rows with a change number in (after, upTo] in the lists the user has access to, in order
-	 * of their change number. Deleted rows are included.
+	 * The rows with a change number in (after, upTo] that the user may see, in order of their
+	 * change number: of a shared table those in the lists the user has access to, of a personal
+	 * table the user's own. Deleted rows are included.
 	 *
 	 * @return list<Row>
 	 */
 	public function changedForUser(Table $table, string $userId, int $after, int $upTo, int $limit): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('t.*')
-			->from($table->name, 't')
-			->innerJoin('t', AccessStore::TABLE, 'a', $qb->expr()->andX(
-				$qb->expr()->eq('a.list_id', 't.' . $table->listColumn),
+		$qb->select('t.*')->from($table->name, 't');
+		if ($table->userColumn !== null) {
+			$qb->andWhere($qb->expr()->eq('t.' . $table->userColumn, $qb->createNamedParameter($userId)));
+		} else {
+			$listColumn = $table->listColumn ?? throw new \LogicException("$table->name has no list column");
+			$qb->innerJoin('t', AccessStore::TABLE, 'a', $qb->expr()->andX(
+				$qb->expr()->eq('a.list_id', 't.' . $listColumn),
 				$qb->expr()->eq('a.user_id', $qb->createNamedParameter($userId)),
 				$qb->expr()->eq('a.granted', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)),
-			))
-			->where($qb->expr()->gt('t.seq', $qb->createNamedParameter($after, IQueryBuilder::PARAM_INT)))
+			));
+		}
+		$qb->andWhere($qb->expr()->gt('t.seq', $qb->createNamedParameter($after, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->lte('t.seq', $qb->createNamedParameter($upTo, IQueryBuilder::PARAM_INT)))
 			->orderBy('t.seq')
 			->setMaxResults($limit);
@@ -144,6 +159,17 @@ final class RowStore {
 		}
 		$result->closeCursor();
 		return $rows;
+	}
+
+	/**
+	 * Selects the row with this key: its ID, and for a personal table its user.
+	 */
+	private function whereKey(IQueryBuilder $qb, Table $table, string $id, ?string $userId): void {
+		$qb->andWhere($qb->expr()->eq($table->idColumn, $qb->createNamedParameter($id)));
+		if ($table->userColumn !== null) {
+			$user = $userId ?? throw new \LogicException("A row of $table->name needs a user");
+			$qb->andWhere($qb->expr()->eq($table->userColumn, $qb->createNamedParameter($user)));
+		}
 	}
 
 	private function parameter(IQueryBuilder $qb, string|int|bool|null $value): IParameter {
@@ -164,11 +190,12 @@ final class RowStore {
 			$values[$name] = $field->kind->fromDb($raw[$field->column] ?? null);
 		}
 		return new Row(
-			Kind::string($raw['id'] ?? null),
+			Kind::string($raw[$table->idColumn] ?? null),
 			$values,
 			Kind::int($raw['seq'] ?? null),
 			Kind::nullableInt($raw['deleted_at'] ?? null),
 			FieldClocks::fromJson(Kind::string($raw['field_clock'] ?? null)),
+			$table->userColumn === null ? null : Kind::string($raw[$table->userColumn] ?? null),
 		);
 	}
 }

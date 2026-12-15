@@ -143,7 +143,11 @@ there and then, and have their own endpoints (see [api.md](api.md)).
   - only the owner may change a list's name and theme, or delete it; for others the mutation is
     rejected (`forbidden`);
   - the default list cannot be renamed or deleted (`forbidden`); its theme can change;
-  - deleting a list deletes its tasks too, each with a change number of its own.
+  - deleting a list deletes its tasks too, each with a change number of its own;
+  - a user's preferences for a task (`taskPref`) are never deleted: a `delete` is `invalid`, and
+    a client clears them by setting their fields to null. They can be set only for a task in a
+    list the caller has (`notFound` when the task does not exist, `forbidden` without access); for
+    a deleted task the mutation is ignored. A new row with no fields set is ignored too.
 
 ### Clocks
 

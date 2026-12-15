@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\Service;
 
+use OCA\Minnodo\AppInfo\Application;
 use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\Categories;
 use OCA\Minnodo\Db\ChangeCounter;
@@ -14,7 +15,9 @@ use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Sync\Cursor;
 use OCA\Minnodo\Sync\Timestamp;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Config\IUserConfig;
 use OCP\IUserManager;
+use OCP\L10N\IFactory;
 
 /**
  * Reads the changes for GET /sync. See docs/sync.md#reading-changes.
@@ -22,6 +25,7 @@ use OCP\IUserManager;
  * @psalm-import-type MinnodoChanges from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoList from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoTask from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoTaskPref from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoPerson from \OCA\Minnodo\ResponseDefinitions
  */
 final class SyncService {
@@ -35,6 +39,8 @@ final class SyncService {
 		private readonly DefaultListService $defaultList,
 		private readonly IUserManager $users,
 		private readonly ITimeFactory $time,
+		private readonly IUserConfig $userConfig,
+		private readonly IFactory $l10nFactory,
 	) {
 	}
 
@@ -56,9 +62,11 @@ final class SyncService {
 				'hasMore' => false,
 				'resyncRequired' => true,
 				'serverTime' => $serverTime,
+				'firstDayOfWeek' => $this->firstDayOfWeek($userId),
 				'lists' => [],
 				'access' => [],
 				'tasks' => [],
+				'taskPrefs' => [],
 				'people' => [],
 			];
 		}
@@ -67,11 +75,13 @@ final class SyncService {
 		$lists = $this->rows->changedForUser(Tables::lists(), $userId, $after, $upTo, $limit + 1);
 		$access = $this->access->changedForUser($userId, $after, $upTo, $limit + 1);
 		$tasks = $this->rows->changedForUser(Tables::tasks(), $userId, $after, $upTo, $limit + 1);
+		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
 
 		$seqs = array_merge(
 			array_map(fn (Row $row): int => $row->seq, $lists),
 			array_column($access, 'seq'),
 			array_map(fn (Row $row): int => $row->seq, $tasks),
+			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
 		);
 		sort($seqs);
 		$hasMore = count($seqs) > $limit;
@@ -80,6 +90,7 @@ final class SyncService {
 			$lists = array_values(array_filter($lists, fn (Row $row): bool => $row->seq <= $last));
 			$access = array_values(array_filter($access, fn (array $row): bool => $row['seq'] <= $last));
 			$tasks = array_values(array_filter($tasks, fn (Row $row): bool => $row->seq <= $last));
+			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
 		}
 
 		return [
@@ -87,11 +98,40 @@ final class SyncService {
 			'hasMore' => $hasMore,
 			'resyncRequired' => false,
 			'serverTime' => $serverTime,
+			'firstDayOfWeek' => $this->firstDayOfWeek($userId),
 			'lists' => array_map(fn (Row $row): array => $this->listToApi($row, $userId), $lists),
 			'access' => $access,
 			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
+			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
 			'people' => $this->people($lists, $tasks),
 		];
+	}
+
+	/**
+	 * The user's first day of the week, 0 for Sunday to 6 for Saturday, as Nextcloud's own pages
+	 * have it: the day the user chose in Nextcloud, or else the one of their locale. Minnodo has no
+	 * setting of its own for it (docs/spec.md#smart-lists).
+	 *
+	 * @return int<0, 6>
+	 */
+	private function firstDayOfWeek(string $userId): int {
+		$chosen = $this->userConfig->getValueString($userId, 'core', 'first_day_of_week');
+		if (preg_match('/^[0-6]$/', $chosen) === 1) {
+			return self::weekday((int)$chosen);
+		}
+		// Nextcloud keeps one translation object per language and app, made with the locale of the
+		// first caller; in a request that is always the user's own.
+		$language = $this->l10nFactory->getUserLanguage($this->users->get($userId));
+		$locale = $this->userConfig->getValueString($userId, 'core', 'locale');
+		$l10n = $this->l10nFactory->get(Application::APP_ID, $language, $locale === '' ? null : $locale);
+		return self::weekday((int)$l10n->l('firstday', null));
+	}
+
+	/**
+	 * @return int<0, 6>
+	 */
+	private static function weekday(int $day): int {
+		return $day < 0 || $day > 6 ? 1 : $day;
 	}
 
 	/**
@@ -135,6 +175,18 @@ final class SyncService {
 			'createdBy' => $row->string('createdBy'),
 			'seq' => $row->seq,
 			'deletedAt' => self::isoOrNull($row->deletedAt),
+		];
+	}
+
+	/**
+	 * @return MinnodoTaskPref
+	 */
+	private function taskPrefToApi(Row $row): array {
+		return [
+			'taskId' => $row->id,
+			'myDayDate' => $row->nullableString('myDayDate'),
+			'myDayPosition' => $row->nullableString('myDayPosition'),
+			'seq' => $row->seq,
 		];
 	}
 
