@@ -207,6 +207,21 @@ describe('the sync store', () => {
 		expect(Date.parse(second!.fields!.completedAt as string)).toBeLessThan(second!.clock)
 	})
 
+	it('changes the title, the note and the due date of a task', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.renameTask('t1', 'Oat milk')
+		store.setNote('t1', 'The one in the blue carton')
+		store.setDueDate('t1', '2026-12-15')
+
+		expect(store.task('t1')).toMatchObject({ title: 'Oat milk', note: 'The one in the blue carton', dueDate: '2026-12-15' })
+		store.setDueDate('t1', null)
+		expect(store.task('t1')?.dueDate).toBeNull()
+	})
+
 	it('knows which lists the user owns', async () => {
 		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList, aList({ id: 'l2', ownerId: 'bram' })] }))
 		const store = useSyncStore()

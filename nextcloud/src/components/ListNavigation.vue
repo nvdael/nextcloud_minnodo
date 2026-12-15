@@ -3,8 +3,8 @@ import type { TaskList } from '../api/types.ts'
 
 import { mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil, mdiPlus } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
@@ -21,6 +21,13 @@ import { listName } from './listName.ts'
  */
 const store = useSyncStore()
 const router = useRouter()
+const route = useRoute()
+
+// The list on screen: the one in the address, or the default list at the start.
+const activeListId = computed(() => {
+	const listId = route.params.listId
+	return typeof listId === 'string' ? listId : store.defaultList?.id
+})
 
 const renaming = ref<TaskList | null>(null)
 const deleting = ref<TaskList | null>(null)
@@ -47,7 +54,7 @@ function confirmDelete(): void {
 	if (list === null) {
 		return
 	}
-	if (router.currentRoute.value.params.listId === list.id) {
+	if (route.params.listId === list.id) {
 		void router.push({ name: 'home' })
 	}
 	store.deleteList(list.id)
@@ -61,7 +68,8 @@ function confirmDelete(): void {
 				v-for="list in store.lists"
 				:key="list.id"
 				:name="listName(list).text"
-				:to="list.isDefault ? { name: 'home' } : { name: 'list', params: { listId: list.id } }">
+				:to="list.isDefault ? { name: 'home' } : { name: 'list', params: { listId: list.id } }"
+				:active="list.id === activeListId">
 				<template #icon>
 					<span v-if="listName(list).emoji" class="list-emoji" aria-hidden="true">{{ listName(list).emoji }}</span>
 					<NcIconSvgWrapper v-else :path="list.isDefault ? mdiHomeOutline : mdiFormatListBulleted" />

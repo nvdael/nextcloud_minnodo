@@ -70,6 +70,15 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * A task, if the user has it.
+	 *
+	 * @param taskId the task
+	 */
+	function task(taskId: string): Task | null {
+		return view.value.tasks.get(taskId) ?? null
+	}
+
+	/**
 	 * Whether the user owns a list: only the owner renames or deletes it.
 	 *
 	 * @param listId the list
@@ -338,6 +347,36 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * Changes the title of a task.
+	 *
+	 * @param taskId the task
+	 * @param title the new title, not empty
+	 */
+	function renameTask(taskId: string, title: string): void {
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { title } })
+	}
+
+	/**
+	 * Changes the note of a task.
+	 *
+	 * @param taskId the task
+	 * @param note the new note, possibly empty
+	 */
+	function setNote(taskId: string, note: string): void {
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { note } })
+	}
+
+	/**
+	 * Sets or removes the due date of a task.
+	 *
+	 * @param taskId the task
+	 * @param dueDate the date as YYYY-MM-DD, or null
+	 */
+	function setDueDate(taskId: string, dueDate: string | null): void {
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { dueDate } })
+	}
+
+	/**
 	 * Deletes a task.
 	 *
 	 * @param taskId the task
@@ -352,6 +391,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		lists,
 		defaultList,
 		list,
+		task,
 		isOwner,
 		openCount,
 		openTasksOf,
@@ -365,6 +405,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		addTask,
 		setCompleted,
 		setImportant,
+		renameTask,
+		setNote,
+		setDueDate,
 		deleteTask,
 	}
 })

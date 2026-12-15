@@ -50,5 +50,6 @@ onBeforeUnmount(() => {
 		<NcAppContent>
 			<RouterView />
 		</NcAppContent>
+		<RouterView name="sidebar" />
 	</NcContent>
 </template>

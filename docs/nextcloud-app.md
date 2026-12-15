@@ -181,7 +181,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/router.ts` | The addresses, see below. |
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
-| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, sorting; later smart lists, My Day suggestions and repeat rules. The rules shared with Android are tested against `testdata/`. |
+| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, sorting, dates; later smart lists, My Day suggestions and repeat rules. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
 | `src/components/` | Navigation, task row, task sidebar, add-task bar, share dialog, settings dialog, date and repeat pickers. |
 
@@ -212,6 +212,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   once that there is no connection. The web client keeps queued mutations only while the tab is
   open.
 - Polling follows [sync.md](sync.md#when-clients-sync): every *n* seconds while the tab is visible.
+- Clicking a task opens it in the sidebar at its own address, so the browser's Back button closes
+  it again. The title is saved with Enter, the note when it loses focus or another task opens,
+  every other field at once. When the task is deleted, here or elsewhere, the sidebar closes.
 - The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
   `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme

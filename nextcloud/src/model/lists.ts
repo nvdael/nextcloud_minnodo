@@ -12,6 +12,9 @@ export const LIST_NAME_LENGTH = 255
 /** The longest task title (docs/data-model.md#limits). */
 export const TASK_TITLE_LENGTH = 1000
 
+/** The longest note (docs/data-model.md#limits). */
+export const NOTE_LENGTH = 50000
+
 /**
  * A list's name split into the emoji it starts with, shown as its icon, and the rest
  * (docs/spec.md#your-own-lists): "🛒 Groceries" is 🛒 and "Groceries".

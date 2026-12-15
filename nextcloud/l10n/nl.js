@@ -21,7 +21,19 @@ OC.L10N.register(
         "Completed": "Voltooid",
         "No tasks yet": "Nog geen taken",
         "Tasks you add appear here.": "Taken die je toevoegt, komen hier te staan.",
-        "“{title}” will be permanently deleted.": "“{title}” wordt definitief verwijderd."
+        "“{title}” will be permanently deleted.": "“{title}” wordt definitief verwijderd.",
+        "Today": "Vandaag",
+        "Tomorrow": "Morgen",
+        "Yesterday": "Gisteren",
+        "Due {date}": "Vervaldatum: {date}",
+        "Add due date": "Vervaldatum toevoegen",
+        "Created on {date}": "Gemaakt op {date}",
+        "Completed on {date}": "Voltooid op {date}",
+        "Title": "Titel",
+        "Next week": "Volgende week",
+        "Pick a date": "Datum kiezen",
+        "Remove due date": "Vervaldatum verwijderen",
+        "Note": "Notitie"
     },
     "nplurals=2; plural=(n != 1);"
 );

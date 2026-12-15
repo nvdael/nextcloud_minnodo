@@ -20,7 +20,19 @@
         "Completed": "Erledigt",
         "No tasks yet": "Noch keine Aufgaben",
         "Tasks you add appear here.": "Aufgaben, die du hinzufügst, erscheinen hier.",
-        "“{title}” will be permanently deleted.": "„{title}“ wird endgültig gelöscht."
+        "“{title}” will be permanently deleted.": "„{title}“ wird endgültig gelöscht.",
+        "Today": "Heute",
+        "Tomorrow": "Morgen",
+        "Yesterday": "Gestern",
+        "Due {date}": "Fällig: {date}",
+        "Add due date": "Fälligkeitsdatum hinzufügen",
+        "Created on {date}": "Erstellt am {date}",
+        "Completed on {date}": "Erledigt am {date}",
+        "Title": "Titel",
+        "Next week": "Nächste Woche",
+        "Pick a date": "Datum auswählen",
+        "Remove due date": "Fälligkeitsdatum entfernen",
+        "Note": "Notiz"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

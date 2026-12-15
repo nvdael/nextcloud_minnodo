@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
 import { mdiChevronDown, mdiChevronRight, mdiFormatListChecks } from '@mdi/js'
@@ -23,6 +24,8 @@ import { useSyncStore } from '../store/sync.ts'
 const props = defineProps<{
 	/** The list; none for the default list. */
 	listId?: string
+	/** The task open in the sidebar, if any. */
+	taskId?: string
 }>()
 
 const store = useSyncStore()
@@ -43,6 +46,17 @@ watch([() => store.loaded, list], ([loaded, current]) => {
 		void router.replace({ name: 'home' })
 	}
 })
+
+/**
+ * The address that opens a task in the sidebar, next to this list.
+ *
+ * @param task the task
+ */
+function taskRoute(task: Task): RouteLocationRaw {
+	return props.listId === undefined
+		? { name: 'home-task', params: { taskId: task.id } }
+		: { name: 'list-task', params: { listId: props.listId, taskId: task.id } }
+}
 
 /**
  * Adds the task typed in the bar.
@@ -78,6 +92,8 @@ function add(): void {
 					v-for="task in open"
 					:key="task.id"
 					:task="task"
+					:to="taskRoute(task)"
+					:selected="task.id === taskId"
 					@delete="deleting = task" />
 			</ul>
 
@@ -97,6 +113,8 @@ function add(): void {
 						v-for="task in completed"
 						:key="task.id"
 						:task="task"
+						:to="taskRoute(task)"
+						:selected="task.id === taskId"
 						@delete="deleting = task" />
 				</ul>
 			</template>
