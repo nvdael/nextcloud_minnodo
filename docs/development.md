@@ -24,12 +24,17 @@ Build the web client first (see [Web client](#web-client)), then:
 
 ```sh
 docker compose -f dev/docker-compose.yml up -d
-docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ config:system:set debug --value=true --type=boolean
-docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ app:enable minnodo
 ```
 
 - The first start installs Nextcloud, which takes a minute or two; `occ` works once it is done.
+  Right after installing, `dev/hooks/post-installation/minnodo.sh` turns on debug mode and
+  enables Minnodo.
 - Debug mode shows errors in full, and only with it does `occ` have the `migrations:` commands.
+- Browsers load the app's files again on every page load, so a new build shows after a normal
+  reload: `dev/apache/minnodo-dev.conf` sends them with `Cache-Control: no-cache`. Without it they
+  would keep the old files for half a year, because Nextcloud's `.htaccess` allows that and in
+  debug mode Nextcloud leaves out the version in their address. A released app does not need
+  this: there the address holds the app's version, which goes up with every release.
 - Nextcloud caches its routes in APCu: for an hour, or 3 seconds in debug mode. A new address
   that still gives 404, for example right after turning debug mode on, needs
   `docker compose -f dev/docker-compose.yml restart nextcloud`.

@@ -9,6 +9,10 @@ x-nextcloud: &nextcloud
     - nextcloud:/var/www/html
     # The app, live from this repository.
     - ../nextcloud:/var/www/html/custom_apps/minnodo
+    # Browsers load a new build of the app after a normal reload.
+    - ./apache/minnodo-dev.conf:/etc/apache2/conf-enabled/minnodo-dev.conf:ro
+    # After the first start has installed Nextcloud: debug mode on and Minnodo enabled.
+    - ./hooks/post-installation:/docker-entrypoint-hooks.d/post-installation:ro
   depends_on:
     - db
 
