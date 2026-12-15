@@ -32,7 +32,7 @@ snake_case.
 | `id` | UUID | |
 | `ownerId` | user ID | Changes only when ownership is handed over. |
 | `name` | string, 1–255 | May start with an emoji, which clients show as the icon. |
-| `theme` | string | `color:<name>` or `photo:<name>`; see [Themes](#themes). |
+| `theme` | string | `color:<name>` or `background:<name>`; see [Themes](#themes). |
 | `isDefault` | boolean | The user's list *Tasks*. Exactly one per user; never shared or deleted. |
 | `inviteToken` | string or null | 32 random characters; null when the link is off. Only the owner sees it. |
 | `createdAt` | timestamp | |
@@ -245,12 +245,17 @@ date is found is in the [specification](spec.md#repeating-tasks); the cases are 
 
 ## Themes
 
-A theme is `color:<name>` or `photo:<name>`.
+A theme is `color:<name>` or `background:<name>`.
 
 - **Proposed:** the colours are a fixed palette of ten names (`blue`, `purple`, `pink`, `red`,
   `orange`, `yellow`, `green`, `teal`, `gray`, `brown`). Each client maps a name to colours that
   fit its platform and work in light and dark mode. Categories use the same names.
-- **Open:** the photos; see the [specification](spec.md#open-questions).
+- **Decided:** a background is a gradient or simple shapes in colours of the palette. Each
+  client draws it in code, so there are no image files and it works in light and dark mode. The
+  names and how each background looks are fixed when they are built, and the same on every
+  client.
+- **Proposed:** a client that does not know a theme, such as one added in a later version, shows
+  `color:blue`. That leaves room for other kinds later, such as uploaded images.
 
 ## Time
 

@@ -95,11 +95,12 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** you can create, rename and delete lists, as many as you like.
 - **Decided:** an emoji at the start of a list's name is shown as the list's icon instead of the
   standard list icon, as in To Do ("🛒 Groceries").
-- **Decided:** a list has a **theme**: a colour, or a photo as background.
+- **Decided:** a list has a **theme**: one of a set of colours.
+- **Decided:** besides the colours, a few **backgrounds** made for Minnodo: gradients and simple
+  shapes in the same colours, drawn by the app itself. They look the same on the web and on
+  Android, and need no licence. There are no photos.
 - **Proposed:** the theme belongs to the list, so every member of a shared list sees the same
   theme.
-- **Open:** which photos. They must be free to use and ship with the app (no downloads from
-  elsewhere); see [Open questions](#open-questions).
 - **Decided:** *Duplicate list* copies a list.
 - **Proposed:** the copy has the tasks that are not completed, with their steps, but not the
   members, assignments or attachments. The copy is yours and is not shared.
@@ -458,6 +459,7 @@ Not in the first version, but expected:
 - the Activity app;
 - creating a task from a message in Talk or an email in Mail;
 - user migration (`user_migration`);
+- your own background images for list themes, uploaded by a user or by the administrator;
 - publishing in the Nextcloud App Store, once the first version is stable;
 - extras that To Do does not have.
 
@@ -469,5 +471,4 @@ Not in the first version, but expected:
 
 ## Open questions
 
-- **Open:** which photos the list themes offer, and where they come from (they must be free to
-  use, for example CC0).
+None at the moment.

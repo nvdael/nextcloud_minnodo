@@ -197,7 +197,8 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme
   just work.
 - *Print list* uses the browser's printing, with a style sheet that prints only the list.
-- Theme photos and the completion sound are in `img/`, each with its licence in `img/LICENSES.md`.
+- The completion sound is in `img/`, with its licence in `img/LICENSES.md`. The theme
+  backgrounds are drawn in code; see [Themes](data-model.md#themes).
 
 ## Tests and code style
 

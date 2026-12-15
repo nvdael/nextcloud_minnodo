@@ -126,6 +126,7 @@ The same words in the web client, the notifications and the Android app.
 | Stop sharing | Delen stoppen | Teilen beenden |
 | Earlier, Today, Tomorrow, Later this week, Next week, Later | Eerder, Vandaag, Morgen, Later deze week, Volgende week, Later | Früher, Heute, Morgen, Später diese Woche, Nächste Woche, Später |
 | theme | thema | Design |
+| colour / background (of a theme) | kleur / achtergrond | Farbe / Hintergrund |
 | Print list | Lijst afdrukken | Liste drucken |
 
 Add a row when a new term appears in more than one place.

@@ -53,7 +53,7 @@ nextcloud_minnodo/
 │   ├── lib/                 PHP: OCA\Minnodo
 │   ├── src/                 the web client: Vue 3 + TypeScript
 │   ├── templates/           the page that loads the web client
-│   ├── img/                 app icon, theme photos
+│   ├── img/                 app icon
 │   ├── l10n/                translations
 │   ├── tests/               PHPUnit tests
 │   ├── scripts/             l10n.mjs, which checks and generates the translations
@@ -168,8 +168,8 @@ The server and web client use Nextcloud's `l10n` files; Android uses string reso
   open source anyway.
 - **Everywhere:** no analytics, tracking or crash-reporting services, and no calls to servers
   other than the user's Nextcloud.
-- **Theme photos and other assets:** only with a licence that allows redistribution, recorded next
-  to the file.
+- **Images, sounds and other assets:** only with a licence that allows redistribution, recorded
+  next to the file. The theme backgrounds are drawn in code and need none.
 
 ## Supported platforms
 
