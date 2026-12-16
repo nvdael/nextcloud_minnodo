@@ -17,6 +17,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SortBar from '../components/SortBar.vue'
 import SortMenu from '../components/SortMenu.vue'
 import TaskItem from '../components/TaskItem.vue'
+import { deleteTaskWithUndo } from '../components/deleteTask.ts'
 import { useReorder } from '../components/drag.ts'
 import { listName } from '../components/listName.ts'
 import { plannedFilterName, plannedGroupName, SMART_LIST_ICONS, smartListEmpty, smartListName } from '../components/smartLists.ts'
@@ -128,7 +129,7 @@ function askToDelete(task: Task): void {
 	if (store.settings.confirmDelete) {
 		deleting.value = task
 	} else {
-		store.deleteTask(task.id)
+		deleteTaskWithUndo(task.id)
 	}
 }
 </script>
@@ -187,7 +188,7 @@ function askToDelete(task: Task): void {
 				@reverse="store.setSort({ smartList }, sort.sortBy, !sort.reversed)"
 				@clear="store.setSort({ smartList }, 'manual')" />
 
-			<AddTaskBar v-if="smartList !== 'completed'" @add="(title) => store.addTaskInSmartList(smartList, title)" />
+			<AddTaskBar v-if="smartList !== 'completed'" @add="(title, extras) => store.addTaskInSmartList(smartList, title, extras)" />
 
 			<template v-for="section in sections" :key="section.key">
 				<h3 v-if="section.name !== null" class="smart-list__heading">
@@ -253,7 +254,7 @@ function askToDelete(task: Task): void {
 			:name="t('minnodo', 'Delete task')"
 			:message="t('minnodo', '“{title}” will be permanently deleted.', { title: deleting.title }, undefined, { escape: false, sanitize: false })"
 			:confirmLabel="t('minnodo', 'Delete task')"
-			@confirm="deleting && store.deleteTask(deleting.id)"
+			@confirm="deleting && deleteTaskWithUndo(deleting.id)"
 			@close="deleting = null" />
 	</div>
 </template>

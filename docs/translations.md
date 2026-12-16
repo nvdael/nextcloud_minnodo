@@ -138,5 +138,8 @@ The same words in the web client, the notifications and the Android app.
 | Importance, Due date, Alphabetically, Creation date (sort choices) | Belangrijkheid, Vervaldatum, Alfabetisch, Aanmaakdatum | Wichtigkeit, Fälligkeitsdatum, Alphabetisch, Erstellungsdatum |
 | Hide completed tasks / Show completed tasks | Voltooide taken verbergen / Voltooide taken tonen | Erledigte Aufgaben ausblenden / Erledigte Aufgaben anzeigen |
 | New group / Ungroup lists | Nieuwe groep / Groep opheffen | Neue Gruppe / Gruppe auflösen |
+| Due today / Due tomorrow (menu of a task) | Vervalt vandaag / Vervalt morgen | Heute fällig / Morgen fällig |
+| Move task to… / Copy task to… | Taak verplaatsen naar… / Taak kopiëren naar… | Aufgabe verschieben nach… / Aufgabe kopieren nach… |
+| Create new list from this task | Nieuwe lijst maken van deze taak | Neue Liste aus dieser Aufgabe erstellen |
 
 Add a row when a new term appears in more than one place.

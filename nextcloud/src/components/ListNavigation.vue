@@ -57,6 +57,8 @@ const renaming = ref<TaskList | null>(null)
 const renamingGroup = ref<ListGroup | null>(null)
 const deleting = ref<TaskList | null>(null)
 const settingsOpen = ref(false)
+/** The group whose menu is open, if any. */
+const groupMenu = ref<string | null>(null)
 
 const COLLAPSED_KEY = 'minnodo:collapsedGroups'
 /** The groups the user folded shut; kept on this device only (docs/data-model.md#list-group-minnodo_list_groups-personal). */
@@ -97,6 +99,20 @@ function readCollapsed(): string[] {
  */
 function setOpen(groupId: string, open: boolean): void {
 	collapsed.value = open ? collapsed.value.filter((id) => id !== groupId) : [...collapsed.value, groupId]
+}
+
+/**
+ * Opens a group's menu on a right-click, instead of the browser's, when the setting Show
+ * right-click menus is on.
+ *
+ * @param event the right-click
+ * @param groupId the group
+ */
+function openGroupMenu(event: MouseEvent, groupId: string): void {
+	if (store.settings.rightClickMenus) {
+		event.preventDefault()
+		groupMenu.value = groupId
+	}
 }
 
 /**
@@ -346,8 +362,11 @@ function hintClass(id: string): Record<string, boolean> {
 					:name="entry.group.name"
 					allowCollapse
 					:open="!collapsed.includes(entry.group.id)"
+					:menuOpen="groupMenu === entry.group.id"
 					draggable="true"
 					@update:open="(open: boolean) => setOpen(entry.group.id, open)"
+					@update:menuOpen="(open: boolean) => groupMenu = open ? entry.group.id : null"
+					@contextmenu="openGroupMenu($event, entry.group.id)"
 					@dragstart.stop="startDrag($event, { kind: 'group', id: entry.group.id })"
 					@dragend="endDrag"
 					@dragover="onDragover($event, { kind: 'group', id: entry.group.id })"

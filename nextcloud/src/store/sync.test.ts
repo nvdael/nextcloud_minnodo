@@ -588,4 +588,130 @@ describe('the sync store', () => {
 
 		expect(store.navigationTree.entries.map((entry) => entry.kind)).toEqual(['list'])
 	})
+
+	it('holds a deleted task back until it is sent, and brings it back with undo', async () => {
+		fetchMock.mockResolvedValue(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' }), aTask({ id: 't2', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockResolvedValue(results('applied'))
+
+		const first = store.deleteTaskLater('t1')
+		store.setImportant('t2', true)
+		await settle()
+		expect(store.task('t1')).toBeNull()
+		expect(sendMock.mock.calls.flatMap((call) => call[1])).toMatchObject([{ type: 'task', op: 'upsert', id: 't2' }])
+
+		first.undo()
+		first.send()
+		await settle()
+		expect(store.task('t1')).not.toBeNull()
+		expect(sendMock.mock.calls.flatMap((call) => call[1])).toHaveLength(1)
+
+		// The answer never comes, so the deletion stays on screen.
+		sendMock.mockReturnValue(new Promise(() => {}))
+		const second = store.deleteTaskLater('t1')
+		second.send()
+		second.undo()
+		await settle()
+		expect(store.task('t1')).toBeNull()
+		expect(sendMock.mock.calls.flatMap((call) => call[1]).at(-1)).toMatchObject({ type: 'task', op: 'delete', id: 't1' })
+	})
+
+	it('sends the held deletions when the page closes', async () => {
+		fetchMock.mockResolvedValue(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockResolvedValue(results('applied'))
+
+		store.deleteTaskLater('t1')
+		await settle()
+		expect(sendMock).not.toHaveBeenCalled()
+
+		store.sendHeld()
+		await settle()
+		expect(sendMock.mock.calls[0]![1]).toMatchObject([{ type: 'task', op: 'delete', id: 't1' }])
+	})
+
+	it('copies a task with its steps, open and without what is personal', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList, aList({ id: 'l2' })],
+			tasks: [
+				aTask({
+					id: 't1',
+					listId: 'l1',
+					title: 'Plan the trip',
+					note: 'Ask Bram',
+					important: true,
+					dueDate: '2026-12-20',
+					repeat: { frequency: 'monthly', interval: 1 },
+					categories: ['Holiday'],
+					assigneeId: 'bram',
+					completedAt: '2026-12-15T10:00:00.000Z',
+					completedBy: 'anna',
+				}),
+				aTask({ id: 't2', listId: 'l2', position: 'a3' }),
+			],
+			steps: [aStep({ id: 's1', taskId: 't1', title: 'Book a hotel', done: true, position: 'a0' }), aStep({ id: 's2', taskId: 't1', title: 'Pack', position: 'a1' })],
+			taskPrefs: [{ taskId: 't1', myDayDate: today(), myDayPosition: 'a0', seq: 3 }],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		const id = store.copyTask('t1', 'l2')!
+
+		expect(store.task(id)).toMatchObject({
+			listId: 'l2',
+			title: 'Plan the trip',
+			note: 'Ask Bram',
+			important: true,
+			dueDate: '2026-12-20',
+			repeat: { frequency: 'monthly', interval: 1 },
+			categories: ['Holiday'],
+			assigneeId: null,
+			completedAt: null,
+			position: 'a4',
+		})
+		expect(store.stepsOf(id).map((step) => [step.title, step.done])).toEqual([['Book a hotel', true], ['Pack', false]])
+		expect(store.isInMyDay(id)).toBe(false)
+		expect(store.task('t1')?.listId).toBe('l1')
+		expect(store.copyTask('t1', 'gone')).toBeNull()
+	})
+
+	it('creates a list named after a task, and moves the task to it', async () => {
+		const title = '🧳 ' + 'x'.repeat(300)
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1', title })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		const listId = store.createListFromTask('t1')!
+
+		expect(store.list(listId)?.name).toBe([...title].slice(0, 255).join(''))
+		expect(store.task('t1')?.listId).toBe(listId)
+		expect(store.lists.at(-1)?.id).toBe(listId)
+		expect(store.createListFromTask('gone')).toBeNull()
+	})
+
+	it('adds a task with the due date and the repeat set in the bar', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		const page = globalThis as { firstDay?: number }
+		page.firstDay = 1
+		let weekly: string
+		try {
+			weekly = store.addTask('l1', 'Bins out', { repeat: { frequency: 'weekly', interval: 1 } })
+		} finally {
+			delete page.firstDay
+		}
+		const dated = store.addTask('l1', 'Call Bram', { dueDate: '2026-12-24', repeat: { frequency: 'yearly', interval: 1 } })
+		store.addTaskInSmartList('planned', 'Buy a tree', { dueDate: '2026-12-20' })
+
+		expect(store.task(weekly)).toMatchObject({ dueDate: today(), repeat: { frequency: 'weekly', interval: 1, weekStart: 'mo' } })
+		expect(store.task(dated)).toMatchObject({ dueDate: '2026-12-24', repeat: { frequency: 'yearly', interval: 1 } })
+		expect(store.openTasksOf('l1').find((task) => task.title === 'Buy a tree')?.dueDate).toBe('2026-12-20')
+	})
 })

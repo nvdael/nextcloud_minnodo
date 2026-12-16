@@ -17,6 +17,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SortBar from '../components/SortBar.vue'
 import SortMenu from '../components/SortMenu.vue'
 import TaskItem from '../components/TaskItem.vue'
+import { deleteTaskWithUndo } from '../components/deleteTask.ts'
 import { useReorder } from '../components/drag.ts'
 import { listName } from '../components/listName.ts'
 import { LIST_SORT_ORDERS } from '../components/sorting.ts'
@@ -78,7 +79,7 @@ function askToDelete(task: Task): void {
 	if (store.settings.confirmDelete) {
 		deleting.value = task
 	} else {
-		store.deleteTask(task.id)
+		deleteTaskWithUndo(task.id)
 	}
 }
 </script>
@@ -113,7 +114,7 @@ function askToDelete(task: Task): void {
 				@reverse="store.setSort({ listId }, pref.sortBy, !pref.sortReversed)"
 				@clear="store.setSort({ listId }, 'manual')" />
 
-			<AddTaskBar @add="(title) => list && store.addTask(list.id, title)" />
+			<AddTaskBar @add="(title, extras) => list && store.addTask(list.id, title, extras)" />
 
 			<ul class="list-view__tasks" v-on="reorder.listeners">
 				<TaskItem
@@ -164,7 +165,7 @@ function askToDelete(task: Task): void {
 			:name="t('minnodo', 'Delete task')"
 			:message="t('minnodo', '“{title}” will be permanently deleted.', { title: deleting.title }, undefined, { escape: false, sanitize: false })"
 			:confirmLabel="t('minnodo', 'Delete task')"
-			@confirm="deleting && store.deleteTask(deleting.id)"
+			@confirm="deleting && deleteTaskWithUndo(deleting.id)"
 			@close="deleting = null" />
 	</div>
 </template>

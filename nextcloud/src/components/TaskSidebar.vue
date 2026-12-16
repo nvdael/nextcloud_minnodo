@@ -1,27 +1,26 @@
 <script setup lang="ts">
 import type { Repeat } from '../api/types.ts'
 
-import { mdiCalendarArrowRight, mdiCalendarEdit, mdiCalendarMonth, mdiCalendarOutline, mdiCalendarRemove, mdiCalendarStar, mdiCalendarToday, mdiCalendarWeek, mdiCalendarWeekBegin, mdiDelete, mdiRepeat, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiCalendarRemove, mdiDelete, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
-import NcActionInput from '@nextcloud/vue/components/NcActionInput'
-import NcActions from '@nextcloud/vue/components/NcActions'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import ConfirmDialog from './ConfirmDialog.vue'
-import RepeatDialog from './RepeatDialog.vue'
+import DueDateMenu from './DueDateMenu.vue'
+import RepeatMenu from './RepeatMenu.vue'
 import StepList from './StepList.vue'
-import { addDays, dateOf, nextMonday, today, toLocalDate } from '../model/dates.ts'
 import { NOTE_LENGTH } from '../model/lists.ts'
 import { useSyncStore } from '../store/sync.ts'
 import { dateLabel, isOverdue, momentLabel } from './dates.ts'
+import { deleteTaskWithUndo } from './deleteTask.ts'
 import { listName } from './listName.ts'
-import { repeatLabel, WORKDAYS } from './repeat.ts'
+import { repeatLabel } from './repeat.ts'
 
 /**
  * The task on the right: all its fields, opened by clicking a task (docs/spec.md#web-client).
@@ -42,7 +41,6 @@ const title = ref('')
 const editingTitle = ref(false)
 const note = ref('')
 const deleting = ref(false)
-const customRepeat = ref(false)
 
 // Show the task's own values when another task opens, or when they change elsewhere.
 watch(() => task.value?.title, (value) => {
@@ -123,17 +121,6 @@ function setRepeat(repeat: Repeat | null): void {
 }
 
 /**
- * Sets the due date picked in the calendar.
- *
- * @param value the date picked, as midnight in the browser's time zone
- */
-function pickDue(value: Date | null): void {
-	if (value instanceof Date && !Number.isNaN(value.getTime())) {
-		setDue(dateOf(value))
-	}
-}
-
-/**
  * Deletes the task, after asking when the setting Confirm before deleting is on.
  */
 function askToDelete(): void {
@@ -151,7 +138,7 @@ function confirmDelete(): void {
 	if (task.value !== null) {
 		const taskId = task.value.id
 		close()
-		store.deleteTask(taskId)
+		deleteTaskWithUndo(taskId)
 	}
 }
 
@@ -229,43 +216,12 @@ const completedText = computed(() => task.value?.completedAt
 			</div>
 
 			<div class="task-details__row">
-				<NcActions
-					:menuName="dueText"
-					forceName
-					variant="tertiary"
-					:class="{ 'task-details__overdue': task.dueDate !== null && !completed && isOverdue(task.dueDate) }">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiCalendarOutline" />
-					</template>
-					<NcActionButton closeAfterClick @click="setDue(today())">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarToday" />
-						</template>
-						{{ t('minnodo', 'Today') }}
-					</NcActionButton>
-					<NcActionButton closeAfterClick @click="setDue(addDays(today(), 1))">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarArrowRight" />
-						</template>
-						{{ t('minnodo', 'Tomorrow') }}
-					</NcActionButton>
-					<NcActionButton closeAfterClick @click="setDue(nextMonday(today()))">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarWeek" />
-						</template>
-						{{ t('minnodo', 'Next week') }}
-					</NcActionButton>
-					<NcActionInput
-						type="date"
-						isNativePicker
-						:label="t('minnodo', 'Pick a date')"
-						:modelValue="task.dueDate === null ? undefined : toLocalDate(task.dueDate)"
-						@update:modelValue="pickDue">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarOutline" />
-						</template>
-					</NcActionInput>
-				</NcActions>
+				<DueDateMenu
+					:dueDate="task.dueDate"
+					:label="dueText"
+					showLabel
+					:overdue="task.dueDate !== null && !completed && isOverdue(task.dueDate)"
+					@change="setDue" />
 				<NcButton
 					v-if="task.dueDate !== null"
 					variant="tertiary"
@@ -279,47 +235,12 @@ const completedText = computed(() => task.value?.completedAt
 			</div>
 
 			<div class="task-details__row">
-				<NcActions :menuName="repeatText" forceName variant="tertiary">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiRepeat" />
-					</template>
-					<NcActionButton closeAfterClick @click="setRepeat({ frequency: 'daily', interval: 1 })">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarToday" />
-						</template>
-						{{ t('minnodo', 'Daily') }}
-					</NcActionButton>
-					<NcActionButton closeAfterClick @click="setRepeat({ frequency: 'weekly', interval: 1, weekdays: [...WORKDAYS] })">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarWeekBegin" />
-						</template>
-						{{ t('minnodo', 'Weekdays') }}
-					</NcActionButton>
-					<NcActionButton closeAfterClick @click="setRepeat({ frequency: 'weekly', interval: 1 })">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarWeek" />
-						</template>
-						{{ t('minnodo', 'Weekly') }}
-					</NcActionButton>
-					<NcActionButton closeAfterClick @click="setRepeat({ frequency: 'monthly', interval: 1 })">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarMonth" />
-						</template>
-						{{ t('minnodo', 'Monthly') }}
-					</NcActionButton>
-					<NcActionButton closeAfterClick @click="setRepeat({ frequency: 'yearly', interval: 1 })">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarStar" />
-						</template>
-						{{ t('minnodo', 'Yearly') }}
-					</NcActionButton>
-					<NcActionButton closeAfterClick @click="customRepeat = true">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCalendarEdit" />
-						</template>
-						{{ t('minnodo', 'Custom') }}
-					</NcActionButton>
-				</NcActions>
+				<RepeatMenu
+					:repeat="task.repeat"
+					:dueDate="task.dueDate"
+					:label="repeatText"
+					showLabel
+					@change="setRepeat" />
 				<NcButton
 					v-if="task.repeat !== null"
 					variant="tertiary"
@@ -357,12 +278,6 @@ const completedText = computed(() => task.value?.completedAt
 			</div>
 		</div>
 
-		<RepeatDialog
-			v-if="customRepeat"
-			:value="task.repeat"
-			:dueDate="task.dueDate"
-			@save="setRepeat"
-			@close="customRepeat = false" />
 		<ConfirmDialog
 			v-if="deleting"
 			:name="t('minnodo', 'Delete task')"
@@ -406,10 +321,6 @@ const completedText = computed(() => task.value?.completedAt
 
 .task-details__star--on {
 	color: var(--color-primary-element);
-}
-
-.task-details__overdue :deep(.button-vue) {
-	color: var(--color-text-error, var(--color-error));
 }
 
 .task-sidebar--completed :deep(.app-sidebar-header__mainname) {

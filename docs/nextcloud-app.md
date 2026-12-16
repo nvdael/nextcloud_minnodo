@@ -187,7 +187,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
 | `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists and the My Day suggestions. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation, task row, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, date and repeat pickers; `drag.ts`, the dragging they share. |
+| `src/components/` | Navigation, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, date and repeat menus; `drag.ts`, the dragging they share. |
 
 ### Addresses
 
@@ -232,8 +232,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   still be opened by its address.
 - *Settings* at the bottom of the navigation opens the settings in `NcAppSettingsDialog`, with
   Nextcloud's switches. A change is saved at once, as a mutation. The dialog shows only the
-  settings whose feature exists; reminders, notifications and right-click menus come with their
-  features. *Confirm before deleting* applies to lists, tasks and steps. *Add new tasks on top*
+  settings whose feature exists; reminders and notifications come with their features. *Confirm before deleting* applies to lists, tasks and steps. *Add new tasks on top*
   applies to tasks typed in the add bar, also their place in My Day; a promoted step still goes to
   the bottom.
 - Completing a repeating task creates the next task at once, in the same place in the list, as
@@ -260,6 +259,16 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 - A list's sort is in its preferences, a smart list's in the settings. The sort menu and the
   *Sorted by …* bar above the tasks set them. Titles are compared with `Intl.Collator` in the
   user's Nextcloud locale. Tasks can be reordered only in a list's own order and in My Day's.
+- A task's menu (`TaskMenu.vue`) is behind the ⋯ button of its row. With *Show right-click
+  menus*, a right-click opens a second one where the pointer is: its button is out of sight at
+  that point, so Nextcloud's popover opens there. A list, a group and a step open their own menu.
+  *Move task to…* and *Copy task to…* put the lists in the menu's place, with a button back.
+- Deleting a task puts the deletion among the mutations as *held*: the task is gone from the
+  screen, but the deletion is not sent. Nextcloud's undo message (`showUndo` from
+  `@nextcloud/dialogs`) drops the held mutation when the user undoes it, and sends it once the
+  message is gone. Leaving the page (`pagehide`) sends held deletions at once.
+- The bar to add a task has the same due date and repeat menus as the sidebar
+  (`DueDateMenu.vue`, `RepeatMenu.vue`).
 - The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
   `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme

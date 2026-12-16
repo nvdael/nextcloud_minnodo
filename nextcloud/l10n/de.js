@@ -137,7 +137,15 @@ OC.L10N.register(
         "Ungroup lists": "Gruppe auflösen",
         "Group": "Gruppe",
         "No group": "Keine Gruppe",
-        "Drag to move": "Zum Verschieben ziehen"
+        "Drag to move": "Zum Verschieben ziehen",
+        "Task options": "Aufgabenoptionen",
+        "Due today": "Heute fällig",
+        "Due tomorrow": "Morgen fällig",
+        "Move task to…": "Aufgabe verschieben nach…",
+        "Copy task to…": "Aufgabe kopieren nach…",
+        "Create new list from this task": "Neue Liste aus dieser Aufgabe erstellen",
+        "Task deleted": "Aufgabe gelöscht",
+        "Show right-click menus": "Menüs beim Rechtsklick anzeigen"
     },
     "nplurals=2; plural=(n != 1);"
 );

@@ -182,6 +182,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 - **Decided:** type a title and press Enter. The bar where you type has buttons to set a due
   date, a reminder and a repeat before you add the task.
+- **Proposed:** a button shows what it set until the task is added, and then starts empty again.
+  A repeat without a due date makes the task due today, as it does on a task.
 - **Decided:** the setting *Add new tasks on top* puts new tasks at the top of the list instead
   of the bottom. **Proposed:** a task added in My Day also goes to the top of My Day.
 - **Proposed:** the date choices are those of To Do:
@@ -199,6 +201,14 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   Do's does: *Add to My Day* or *Remove from My Day*, *Mark as important*, *Mark as completed*,
   *Due today*, *Due tomorrow*, *Pick a date*, *Remove due date*, *Move task to…*, *Copy task
   to…*, *Create new list from this task* and *Delete task*.
+- **Proposed:** *Move task to…* offers your other lists, *Copy task to…* all of them, in the
+  order of the navigation.
+- **Proposed:** the copy goes to the bottom of the list, or to its top with *Add new tasks on
+  top*. It is not completed and has the task's title, note, importance, due date, repeat,
+  categories and steps, ticked as they are. It does not have the assignment, the attachments, or
+  anyone's My Day or reminder.
+- **Proposed:** *Create new list from this task* makes a list named after the task, moves the
+  task into it and opens it. The list is yours and is not shared.
 - **Decided:** drag a task onto another list to move it, or onto My Day to add it there.
 - **Proposed:** a task moved to another list goes to its bottom, or to its top with *Add new
   tasks on top*. Drag a task within its list to reorder it, in your own order. Of the smart lists
@@ -207,7 +217,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** deleting asks for confirmation when *Confirm before deleting* is on.
 - **Proposed:** after deleting, a message with *Undo* is shown for a few seconds. The deletion
   is sent to the server only when that message is gone. Once deleted, a task cannot be brought
-  back.
+  back. On the web the message is Nextcloud's own, which stays for ten seconds; a deletion that
+  is still waiting when the page closes is sent at once.
 
 ### Steps
 
@@ -409,9 +420,13 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   | Reminders | On |
   | Shared list activity | On |
   | Also via Nextcloud notifications | On |
+  | Show right-click menus (web only) | On |
 
 - **Decided:** your categories are managed in the settings too.
 - **Decided:** the web client has To Do's setting *Show right-click menus*.
+- **Proposed:** with it on, right-clicking a task opens the task's menu where the pointer is, and
+  right-clicking a list, a group or a step opens its menu. In a text field the browser's own menu
+  stays, for copying and pasting. With it off, the browser's menu shows everywhere.
 - **Proposed:** the theme (light or dark) follows Nextcloud on the web and the system on Android;
   there is no separate setting.
 

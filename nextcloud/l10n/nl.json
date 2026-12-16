@@ -136,7 +136,15 @@
         "Ungroup lists": "Groep opheffen",
         "Group": "Groep",
         "No group": "Geen groep",
-        "Drag to move": "Sleep om te verplaatsen"
+        "Drag to move": "Sleep om te verplaatsen",
+        "Task options": "Taakopties",
+        "Due today": "Vervalt vandaag",
+        "Due tomorrow": "Vervalt morgen",
+        "Move task to…": "Taak verplaatsen naar…",
+        "Copy task to…": "Taak kopiëren naar…",
+        "Create new list from this task": "Nieuwe lijst maken van deze taak",
+        "Task deleted": "Taak verwijderd",
+        "Show right-click menus": "Menu's tonen bij rechtsklikken"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

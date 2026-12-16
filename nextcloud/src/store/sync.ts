@@ -11,7 +11,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { Clock } from '../model/clock.ts'
 import { today } from '../model/dates.ts'
-import { completedTasks, openTasks, positionAtEnd, positionAtStart, sortSteps, stepCounts } from '../model/lists.ts'
+import { completedTasks, LIST_NAME_LENGTH, openTasks, positionAtEnd, positionAtStart, sortSteps, stepCounts } from '../model/lists.ts'
 import { between, listsInOrder, navigation, placeAt, placedEntry } from '../model/navigation.ts'
 import { keyBetween } from '../model/positions.ts'
 import { nextStepId, nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
@@ -31,13 +31,25 @@ import { playCompletionSound } from '../sound.ts'
  * way. A rejected mutation is dropped, which puts the server's data back.
  */
 
-/** What a task added in a smart list gets besides its title (docs/spec.md#smart-lists). */
+/**
+ * What a new task gets besides its title: what the bar to add a task set, or the property of the
+ * smart list it was added in (docs/spec.md#adding-a-task).
+ */
 export interface NewTaskExtras {
 	important?: boolean
 	dueDate?: string
+	repeat?: Repeat
 	assigneeId?: string
 	/** Whether to add it to My Day. */
 	myDay?: boolean
+}
+
+/** A deletion held back while the user can still undo it (docs/spec.md#working-with-tasks). */
+export interface HeldDeletion {
+	/** Sends the deletion, unless it was undone. */
+	send(): void
+	/** Brings the task back, unless the deletion was sent. */
+	undo(): void
 }
 
 /** The most mutations in one POST /sync. */
@@ -45,8 +57,11 @@ const BATCH_SIZE = 500
 
 interface Entry {
 	mutation: Mutation
-	/** queued: to send; sending: in a request; sent: answered, waiting for a sync after it. */
-	state: 'queued' | 'sending' | 'sent'
+	/**
+	 * held: shown but not sent yet, while it can be undone; queued: to send; sending: in a request;
+	 * sent: answered, waiting for a sync after it.
+	 */
+	state: 'held' | 'queued' | 'sending' | 'sent'
 	/** For sent entries: how many syncs had started when the server answered. */
 	answeredAfter?: number
 }
@@ -708,11 +723,13 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * @return the new task's ID
 	 */
 	function addTask(listId: string, title: string, extras: NewTaskExtras = {}, atEnd = false): string {
-		const { myDay: toMyDay = false, ...fields } = extras
+		const { myDay: toMyDay = false, repeat, ...fields } = extras
 		const id = uuidV7()
 		const onTop = settings.value.addToTop && !atEnd
 		const position = onTop ? positionAtStart(tasksOf(listId)) : positionAtEnd(tasksOf(listId))
-		mutate({ type: 'task', op: 'upsert', id, fields: { listId, title, position, ...fields } })
+		// A repeat needs a due date, as setRepeat() gives it.
+		const repeating: Partial<Task> = repeat === undefined ? {} : { repeat: withWeekStart(repeat), dueDate: fields.dueDate ?? day.value }
+		mutate({ type: 'task', op: 'upsert', id, fields: { listId, title, position, ...fields, ...repeating } })
 		if (toMyDay) {
 			addToMyDay(id, onTop)
 		}
@@ -725,8 +742,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 *
 	 * @param smartList the smart list
 	 * @param title its title
+	 * @param chosen what the bar to add a task set, such as a due date other than Planned's today
 	 */
-	function addTaskInSmartList(smartList: SmartListId, title: string): void {
+	function addTaskInSmartList(smartList: SmartListId, title: string, chosen: NewTaskExtras = {}): void {
 		const list = defaultList.value
 		if (list === null) {
 			return
@@ -739,7 +757,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 			all: {},
 			completed: {},
 		}
-		addTask(list.id, title, extras[smartList])
+		addTask(list.id, title, { ...extras[smartList], ...chosen })
 	}
 
 	/**
@@ -855,9 +873,18 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * @param rule the repeat rule, or null
 	 */
 	function setRepeat(taskId: string, rule: Repeat | null): void {
-		const repeat = rule?.frequency === 'weekly' ? { ...rule, weekStart: weekStartOf(getFirstDay()) } : rule
+		const repeat = rule === null ? null : withWeekStart(rule)
 		const fields: Partial<Task> = repeat !== null && task(taskId)?.dueDate === null ? { repeat, dueDate: today() } : { repeat }
 		mutate({ type: 'task', op: 'upsert', id: taskId, fields })
+	}
+
+	/**
+	 * A repeat rule as it is stored: a weekly rule gets the user's first day of the week.
+	 *
+	 * @param rule the rule
+	 */
+	function withWeekStart(rule: Repeat): Repeat {
+		return rule.frequency === 'weekly' ? { ...rule, weekStart: weekStartOf(getFirstDay()) } : rule
 	}
 
 	/**
@@ -867,6 +894,87 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 */
 	function deleteTask(taskId: string): void {
 		mutate({ type: 'task', op: 'delete', id: taskId })
+	}
+
+	/**
+	 * Deletes a task on screen at once, but sends the deletion only when send() is called, so that
+	 * the user can still undo it (docs/spec.md#working-with-tasks). Other changes are sent
+	 * meanwhile.
+	 *
+	 * @param taskId the task
+	 */
+	function deleteTaskLater(taskId: string): HeldDeletion {
+		entries.value = [...entries.value, { mutation: { type: 'task', op: 'delete', id: taskId, clock: clock.next() }, state: 'held' }]
+		const entry = entries.value[entries.value.length - 1]!
+		// Whichever comes first wins; sendHeld() also ends the chance to undo.
+		let settled = false
+		return {
+			send() {
+				if (!settled && entry.state === 'held') {
+					settled = true
+					entry.state = 'queued'
+					void flush()
+				}
+			},
+			undo() {
+				if (!settled && entry.state === 'held') {
+					settled = true
+					drop(entry)
+				}
+			},
+		}
+	}
+
+	/**
+	 * Sends every deletion that is held back, for when the page closes.
+	 */
+	function sendHeld(): void {
+		for (const entry of entries.value) {
+			if (entry.state === 'held') {
+				entry.state = 'queued'
+			}
+		}
+		void flush()
+	}
+
+	/**
+	 * Copies a task to a list, at the bottom, or at the top with Add new tasks on top. The copy is
+	 * open and has the task's title, note, importance, due date, repeat, categories and steps, but
+	 * not its assignment, the user's My Day or reminder, or its attachments (docs/spec.md#working-with-tasks).
+	 *
+	 * @param taskId the task
+	 * @param listId the list, possibly its own
+	 * @return the copy's ID, or null when the task or the list is gone
+	 */
+	function copyTask(taskId: string, listId: string): string | null {
+		const original = task(taskId)
+		if (original === null || list(listId) === null) {
+			return null
+		}
+		const { title, note, important, dueDate, repeat, categories } = original
+		const id = uuidV7()
+		const position = settings.value.addToTop ? positionAtStart(tasksOf(listId)) : positionAtEnd(tasksOf(listId))
+		mutate({ type: 'task', op: 'upsert', id, fields: { listId, title, note, important, dueDate, repeat, categories, position } })
+		for (const step of stepsOf(taskId)) {
+			mutate({ type: 'step', op: 'upsert', id: uuidV7(), fields: { taskId: id, title: step.title, done: step.done, position: step.position } })
+		}
+		return id
+	}
+
+	/**
+	 * Creates a list named after a task, and moves the task to it (docs/spec.md#working-with-tasks).
+	 *
+	 * @param taskId the task
+	 * @return the new list's ID, or null when the task is gone
+	 */
+	function createListFromTask(taskId: string): string | null {
+		const current = task(taskId)
+		if (current === null) {
+			return null
+		}
+		const listId = createList([...current.title].slice(0, LIST_NAME_LENGTH).join('').trim())
+		moveTaskToList(taskId, listId)
+		return listId
 	}
 
 	/**
@@ -1002,6 +1110,10 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		setDueDate,
 		setRepeat,
 		deleteTask,
+		deleteTaskLater,
+		sendHeld,
+		copyTask,
+		createListFromTask,
 		addStep,
 		renameStep,
 		setStepDone,

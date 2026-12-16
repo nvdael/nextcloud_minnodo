@@ -37,11 +37,14 @@ onMounted(() => {
 	void store.pull()
 	timer = setInterval(syncIfVisible, interval)
 	document.addEventListener('visibilitychange', syncIfVisible)
+	// A deletion that could still be undone goes now, if the browser lets it.
+	window.addEventListener('pagehide', store.sendHeld)
 })
 
 onBeforeUnmount(() => {
 	clearInterval(timer)
 	document.removeEventListener('visibilitychange', syncIfVisible)
+	window.removeEventListener('pagehide', store.sendHeld)
 })
 </script>
 

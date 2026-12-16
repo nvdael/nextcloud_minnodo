@@ -16,7 +16,8 @@ import { dragged, endDrag, startDrag } from './drag.ts'
 /**
  * One step of a task in the sidebar: tick it, change its title in place, drag it by its handle to
  * another place, or use its menu to promote it to a task or delete it (docs/spec.md#steps). Only
- * the handle drags, so that text in the title can still be selected.
+ * the handle drags, so that text in the title can still be selected. With the setting Show
+ * right-click menus, right-clicking the step opens its menu.
  */
 const props = defineProps<{
 	step: Step
@@ -26,6 +27,7 @@ const store = useSyncStore()
 const title = ref(props.step.title)
 const editing = ref(false)
 const deleting = ref(false)
+const menuOpen = ref(false)
 
 // Show the step's own title when it changes elsewhere, unless the user is typing.
 watch(() => props.step.title, (value) => {
@@ -59,6 +61,19 @@ function askToDelete(): void {
 }
 
 /**
+ * Opens the step's menu on a right-click, instead of the browser's, when the setting Show
+ * right-click menus is on. In the title the browser's menu stays, for copying and pasting.
+ *
+ * @param event the right-click
+ */
+function openMenu(event: MouseEvent): void {
+	if (store.settings.rightClickMenus && !(event.target instanceof HTMLInputElement)) {
+		event.preventDefault()
+		menuOpen.value = true
+	}
+}
+
+/**
  * Puts the title back as it was and stops editing.
  *
  * @param event the key press
@@ -70,7 +85,7 @@ function cancel(event: KeyboardEvent): void {
 </script>
 
 <template>
-	<li class="step" :class="{ 'step--done': step.done, 'step--dragged': dragged?.id === step.id }">
+	<li class="step" :class="{ 'step--done': step.done, 'step--dragged': dragged?.id === step.id }" @contextmenu="openMenu">
 		<span
 			class="step__handle"
 			draggable="true"
@@ -96,7 +111,7 @@ function cancel(event: KeyboardEvent): void {
 			@blur="save"
 			@keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
 			@keydown.esc.stop="cancel">
-		<NcActions class="step__actions">
+		<NcActions v-model:open="menuOpen" class="step__actions">
 			<NcActionButton closeAfterClick @click="store.promoteStep(step.id)">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiArrowUpBoldBoxOutline" />

@@ -2,23 +2,23 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiCalendarOutline, mdiDelete, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiCalendarOutline, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import NcActionButton from '@nextcloud/vue/components/NcActionButton'
-import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import TaskMenu from './TaskMenu.vue'
 import { useSyncStore } from '../store/sync.ts'
 import { dateLabel, isOverdue } from './dates.ts'
 import { dragged, endDrag, startDrag } from './drag.ts'
 import { listName } from './listName.ts'
 
 /**
- * One task in a list: tick it, star it, delete it, open it in the sidebar, or drag it: to another
- * place in the list, to another list or to My Day in the navigation. Under the title:
+ * One task in a list: tick it, star it, open it in the sidebar, use its menu, or drag it: to
+ * another place in the list, to another list or to My Day in the navigation. With the setting Show
+ * right-click menus, right-clicking it opens its menu where the pointer is. Under the title:
  * whether it is in My Day, its list in a smart list, how many of its steps are done, the due date,
  * whether it repeats and whether it has a note.
  */
@@ -49,6 +49,22 @@ const listText = computed(() => {
 const steps = computed(() => store.stepCount(props.task.id))
 const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null || steps.value !== null
 	|| props.task.dueDate !== null || props.task.repeat !== null || props.task.note !== '')
+
+/** Where the task was right-clicked, while its menu is open there. */
+const contextAt = ref<{ x: number, y: number } | null>(null)
+
+/**
+ * Opens the task's menu where it was right-clicked, instead of the browser's, when the setting
+ * Show right-click menus is on.
+ *
+ * @param event the right-click
+ */
+function openMenuAt(event: MouseEvent): void {
+	if (store.settings.rightClickMenus) {
+		event.preventDefault()
+		contextAt.value = { x: event.clientX, y: event.clientY }
+	}
+}
 </script>
 
 <template>
@@ -57,7 +73,8 @@ const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.v
 		:class="{ 'task--completed': completed, 'task--selected': selected, 'task--dragged': dragged?.id === task.id }"
 		draggable="true"
 		@dragstart="startDrag($event, { kind: 'task', id: task.id, listId: task.listId })"
-		@dragend="endDrag">
+		@dragend="endDrag"
+		@contextmenu="openMenuAt">
 		<NcCheckboxRadioSwitch
 			class="task__check"
 			:modelValue="completed"
@@ -102,26 +119,14 @@ const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.v
 				<NcIconSvgWrapper :path="task.important ? mdiStar : mdiStarOutline" :class="{ 'task__star--on': task.important }" />
 			</template>
 		</NcButton>
-		<NcActions>
-			<NcActionButton v-if="inMyDay" closeAfterClick @click="store.removeFromMyDay(task.id)">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiWeatherSunnyOff" />
-				</template>
-				{{ t('minnodo', 'Remove from My Day') }}
-			</NcActionButton>
-			<NcActionButton v-else closeAfterClick @click="store.addToMyDay(task.id)">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiWhiteBalanceSunny" />
-				</template>
-				{{ t('minnodo', 'Add to My Day') }}
-			</NcActionButton>
-			<NcActionButton closeAfterClick @click="emit('delete')">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiDelete" />
-				</template>
-				{{ t('minnodo', 'Delete task') }}
-			</NcActionButton>
-		</NcActions>
+		<TaskMenu :task="task" @delete="emit('delete')" />
+		<TaskMenu
+			v-if="contextAt !== null"
+			:key="`${contextAt.x},${contextAt.y}`"
+			:task="task"
+			:at="contextAt"
+			@delete="emit('delete')"
+			@close="contextAt = null" />
 	</li>
 </template>
 

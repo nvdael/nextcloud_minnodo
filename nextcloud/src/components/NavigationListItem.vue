@@ -3,7 +3,7 @@ import type { ListGroup, TaskList } from '../api/types.ts'
 
 import { mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCaption from '@nextcloud/vue/components/NcActionCaption'
 import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
@@ -16,7 +16,8 @@ import { listName } from './listName.ts'
 /**
  * A list in the navigation, with its icon, the number of its open tasks and its menu: rename and
  * delete for its owner, and the group to put it in for anyone with groups (docs/spec.md#list-groups).
- * The navigation makes it draggable and a place to drop on.
+ * With the setting Show right-click menus, right-clicking it opens the menu. The navigation makes
+ * it draggable and a place to drop on.
  */
 const props = defineProps<{
 	list: TaskList
@@ -36,13 +37,31 @@ const store = useSyncStore()
 const name = computed(() => listName(props.list))
 const owner = computed(() => !props.list.isDefault && store.isOwner(props.list.id))
 const hasMenu = computed(() => owner.value || (!props.list.isDefault && props.groups.length > 0))
+const menuOpen = ref(false)
+
+/**
+ * Opens the list's menu on a right-click, instead of the browser's, when the setting Show
+ * right-click menus is on and the list has a menu.
+ *
+ * @param event the right-click
+ */
+function openMenu(event: MouseEvent): void {
+	if (store.settings.rightClickMenus && hasMenu.value) {
+		event.preventDefault()
+		// Not the menu of the group the list is in.
+		event.stopPropagation()
+		menuOpen.value = true
+	}
+}
 </script>
 
 <template>
 	<NcAppNavigationItem
+		v-model:menuOpen="menuOpen"
 		:name="name.text"
 		:to="{ name: 'list', params: { listId: list.id } }"
-		:active="active">
+		:active="active"
+		@contextmenu="openMenu">
 		<template #icon>
 			<span v-if="name.emoji" class="list-emoji" aria-hidden="true">{{ name.emoji }}</span>
 			<NcIconSvgWrapper v-else :path="list.isDefault ? mdiHomeOutline : mdiFormatListBulleted" />

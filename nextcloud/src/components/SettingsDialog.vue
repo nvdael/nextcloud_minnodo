@@ -24,6 +24,7 @@ const general: { key: SwitchSettingKey, label: string }[] = [
 	{ key: 'starredToTop', label: t('minnodo', 'Move starred tasks to top') },
 	{ key: 'completionSound', label: t('minnodo', 'Play completion sound') },
 	{ key: 'dueTodayInMyDay', label: t('minnodo', 'Show “Due today” tasks in My Day') },
+	{ key: 'rightClickMenus', label: t('minnodo', 'Show right-click menus') },
 ]
 const smartLists = SMART_LISTS.flatMap((smartList) => {
 	const key = SMART_LIST_SETTINGS[smartList]

@@ -11,7 +11,8 @@ data is in [data-model.md](data-model.md).
   The server merges them **per field**: the change with the latest clock wins. Deleting wins over
   everything.
 - Android keeps unsent mutations in an **outbox** and shows its data as "server state plus
-  outbox". The web client sends every mutation at once.
+  outbox". The web client sends every mutation at once, except a task's deletion while the user
+  can still undo it.
 - Nothing is pushed: clients ask for changes when they open, after each change of their own, every
   few seconds while open, and on Android every 15 minutes in the background.
 
