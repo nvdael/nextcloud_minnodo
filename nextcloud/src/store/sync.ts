@@ -462,12 +462,56 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * Creates a list.
 	 *
 	 * @param name its name
+	 * @param theme its theme, or the server's default
 	 * @return the new list's ID
 	 */
-	function createList(name: string): string {
+	function createList(name: string, theme?: string): string {
 		const id = uuidV7()
-		mutate({ type: 'list', op: 'upsert', id, fields: { name } })
+		mutate({ type: 'list', op: 'upsert', id, fields: theme === undefined ? { name } : { name, theme } })
 		return id
+	}
+
+	/**
+	 * Changes the theme of a list.
+	 *
+	 * @param listId the list
+	 * @param theme color:<name> or background:<name>
+	 */
+	function setTheme(listId: string, theme: string): void {
+		mutate({ type: 'list', op: 'upsert', id: listId, fields: { theme } })
+	}
+
+	/**
+	 * Copies a list right after it in the navigation, in the same group: with its theme and its
+	 * open tasks with their steps, but not its members, completed tasks or attachments. The copy is
+	 * the user's own (docs/spec.md#your-own-lists).
+	 *
+	 * @param listId the list
+	 * @param name the copy's name, cut to the longest name a list can have
+	 * @return the copy's ID, or null when the list is gone
+	 */
+	function duplicateList(listId: string, name: string): string | null {
+		const original = list(listId)
+		if (original === null) {
+			return null
+		}
+		const copyId = createList([...name].slice(0, LIST_NAME_LENGTH).join('').trim(), original.theme)
+		if (!original.isDefault) {
+			// The group the list shows in: not one that is gone.
+			const group = navigationTree.value.entries.find((entry) => entry.kind === 'group' && entry.lists.some((other) => other.id === listId))
+			const groupId = group?.kind === 'group' ? group.group.id : null
+			const places = placesIn(groupId).filter((place) => place.id !== copyId)
+			const index = places.findIndex((place) => place.id === listId)
+			moveList(copyId, groupId, index === -1 ? places.length : index + 1)
+		} else {
+			moveList(copyId, null, 0)
+		}
+		for (const task of tasksOf(listId)) {
+			if (task.completedAt === null) {
+				copyTaskTo(task, copyId, task.position)
+			}
+		}
+		return copyId
 	}
 
 	/**
@@ -951,11 +995,23 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		if (original === null || list(listId) === null) {
 			return null
 		}
+		const position = settings.value.addToTop ? positionAtStart(tasksOf(listId)) : positionAtEnd(tasksOf(listId))
+		return copyTaskTo(original, listId, position)
+	}
+
+	/**
+	 * Makes an open copy of a task with its steps, as Copy task to… and Duplicate list do.
+	 *
+	 * @param original the task
+	 * @param listId the list of the copy
+	 * @param position the copy's place in that list
+	 * @return the copy's ID
+	 */
+	function copyTaskTo(original: Task, listId: string, position: string): string {
 		const { title, note, important, dueDate, repeat, categories } = original
 		const id = uuidV7()
-		const position = settings.value.addToTop ? positionAtStart(tasksOf(listId)) : positionAtEnd(tasksOf(listId))
 		mutate({ type: 'task', op: 'upsert', id, fields: { listId, title, note, important, dueDate, repeat, categories, position } })
-		for (const step of stepsOf(taskId)) {
+		for (const step of stepsOf(original.id)) {
 			mutate({ type: 'step', op: 'upsert', id: uuidV7(), fields: { taskId: id, title: step.title, done: step.done, position: step.position } })
 		}
 		return id
@@ -1099,6 +1155,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		createList,
 		renameList,
 		deleteList,
+		setTheme,
+		duplicateList,
 		addTask,
 		addTaskInSmartList,
 		addToMyDay,

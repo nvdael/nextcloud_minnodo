@@ -185,9 +185,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
 | `src/sound.ts` | The completion sound. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
-| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists and the My Day suggestions. The rules shared with Android are tested against `testdata/`. |
+| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions and the themes. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, date and repeat menus; `drag.ts`, the dragging they share. |
+| `src/components/` | Navigation, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus; `drag.ts`, the dragging they share. |
 
 ### Addresses
 
@@ -273,7 +273,18 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme
   just work.
-- *Print list* uses the browser's printing, with a style sheet that prints only the list.
+- A list's page has its theme behind the tasks, which scroll over it. A colour is a tint of the
+  palette colour mixed with Nextcloud's background colour (CSS `color-mix` with
+  `--color-main-background`), so it is light in light mode and dark in dark mode; the list's name
+  and its icon in the navigation take the colour mixed with `--color-main-text`, so they stay
+  readable. `ThemeBackground.vue` draws a background's layers from `src/model/themes.ts` as SVG,
+  at the size of the page, with the same tints. *Change theme* opens `ThemeDialog.vue`, an
+  `NcDialog` with the colours and small pictures of the backgrounds.
+- *Duplicate list* creates the copy, its tasks and their steps as mutations, one after another,
+  and opens it.
+- *Print list* uses the browser's printing. `PrintList.vue` puts a plain view of the list at the
+  end of the page and marks the page with a class; its print style sheet then prints that view
+  and nothing else. The view goes again after printing (`afterprint`).
 - The completion sound is made in code with the Web Audio API (`src/sound.ts`): two short rising
   tones, so there is no sound file to ship or license. It plays when the user completes a task
   that was open. The theme backgrounds are drawn in code too; see [Themes](data-model.md#themes).

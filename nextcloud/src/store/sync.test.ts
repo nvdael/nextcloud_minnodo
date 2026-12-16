@@ -714,4 +714,48 @@ describe('the sync store', () => {
 		expect(store.task(dated)).toMatchObject({ dueDate: '2026-12-24', repeat: { frequency: 'yearly', interval: 1 } })
 		expect(store.openTasksOf('l1').find((task) => task.title === 'Buy a tree')?.dueDate).toBe('2026-12-20')
 	})
+
+	it('duplicates a list right after it, with its theme and its open tasks and their steps', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList, aList({ id: 'l2', name: '🛒 Groceries', theme: 'background:ocean' }), aList({ id: 'l3', name: 'Work' })],
+			listGroups: [aListGroup({ id: 'g1', name: 'Home', position: 'a0' })],
+			listPrefs: [aListPref({ listId: 'l2', groupId: 'g1', position: 'a0' }), aListPref({ listId: 'l3', groupId: 'g1', position: 'a1' })],
+			tasks: [
+				aTask({ id: 't1', listId: 'l2', title: 'Milk', position: 'a0' }),
+				aTask({ id: 't2', listId: 'l2', title: 'Bread', position: 'a1', completedAt: '2026-12-15T10:00:00.000Z' }),
+				aTask({ id: 't3', listId: 'l2', title: 'Eggs', position: 'a2' }),
+			],
+			steps: [aStep({ id: 's1', taskId: 't1', title: 'Oat milk', done: true })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		const copyId = store.duplicateList('l2', '🛒 Groceries (copy)')!
+
+		expect(store.list(copyId)).toMatchObject({ name: '🛒 Groceries (copy)', theme: 'background:ocean', ownerId: 'anna' })
+		const group = store.navigationTree.entries[0]
+		expect(group?.kind === 'group' ? group.lists.map((list) => list.id) : null).toEqual(['l2', copyId, 'l3'])
+		const copies = store.openTasksOf(copyId)
+		expect(copies.map((task) => task.title)).toEqual(['Milk', 'Eggs'])
+		expect(store.completedTasksOf(copyId)).toEqual([])
+		expect(store.stepsOf(copies[0]!.id).map((step) => [step.title, step.done])).toEqual([['Oat milk', true]])
+		expect(store.openTasksOf('l2').map((task) => task.title)).toEqual(['Milk', 'Eggs'])
+
+		const ofDefault = store.duplicateList('l1', 'Tasks (copy)')!
+		expect(store.lists.map((list) => list.id).slice(0, 2)).toEqual(['l1', ofDefault])
+		expect(store.duplicateList('gone', 'Gone (copy)')).toBeNull()
+	})
+
+	it('changes the theme of a list', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList, aList({ id: 'l2' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.setTheme('l2', 'background:forest')
+
+		expect(store.list('l2')?.theme).toBe('background:forest')
+		expect(sendMock.mock.calls[0]![1]).toMatchObject([{ type: 'list', op: 'upsert', id: 'l2', fields: { theme: 'background:forest' } }])
+	})
 })

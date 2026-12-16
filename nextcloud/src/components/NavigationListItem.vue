@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import type { ListGroup, TaskList } from '../api/types.ts'
 
-import { mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil } from '@mdi/js'
+import { mdiContentCopy, mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCaption from '@nextcloud/vue/components/NcActionCaption'
 import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcCounterBubble from '@nextcloud/vue/components/NcCounterBubble'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import { themeOf } from '../model/themes.ts'
 import { useSyncStore } from '../store/sync.ts'
-import { listName } from './listName.ts'
+import { copyName, listName } from './listName.ts'
+import { accent } from './themes.ts'
 
 /**
- * A list in the navigation, with its icon, the number of its open tasks and its menu: rename and
- * delete for its owner, and the group to put it in for anyone with groups (docs/spec.md#list-groups).
+ * A list in the navigation, with its icon in the colour of its theme, the number of its open tasks
+ * and its menu: rename and delete for its owner, duplicate for anyone, and the group to put it in
+ * for anyone with groups (docs/spec.md#list-groups).
  * With the setting Show right-click menus, right-clicking it opens the menu. The navigation makes
  * it draggable and a place to drop on.
  */
@@ -34,19 +38,30 @@ const emit = defineEmits<{
 }>()
 
 const store = useSyncStore()
+const router = useRouter()
 const name = computed(() => listName(props.list))
 const owner = computed(() => !props.list.isDefault && store.isOwner(props.list.id))
-const hasMenu = computed(() => owner.value || (!props.list.isDefault && props.groups.length > 0))
+const iconColor = computed(() => accent(themeOf(props.list.theme).accent))
 const menuOpen = ref(false)
 
 /**
+ * Copies the list, and opens the copy.
+ */
+function duplicate(): void {
+	const copyId = store.duplicateList(props.list.id, copyName(props.list))
+	if (copyId !== null) {
+		void router.push({ name: 'list', params: { listId: copyId } })
+	}
+}
+
+/**
  * Opens the list's menu on a right-click, instead of the browser's, when the setting Show
- * right-click menus is on and the list has a menu.
+ * right-click menus is on.
  *
  * @param event the right-click
  */
 function openMenu(event: MouseEvent): void {
-	if (store.settings.rightClickMenus && hasMenu.value) {
+	if (store.settings.rightClickMenus) {
 		event.preventDefault()
 		// Not the menu of the group the list is in.
 		event.stopPropagation()
@@ -64,12 +79,12 @@ function openMenu(event: MouseEvent): void {
 		@contextmenu="openMenu">
 		<template #icon>
 			<span v-if="name.emoji" class="list-emoji" aria-hidden="true">{{ name.emoji }}</span>
-			<NcIconSvgWrapper v-else :path="list.isDefault ? mdiHomeOutline : mdiFormatListBulleted" />
+			<NcIconSvgWrapper v-else :path="list.isDefault ? mdiHomeOutline : mdiFormatListBulleted" :style="{ color: iconColor }" />
 		</template>
 		<template #counter>
 			<NcCounterBubble v-if="store.openCount(list.id) > 0" :count="store.openCount(list.id)" />
 		</template>
-		<template v-if="hasMenu" #actions>
+		<template #actions>
 			<template v-if="owner">
 				<NcActionButton closeAfterClick @click="emit('rename')">
 					<template #icon>
@@ -84,8 +99,14 @@ function openMenu(event: MouseEvent): void {
 					{{ t('minnodo', 'Delete list') }}
 				</NcActionButton>
 			</template>
-			<template v-if="groups.length > 0">
-				<NcActionSeparator v-if="owner" />
+			<NcActionButton closeAfterClick @click="duplicate">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiContentCopy" />
+				</template>
+				{{ t('minnodo', 'Duplicate list') }}
+			</NcActionButton>
+			<template v-if="groups.length > 0 && !list.isDefault">
+				<NcActionSeparator />
 				<NcActionCaption :name="t('minnodo', 'Group')" />
 				<NcActionButton
 					type="radio"

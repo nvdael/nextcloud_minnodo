@@ -131,8 +131,9 @@ The same words in the web client, the notifications and the Android app.
 | Stop sharing | Delen stoppen | Teilen beenden |
 | Earlier, Today, Tomorrow, Later this week, Next week, Later | Eerder, Vandaag, Morgen, Later deze week, Volgende week, Later | Früher, Heute, Morgen, Später diese Woche, Nächste Woche, Später |
 | Overdue | Te laat | Überfällig |
-| theme | thema | Design |
+| theme / Change theme | thema / Thema wijzigen | Design / Design ändern |
 | colour / background (of a theme) | kleur / achtergrond | Farbe / Hintergrund |
+| Duplicate list / {name} (copy) | Lijst dupliceren / {name} (kopie) | Liste duplizieren / {name} (Kopie) |
 | Print list | Lijst afdrukken | Liste drucken |
 | Sort / Sorted by … | Sorteren / Gesorteerd op … | Sortieren / Nach … sortiert |
 | Importance, Due date, Alphabetically, Creation date (sort choices) | Belangrijkheid, Vervaldatum, Alfabetisch, Aanmaakdatum | Wichtigkeit, Fälligkeitsdatum, Alphabetisch, Erstellungsdatum |

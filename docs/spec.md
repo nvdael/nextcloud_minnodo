@@ -112,10 +112,21 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   Android, and need no licence. There are no photos.
 - **Proposed:** the theme belongs to the list, so every member of a shared list sees the same
   theme.
+- **Proposed:** *Change theme* in the list's menu shows the colours and the backgrounds; a choice
+  applies at once. Only the owner can change it, the default list's too. The list's name and its
+  icon in the navigation take the theme's colour.
+- **Proposed:** the smart lists have no theme. To Do lets you change their theme too; that can
+  come later as a setting.
 - **Decided:** *Duplicate list* copies a list.
 - **Proposed:** the copy has the tasks that are not completed, with their steps, but not the
   members, assignments or attachments. The copy is yours and is not shared.
+- **Proposed:** the copy is called "<name> (copy)" and has the same theme. It goes right after
+  the original, in the same group, and opens at once. The tasks keep their order, and their steps
+  stay ticked or not. *Duplicate list* is in the list's menu and in its menu in the navigation.
 - **Decided:** *Print list* prints the list's tasks with their steps and due dates.
+- **Proposed:** the printout has the list's name and its tasks that are not completed, in the
+  order the list shows them, with a star for important tasks, the due date and the steps, ticked
+  or not. *Print list* is in the list's menu.
 - **Proposed:** deleting a list asks for confirmation when the setting *Confirm before deleting*
   is on (the default), and deletes it for every member.
 

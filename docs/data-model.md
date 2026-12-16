@@ -295,6 +295,15 @@ A theme is `color:<name>` or `background:<name>`.
   client draws it in code, so there are no image files and it works in light and dark mode. The
   names and how each background looks are fixed when they are built, and the same on every
   client.
+- The backgrounds are `sunrise`, `ocean`, `forest`, `bubbles`, `dusk` and `autumn`.
+  `testdata/themes.json` describes each one, and both clients are tested against it:
+  - its **accent**, a palette colour for the list's name and icon;
+  - its **layers**, drawn in order, each over the ones before: a *fill* that covers the whole
+    area, a *linear* gradient between two points with colour stops, or a *circle* with a centre
+    and a radius, with an opacity. Points are fractions of the width and the height from the top
+    left; a radius is a fraction of the shorter side.
+- A client draws a palette colour lighter in light mode and darker in dark mode, so the tasks
+  stay readable on any theme.
 - **Proposed:** a client that does not know a theme, such as one added in a later version, shows
   `color:blue`. That leaves room for other kinds later, such as uploaded images.
 - The server accepts any name of at most 50 lower-case letters, digits and hyphens that starts

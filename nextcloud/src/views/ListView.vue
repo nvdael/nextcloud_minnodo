@@ -2,9 +2,9 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiCheckCircleOutline, mdiChevronDown, mdiChevronRight, mdiFormatListChecks } from '@mdi/js'
+import { mdiCheckCircleOutline, mdiChevronDown, mdiChevronRight, mdiContentCopy, mdiFormatListChecks, mdiPalette, mdiPrinter } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -14,19 +14,25 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AddTaskBar from '../components/AddTaskBar.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import PrintList from '../components/PrintList.vue'
 import SortBar from '../components/SortBar.vue'
 import SortMenu from '../components/SortMenu.vue'
 import TaskItem from '../components/TaskItem.vue'
+import ThemeBackground from '../components/ThemeBackground.vue'
+import ThemeDialog from '../components/ThemeDialog.vue'
 import { deleteTaskWithUndo } from '../components/deleteTask.ts'
 import { useReorder } from '../components/drag.ts'
-import { listName } from '../components/listName.ts'
+import { copyName, listName } from '../components/listName.ts'
 import { LIST_SORT_ORDERS } from '../components/sorting.ts'
+import { accent, tint } from '../components/themes.ts'
+import { themeOf } from '../model/themes.ts'
 import { useSyncStore } from '../store/sync.ts'
 
 /**
- * A list in the middle: its name with the sort menu and the list's menu, the bar to add a task,
- * the tasks, and the completed tasks under their own heading (docs/spec.md#web-client). In the
- * list's own order the tasks can be dragged to another place.
+ * A list in the middle, on its theme: its name with the sort menu and the list's menu, the bar to
+ * add a task, the tasks, and the completed tasks under their own heading (docs/spec.md#web-client).
+ * In the list's own order the tasks can be dragged to another place. The list's menu also changes
+ * its theme, copies it and prints it.
  */
 const props = defineProps<{
 	listId: string
@@ -42,6 +48,11 @@ const name = computed(() => list.value === null ? null : listName(list.value))
 const open = computed(() => list.value === null ? [] : store.openTasksOf(list.value.id))
 const completed = computed(() => list.value === null ? [] : store.completedTasksOf(list.value.id))
 const pref = computed(() => store.listPref(props.listId))
+const theme = computed(() => themeOf(list.value?.theme ?? ''))
+const themeStyle = computed(() => ({
+	'--list-accent': accent(theme.value.accent),
+	backgroundColor: theme.value.kind === 'color' ? tint(theme.value.color) : undefined,
+}))
 
 const reorder = useReorder({
 	kind: 'task',
@@ -53,6 +64,8 @@ const reorder = useReorder({
 /** Whether the completed tasks are folded open; on this device only. */
 const showCompleted = ref(true)
 const deleting = ref<Task | null>(null)
+const choosingTheme = ref(false)
+const printing = ref(false)
 
 // A list that is gone, or was never there, leads back to the start.
 watch([() => store.loaded, list], ([loaded, current]) => {
@@ -71,6 +84,31 @@ function taskRoute(task: Task): RouteLocationRaw {
 }
 
 /**
+ * Copies the list, and opens the copy.
+ */
+function duplicate(): void {
+	if (list.value === null) {
+		return
+	}
+	const copyId = store.duplicateList(list.value.id, copyName(list.value))
+	if (copyId !== null) {
+		void router.push({ name: 'list', params: { listId: copyId } })
+	}
+}
+
+/**
+ * Prints the list with the browser's printing: only the list, with its due dates and steps.
+ */
+async function print(): Promise<void> {
+	printing.value = true
+	await nextTick()
+	window.addEventListener('afterprint', () => {
+		printing.value = false
+	}, { once: true })
+	window.print()
+}
+
+/**
  * Deletes a task, after asking when the setting Confirm before deleting is on.
  *
  * @param task the task
@@ -85,92 +123,129 @@ function askToDelete(task: Task): void {
 </script>
 
 <template>
-	<div class="list-view">
-		<NcLoadingIcon v-if="!store.loaded" :size="44" class="list-view__loading" />
-		<template v-else-if="list !== null && name !== null">
-			<header class="list-view__header">
-				<h2 class="list-view__name">
-					<span v-if="name.emoji" aria-hidden="true">{{ name.emoji }}</span>
-					{{ name.text }}
-				</h2>
-				<SortMenu
-					:orders="LIST_SORT_ORDERS"
-					:sortBy="pref.sortBy"
-					@sort="(sortBy) => store.setSort({ listId }, sortBy)" />
-				<NcActions :aria-label="t('minnodo', 'List options')" forceMenu variant="tertiary">
-					<NcActionButton closeAfterClick @click="store.setListPref(listId, { showCompleted: !pref.showCompleted })">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiCheckCircleOutline" />
-						</template>
-						{{ pref.showCompleted ? t('minnodo', 'Hide completed tasks') : t('minnodo', 'Show completed tasks') }}
-					</NcActionButton>
-				</NcActions>
-			</header>
+	<div class="list-page" :style="themeStyle">
+		<ThemeBackground v-if="theme.kind === 'background'" :background="theme.background" />
+		<div class="list-page__scroll">
+			<div class="list-view">
+				<NcLoadingIcon v-if="!store.loaded" :size="44" class="list-view__loading" />
+				<template v-else-if="list !== null && name !== null">
+					<header class="list-view__header">
+						<h2 class="list-view__name">
+							<span v-if="name.emoji" aria-hidden="true">{{ name.emoji }}</span>
+							{{ name.text }}
+						</h2>
+						<SortMenu
+							:orders="LIST_SORT_ORDERS"
+							:sortBy="pref.sortBy"
+							@sort="(sortBy) => store.setSort({ listId }, sortBy)" />
+						<NcActions :aria-label="t('minnodo', 'List options')" forceMenu variant="tertiary">
+							<NcActionButton closeAfterClick @click="store.setListPref(listId, { showCompleted: !pref.showCompleted })">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiCheckCircleOutline" />
+								</template>
+								{{ pref.showCompleted ? t('minnodo', 'Hide completed tasks') : t('minnodo', 'Show completed tasks') }}
+							</NcActionButton>
+							<NcActionButton v-if="store.isOwner(listId)" closeAfterClick @click="choosingTheme = true">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiPalette" />
+								</template>
+								{{ t('minnodo', 'Change theme') }}
+							</NcActionButton>
+							<NcActionButton closeAfterClick @click="duplicate">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiContentCopy" />
+								</template>
+								{{ t('minnodo', 'Duplicate list') }}
+							</NcActionButton>
+							<NcActionButton closeAfterClick @click="print">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiPrinter" />
+								</template>
+								{{ t('minnodo', 'Print list') }}
+							</NcActionButton>
+						</NcActions>
+					</header>
 
-			<SortBar
-				v-if="pref.sortBy !== 'manual'"
-				:sortBy="pref.sortBy"
-				:reversed="pref.sortReversed"
-				@reverse="store.setSort({ listId }, pref.sortBy, !pref.sortReversed)"
-				@clear="store.setSort({ listId }, 'manual')" />
+					<SortBar
+						v-if="pref.sortBy !== 'manual'"
+						:sortBy="pref.sortBy"
+						:reversed="pref.sortReversed"
+						@reverse="store.setSort({ listId }, pref.sortBy, !pref.sortReversed)"
+						@clear="store.setSort({ listId }, 'manual')" />
 
-			<AddTaskBar @add="(title, extras) => list && store.addTask(list.id, title, extras)" />
+					<AddTaskBar @add="(title, extras) => list && store.addTask(list.id, title, extras)" />
 
-			<ul class="list-view__tasks" v-on="reorder.listeners">
-				<TaskItem
-					v-for="(task, index) in open"
-					:key="task.id"
-					:data-reorder-id="task.id"
-					:class="reorder.lineAt(index)"
-					:task="task"
-					:to="taskRoute(task)"
-					:selected="task.id === taskId"
-					@delete="askToDelete(task)" />
-			</ul>
+					<ul class="list-view__tasks" v-on="reorder.listeners">
+						<TaskItem
+							v-for="(task, index) in open"
+							:key="task.id"
+							:data-reorder-id="task.id"
+							:class="reorder.lineAt(index)"
+							:task="task"
+							:to="taskRoute(task)"
+							:selected="task.id === taskId"
+							@delete="askToDelete(task)" />
+					</ul>
 
-			<template v-if="completed.length > 0 && pref.showCompleted">
-				<NcButton
-					class="list-view__completed"
-					variant="tertiary"
-					:aria-expanded="showCompleted ? 'true' : 'false'"
-					@click="showCompleted = !showCompleted">
-					<template #icon>
-						<NcIconSvgWrapper :path="showCompleted ? mdiChevronDown : mdiChevronRight" />
+					<template v-if="completed.length > 0 && pref.showCompleted">
+						<NcButton
+							class="list-view__completed"
+							variant="tertiary"
+							:aria-expanded="showCompleted ? 'true' : 'false'"
+							@click="showCompleted = !showCompleted">
+							<template #icon>
+								<NcIconSvgWrapper :path="showCompleted ? mdiChevronDown : mdiChevronRight" />
+							</template>
+							{{ t('minnodo', 'Completed') }} {{ completed.length }}
+						</NcButton>
+						<ul v-if="showCompleted" class="list-view__tasks">
+							<TaskItem
+								v-for="task in completed"
+								:key="task.id"
+								:task="task"
+								:to="taskRoute(task)"
+								:selected="task.id === taskId"
+								@delete="askToDelete(task)" />
+						</ul>
 					</template>
-					{{ t('minnodo', 'Completed') }} {{ completed.length }}
-				</NcButton>
-				<ul v-if="showCompleted" class="list-view__tasks">
-					<TaskItem
-						v-for="task in completed"
-						:key="task.id"
-						:task="task"
-						:to="taskRoute(task)"
-						:selected="task.id === taskId"
-						@delete="askToDelete(task)" />
-				</ul>
-			</template>
 
-			<NcEmptyContent
-				v-if="open.length === 0 && completed.length === 0"
-				:name="t('minnodo', 'No tasks yet')"
-				:description="t('minnodo', 'Tasks you add appear here.')">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiFormatListChecks" />
+					<NcEmptyContent
+						v-if="open.length === 0 && completed.length === 0"
+						:name="t('minnodo', 'No tasks yet')"
+						:description="t('minnodo', 'Tasks you add appear here.')">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiFormatListChecks" />
+						</template>
+					</NcEmptyContent>
 				</template>
-			</NcEmptyContent>
-		</template>
 
-		<ConfirmDialog
-			v-if="deleting"
-			:name="t('minnodo', 'Delete task')"
-			:message="t('minnodo', '“{title}” will be permanently deleted.', { title: deleting.title }, undefined, { escape: false, sanitize: false })"
-			:confirmLabel="t('minnodo', 'Delete task')"
-			@confirm="deleting && deleteTaskWithUndo(deleting.id)"
-			@close="deleting = null" />
+				<ConfirmDialog
+					v-if="deleting"
+					:name="t('minnodo', 'Delete task')"
+					:message="t('minnodo', '“{title}” will be permanently deleted.', { title: deleting.title }, undefined, { escape: false, sanitize: false })"
+					:confirmLabel="t('minnodo', 'Delete task')"
+					@confirm="deleting && deleteTaskWithUndo(deleting.id)"
+					@close="deleting = null" />
+				<ThemeDialog v-if="choosingTheme" :listId="listId" @close="choosingTheme = false" />
+				<PrintList v-if="printing" :listId="listId" />
+			</div>
+		</div>
 	</div>
 </template>
 
 <style scoped>
+/* The theme fills the whole area and stays put; the list scrolls over it. */
+.list-page {
+	position: relative;
+	height: 100%;
+}
+
+.list-page__scroll {
+	position: absolute;
+	inset: 0;
+	overflow-y: auto;
+}
+
 .list-view {
 	display: flex;
 	flex-direction: column;
@@ -196,6 +271,7 @@ function askToDelete(task: Task): void {
 	flex: 1 1 auto;
 	min-width: 0;
 	margin: 0;
+	color: var(--list-accent);
 	font-size: 24px;
 	line-height: var(--default-clickable-area);
 }

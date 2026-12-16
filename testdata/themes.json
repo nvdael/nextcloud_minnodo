@@ -1,0 +1,56 @@
+{
+  "description": "The themes of a list (docs/data-model.md#themes), shared by the TypeScript and Kotlin tests. A theme is color:<name> or background:<name>. colors are the palette, in the order clients offer them. Each background has an accent, the colour of the list's name and icon, and layers drawn in order, each over the ones before: fill covers the whole area; linear is a gradient from point from to point to, with stops at offsets 0 to 1; circle has its centre at center and a radius that is a fraction of the shorter side. Points are fractions of the width and the height, from the top left. Colours are palette names; each client picks the actual colours, lighter in light mode and darker in dark mode.",
+  "colors": ["blue", "purple", "pink", "red", "orange", "yellow", "green", "teal", "gray", "brown"],
+  "fallback": "color:blue",
+  "backgrounds": {
+    "sunrise": {
+      "accent": "orange",
+      "layers": [
+        { "type": "linear", "from": [0, 0], "to": [1, 1], "stops": [{ "offset": 0, "color": "yellow" }, { "offset": 0.5, "color": "orange" }, { "offset": 1, "color": "pink" }] },
+        { "type": "circle", "center": [0.8, 0.25], "radius": 0.2, "color": "yellow", "opacity": 0.8 }
+      ]
+    },
+    "ocean": {
+      "accent": "blue",
+      "layers": [
+        { "type": "linear", "from": [0, 0], "to": [0, 1], "stops": [{ "offset": 0, "color": "teal" }, { "offset": 1, "color": "blue" }] },
+        { "type": "circle", "center": [0.1, 1], "radius": 0.55, "color": "blue", "opacity": 0.5 },
+        { "type": "circle", "center": [0.85, 1.05], "radius": 0.45, "color": "teal", "opacity": 0.5 }
+      ]
+    },
+    "forest": {
+      "accent": "green",
+      "layers": [
+        { "type": "linear", "from": [0, 0], "to": [1, 0], "stops": [{ "offset": 0, "color": "green" }, { "offset": 1, "color": "teal" }] },
+        { "type": "circle", "center": [0.2, 0.95], "radius": 0.45, "color": "green", "opacity": 0.6 },
+        { "type": "circle", "center": [0.7, 1], "radius": 0.35, "color": "teal", "opacity": 0.6 },
+        { "type": "circle", "center": [0.95, 0.85], "radius": 0.25, "color": "green", "opacity": 0.4 }
+      ]
+    },
+    "bubbles": {
+      "accent": "purple",
+      "layers": [
+        { "type": "fill", "color": "purple" },
+        { "type": "circle", "center": [0.15, 0.2], "radius": 0.12, "color": "pink", "opacity": 0.7 },
+        { "type": "circle", "center": [0.85, 0.3], "radius": 0.2, "color": "teal", "opacity": 0.5 },
+        { "type": "circle", "center": [0.4, 0.85], "radius": 0.25, "color": "blue", "opacity": 0.5 },
+        { "type": "circle", "center": [0.9, 0.9], "radius": 0.1, "color": "yellow", "opacity": 0.6 }
+      ]
+    },
+    "dusk": {
+      "accent": "purple",
+      "layers": [
+        { "type": "linear", "from": [0, 0], "to": [0, 1], "stops": [{ "offset": 0, "color": "blue" }, { "offset": 0.6, "color": "purple" }, { "offset": 1, "color": "pink" }] },
+        { "type": "circle", "center": [0.15, 0.2], "radius": 0.1, "color": "yellow", "opacity": 0.9 }
+      ]
+    },
+    "autumn": {
+      "accent": "brown",
+      "layers": [
+        { "type": "linear", "from": [0, 1], "to": [1, 0], "stops": [{ "offset": 0, "color": "brown" }, { "offset": 0.5, "color": "orange" }, { "offset": 1, "color": "yellow" }] },
+        { "type": "circle", "center": [0.85, 0.15], "radius": 0.3, "color": "red", "opacity": 0.4 },
+        { "type": "circle", "center": [0.1, 0.9], "radius": 0.2, "color": "brown", "opacity": 0.5 }
+      ]
+    }
+  }
+}
