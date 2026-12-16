@@ -417,7 +417,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 ## Search
 
 - **Decided:** search finds tasks in all your lists by title, note and steps.
-- **Proposed:** results are grouped by list; completed tasks are hidden unless you choose to show
+- **Decided:** results are grouped by list; completed tasks are hidden unless you choose to show
   them.
 - **Decided:** the search field is at the top of the navigation, and the results show while you
   type. A task is found when every word you type is in its title, its note or one of its steps.
