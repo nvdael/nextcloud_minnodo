@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SettingKey } from '../model/settings.ts'
+import type { SwitchSettingKey } from '../model/settings.ts'
 
 import { t } from '@nextcloud/l10n'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
@@ -18,7 +18,7 @@ const open = defineModel<boolean>('open', { required: true })
 
 const store = useSyncStore()
 
-const general: { key: SettingKey, label: string }[] = [
+const general: { key: SwitchSettingKey, label: string }[] = [
 	{ key: 'confirmDelete', label: t('minnodo', 'Confirm before deleting') },
 	{ key: 'addToTop', label: t('minnodo', 'Add new tasks on top') },
 	{ key: 'starredToTop', label: t('minnodo', 'Move starred tasks to top') },

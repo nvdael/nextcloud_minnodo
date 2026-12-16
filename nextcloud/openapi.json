@@ -69,6 +69,8 @@
                     "firstDayOfWeek",
                     "lists",
                     "access",
+                    "listPrefs",
+                    "listGroups",
                     "tasks",
                     "steps",
                     "taskPrefs",
@@ -104,6 +106,18 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Access"
+                        }
+                    },
+                    "listPrefs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ListPref"
+                        }
+                    },
+                    "listGroups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ListGroup"
                         }
                     },
                     "tasks": {
@@ -199,6 +213,73 @@
                     "deletedAt": {
                         "type": "string",
                         "nullable": true
+                    }
+                }
+            },
+            "ListGroup": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "name",
+                    "position",
+                    "seq",
+                    "deletedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "deletedAt": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "ListPref": {
+                "type": "object",
+                "required": [
+                    "listId",
+                    "groupId",
+                    "position",
+                    "sortBy",
+                    "sortReversed",
+                    "showCompleted",
+                    "seq"
+                ],
+                "properties": {
+                    "listId": {
+                        "type": "string"
+                    },
+                    "groupId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sortBy": {
+                        "$ref": "#/components/schemas/SortBy"
+                    },
+                    "sortReversed": {
+                        "type": "boolean"
+                    },
+                    "showCompleted": {
+                        "type": "boolean"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
                     }
                 }
             },
@@ -379,13 +460,31 @@
                         "type": "string"
                     },
                     "value": {
-                        "type": "boolean"
+                        "anyOf": [
+                            {
+                                "type": "boolean"
+                            },
+                            {
+                                "$ref": "#/components/schemas/SortBy"
+                            }
+                        ]
                     },
                     "seq": {
                         "type": "integer",
                         "format": "int64"
                     }
                 }
+            },
+            "SortBy": {
+                "type": "string",
+                "enum": [
+                    "manual",
+                    "importance",
+                    "dueDate",
+                    "myDay",
+                    "title",
+                    "createdAt"
+                ]
             },
             "Step": {
                 "type": "object",

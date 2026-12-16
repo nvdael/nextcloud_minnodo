@@ -31,6 +31,26 @@ namespace OCA\Minnodo;
  *     seq: int,
  * }
  *
+ * @psalm-type MinnodoSortBy = 'manual'|'importance'|'dueDate'|'myDay'|'title'|'createdAt'
+ *
+ * @psalm-type MinnodoListPref = array{
+ *     listId: string,
+ *     groupId: ?string,
+ *     position: ?string,
+ *     sortBy: MinnodoSortBy,
+ *     sortReversed: bool,
+ *     showCompleted: bool,
+ *     seq: int,
+ * }
+ *
+ * @psalm-type MinnodoListGroup = array{
+ *     id: string,
+ *     name: string,
+ *     position: string,
+ *     seq: int,
+ *     deletedAt: ?string,
+ * }
+ *
  * @psalm-type MinnodoRepeat = array{
  *     frequency: 'daily'|'weekly'|'monthly'|'yearly',
  *     interval: int,
@@ -77,7 +97,7 @@ namespace OCA\Minnodo;
  *
  * @psalm-type MinnodoSetting = array{
  *     key: string,
- *     value: bool,
+ *     value: bool|MinnodoSortBy,
  *     seq: int,
  * }
  *
@@ -94,6 +114,8 @@ namespace OCA\Minnodo;
  *     firstDayOfWeek: int<0, 6>,
  *     lists: list<MinnodoList>,
  *     access: list<MinnodoAccess>,
+ *     listPrefs: list<MinnodoListPref>,
+ *     listGroups: list<MinnodoListGroup>,
  *     tasks: list<MinnodoTask>,
  *     steps: list<MinnodoStep>,
  *     taskPrefs: list<MinnodoTaskPref>,

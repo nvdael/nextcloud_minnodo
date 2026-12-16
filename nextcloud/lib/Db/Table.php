@@ -14,7 +14,7 @@ use OCA\Minnodo\Sync\Rejected;
  * A row of a shared table has an ID of its own and belongs to a list: whoever has access to the
  * list sees it. Some belong to a task instead, such as steps, and are seen by whoever has access to
  * the task's list. A row of a personal table belongs to one user, who alone sees it; its key is an
- * ID (such as the task it is about) together with the user.
+ * ID (such as the task it is about, or one of its own) together with the user.
  */
 final class Table {
 	/** @var array<string, Field> */
@@ -45,10 +45,6 @@ final class Table {
 			$byName[$field->name] = $field;
 		}
 		$this->fields = $byName;
-	}
-
-	public function isPersonal(): bool {
-		return $this->userColumn !== null;
 	}
 
 	/**

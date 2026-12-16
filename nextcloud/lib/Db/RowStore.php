@@ -91,18 +91,22 @@ final class RowStore {
 	}
 
 	/**
-	 * Turns a row into a tombstone (docs/data-model.md#columns-every-synced-table-has).
+	 * Turns a row into a tombstone (docs/data-model.md#columns-every-synced-table-has). Of a personal
+	 * table only rows with an ID of their own are deleted, such as list groups, and only by their
+	 * user.
+	 *
+	 * @param string $userId who deletes it
 	 */
 	public function markDeleted(Table $table, string $id, string $userId, int $at, int $seq): void {
-		if ($table->isPersonal()) {
+		if (!in_array($table, Tables::withOwnIds(), true)) {
 			throw new \LogicException("Rows of $table->name are not deleted");
 		}
 		$qb = $this->db->getQueryBuilder();
 		$qb->update($table->name)
 			->set('seq', $qb->createNamedParameter($seq, IQueryBuilder::PARAM_INT))
 			->set('deleted_at', $qb->createNamedParameter($at, IQueryBuilder::PARAM_INT))
-			->set('deleted_by', $qb->createNamedParameter($userId))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)));
+			->set('deleted_by', $qb->createNamedParameter($userId));
+		$this->whereKey($qb, $table, $id, $userId);
 		$qb->executeStatement();
 	}
 

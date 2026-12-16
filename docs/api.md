@@ -58,7 +58,7 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   "cursor": "c2VxOjQ4MjE",
   "hasMore": false,
   "resyncRequired": false,
-"  "serverTime": "2026-12-14T09:30:00.123Z",
+  "serverTime": "2026-12-14T09:30:00.123Z",
   "firstDayOfWeek": 1,
   "lists":       [ { "id": "…", "ownerId": "anna", "name": "🛒 Groceries", "theme": "color:green",
                      "isDefault": false, "inviteToken": null, "createdAt": "…",
@@ -83,6 +83,10 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
 - Every row carries `seq`, and `deletedAt` where rows can be deleted. Rows never include
   `field_clock`. Task preferences are never deleted, so their rows have no `deletedAt`:
   `{ "taskId": "…", "myDayDate": "2026-12-14", "myDayPosition": "a1", "seq": 4816 }`.
+- List preferences are never deleted either: `{ "listId": "…", "groupId": "…", "position":
+  "a2", "sortBy": "manual", "sortReversed": false, "showCompleted": true, "seq": 4812 }`. A list
+  without a row has the defaults (see [data-model.md](data-model.md#list-preferences-minnodo_list_prefs-personal)).
+- A list group: `{ "id": "…", "name": "Home", "position": "a1", "seq": 4813, "deletedAt": null }`.
 - `firstDayOfWeek` is the user's first day of the week in Nextcloud, 0 for Sunday to 6 for
   Saturday: the day they chose in Nextcloud's personal settings, or else the one of their
   Nextcloud locale. Nextcloud offers it to its own pages only, so Minnodo passes it on for
@@ -92,7 +96,8 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
 - A step: `{ "id": "…", "taskId": "…", "title": "Oat milk", "done": false, "position": "a0",
   "seq": 4817, "deletedAt": null }`.
 - A client treats an array that is missing as empty. The server sends the arrays of the data it
-  has: so far `lists`, `access`, `tasks`, `steps`, `taskPrefs`, `settings` and `people`.
+  has: so far `lists`, `access`, `listPrefs`, `listGroups`, `tasks`, `steps`, `taskPrefs`,
+  `settings` and `people`.
   `settings` has only the settings the user changed; the others have their default.
 - 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
   1–5,000.

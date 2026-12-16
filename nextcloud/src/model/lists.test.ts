@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { completedTasks, openTasks, positionAtEnd, positionAtStart, sortLists, sortSteps, splitEmoji, stepCounts } from './lists.ts'
-import { aList, aStep, aTask } from './testRows.ts'
+import { completedTasks, openTasks, positionAtEnd, positionAtStart, sortSteps, splitEmoji, stepCounts } from './lists.ts'
+import { aStep, aTask } from './testRows.ts'
 
 describe('splitEmoji', () => {
 	it.each([
@@ -20,18 +20,6 @@ describe('splitEmoji', () => {
 		'🛒',
 	])('leaves %s alone', (name) => {
 		expect(splitEmoji(name)).toEqual({ emoji: null, text: name })
-	})
-})
-
-describe('sortLists', () => {
-	it('puts the default list first, then the others as they were made', () => {
-		const lists = [
-			aList({ id: 'b', createdAt: '2026-12-14T09:02:00.000Z' }),
-			aList({ id: 'a', createdAt: '2026-12-14T09:03:00.000Z' }),
-			aList({ id: 'd', createdAt: '2026-12-14T09:05:00.000Z', isDefault: true }),
-			aList({ id: 'c', createdAt: '2026-12-14T09:02:00.000Z' }),
-		]
-		expect(sortLists(lists).map((list) => list.id)).toEqual(['d', 'b', 'c', 'a'])
 	})
 })
 

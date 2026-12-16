@@ -68,26 +68,30 @@ this table.
 
 ### List preferences (`minnodo_list_prefs`), personal
 
-One row per user and list.
+One row per user and list, only when the user has something set. A list without a row has the
+defaults: at the top level, never moved, in its own order, with its completed tasks shown. A row
+is never deleted; a client changes its fields instead.
 
 | Field | Type | Notes |
 |---|---|---|
-| `listId` | UUID | Together with the user, the key. |
-| `groupId` | UUID or null | The user's list group. |
-| `position` | position key | Order in the navigation, within the group or at the top level. |
-| `sortBy` | `manual`, `importance`, `dueDate`, `myDay`, `title`, `createdAt` | |
-| `sortDescending` | boolean | |
-| `showCompleted` | boolean | |
+| `listId` | UUID | Together with the user, the key. A list the user has access to. |
+| `groupId` | UUID or null | The user's list group. Null, or a group that is deleted: at the top level. |
+| `position` | position key or null | Order in the navigation, within the group or at the top level. Null until the list is moved: such lists come after the others, the oldest first. |
+| `sortBy` | `manual`, `importance`, `dueDate`, `myDay`, `title`, `createdAt` | `manual` (the default) is the user's own order. |
+| `sortReversed` | boolean | The other way round from the sort's natural direction; see [Sorting](#sorting). Default false. |
+| `showCompleted` | boolean | Default true. |
 
 ### List group (`minnodo_list_groups`), personal
 
 | Field | Type | Notes |
 |---|---|---|
-| `id` | UUID | |
+| `id` | UUID | Made by the client, like a list's; unique across all rows. |
 | `name` | string, 1–255 | |
 | `position` | position key | Among the top-level lists and groups. |
 
-Whether a group is collapsed is kept on the device only.
+Deleting a group leaves its lists in the navigation: a list whose group is deleted is at the top
+level. Clients move the lists out first (*Ungroup lists*), so they keep their place. Whether a
+group is collapsed is kept on the device only.
 
 ### Task (`minnodo_tasks`)
 
@@ -174,6 +178,8 @@ two of them on or off on two devices merges like any two fields.
 | `sharedListActivity` | boolean |
 | `nextcloudNotifications` | boolean |
 | `rightClickMenus` | boolean (web only) |
+| `myDaySortBy`, `importantSortBy`, `assignedToMeSortBy`, `allSortBy` | the smart list's sort, as a list's `sortBy`; each offers only the orders in `sortOrders` of `testdata/settings.json` |
+| `myDaySortReversed`, `importantSortReversed`, `assignedToMeSortReversed`, `allSortReversed` | boolean, as a list's `sortReversed` |
 
 ### Event (`minnodo_events`), personal
 
@@ -210,7 +216,8 @@ Tables with a user in their key (`list_prefs`, `task_prefs`, `settings`, `list_g
 ## Identifiers
 
 - **IDs are UUIDs** made by whoever creates the row, usually the client. A client can then create
-  lists, tasks and steps offline without asking the server for an ID.
+  lists, list groups, tasks and steps offline without asking the server for an ID. The other
+  personal tables are keyed by the user and the row they belong to.
 - **New IDs are version 7 UUIDs** (time-ordered), which keeps database indexes compact.
 - **Derived IDs are version 5 UUIDs** in Minnodo's namespace,
   `79e4825a-290e-491e-b125-5d3824de561b`. They are used where two devices must arrive at the same
@@ -233,6 +240,26 @@ makes a key between theirs; no other item changes. This is the "fractional index
 - When two devices make the same key, the item with the lower ID comes first.
 - The algorithm is implemented in TypeScript and Kotlin, and both are tested against the same
   cases in `testdata/positions.json`.
+- A list that was never moved has no position. When the user drags an item in among such lists,
+  the client first gives them positions in the order they are shown.
+
+## Sorting
+
+A list, or a smart list, is sorted by one key; tasks that are equal on it keep their own order.
+The natural direction of each key:
+
+| `sortBy` | First |
+|---|---|
+| `manual` | The user's own order (positions). |
+| `importance` | Starred tasks. |
+| `dueDate` | The earliest due date. Tasks without a due date come last, also when reversed. |
+| `myDay` | Tasks in the user's My Day today. |
+| `title` | A to Z, as the user's language sorts, ignoring case. |
+| `createdAt` | The newest. |
+
+`sortReversed` turns the natural direction round; it does nothing with `manual`. The setting
+*Move starred tasks to top* applies only with `manual`. `testdata/sorting.json` holds the cases,
+shared by the Kotlin and TypeScript tests.
 
 ## Repeat rules
 

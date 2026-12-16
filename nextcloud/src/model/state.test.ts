@@ -2,7 +2,7 @@ import type { Changes } from '../api/types.ts'
 
 import { describe, expect, it } from 'vitest'
 import { applyMutations, emptyState, withChanges } from './state.ts'
-import { aList, aStep, aTask } from './testRows.ts'
+import { aList, aListGroup, aListPref, aStep, aTask } from './testRows.ts'
 
 /**
  * A response of GET /sync.
@@ -14,6 +14,19 @@ function changes(rows: Partial<Changes>): Changes {
 }
 
 describe('withChanges', () => {
+	it('keeps the newest preferences of each list, and removes deleted groups', () => {
+		let state = withChanges(emptyState(), changes({
+			listPrefs: [aListPref({ listId: 'l1', sortBy: 'title', seq: 3 })],
+			listGroups: [aListGroup({ id: 'g1', position: 'a0', seq: 3 }), aListGroup({ id: 'g2', position: 'a1', seq: 3 })],
+		}))
+		state = withChanges(state, changes({
+			listPrefs: [aListPref({ listId: 'l1', sortBy: 'dueDate', seq: 2 })],
+			listGroups: [aListGroup({ id: 'g1', position: 'a0', seq: 4, deletedAt: '2026-12-14T09:30:00.000Z' })],
+		}))
+		expect(state.listPrefs.get('l1')?.sortBy).toBe('title')
+		expect([...state.listGroups.keys()]).toEqual(['g2'])
+	})
+
 	it('adds the rows of a response', () => {
 		const state = withChanges(emptyState(), changes({
 			lists: [aList({ id: 'l1' })],
@@ -219,5 +232,17 @@ describe('applyMutations', () => {
 		const view = applyMutations(base, [{ type: 'list', op: 'delete', id: 'l1', clock: 2 }], 'anna')
 		expect([...view.lists.keys()]).toEqual(['l2'])
 		expect(view.tasks.size).toBe(0)
+	})
+
+	it('shows the preferences and groups the user just changed', () => {
+		const view = applyMutations(base, [
+			{ type: 'listPref', op: 'upsert', id: 'l1', clock: 2, fields: { sortBy: 'title' } },
+			{ type: 'listGroup', op: 'upsert', id: 'g1', clock: 3, fields: { name: 'Home', position: 'a0' } },
+			{ type: 'listGroup', op: 'upsert', id: 'g2', clock: 4, fields: { name: 'Work', position: 'a1' } },
+			{ type: 'listGroup', op: 'delete', id: 'g2', clock: 5 },
+		], 'anna')
+		expect(view.listPrefs.get('l1')).toEqual(aListPref({ listId: 'l1', sortBy: 'title', seq: 0 }))
+		expect([...view.listGroups.values()]).toEqual([aListGroup({ id: 'g1', name: 'Home', position: 'a0', seq: 0 })])
+		expect(base.listPrefs.size).toBe(0)
 	})
 })

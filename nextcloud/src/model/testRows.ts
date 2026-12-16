@@ -1,4 +1,4 @@
-import type { Step, Task, TaskList } from '../api/types.ts'
+import type { ListGroup, ListPref, Step, Task, TaskList } from '../api/types.ts'
 
 /**
  * Rows for the tests, as the server sends them.
@@ -63,4 +63,22 @@ export function aStep(fields: Partial<Step> & { id: string, taskId: string }): S
 		deletedAt: null,
 		...fields,
 	}
+}
+
+/**
+ * The user's preferences for a list.
+ *
+ * @param fields the fields that differ from the defaults
+ */
+export function aListPref(fields: Partial<ListPref> & { listId: string }): ListPref {
+	return { groupId: null, position: null, sortBy: 'manual', sortReversed: false, showCompleted: true, seq: 1, ...fields }
+}
+
+/**
+ * A group of lists.
+ *
+ * @param fields the fields that differ from a plain group
+ */
+export function aListGroup(fields: Partial<ListGroup> & { id: string, position: string }): ListGroup {
+	return { name: 'Home', seq: 1, deletedAt: null, ...fields }
 }

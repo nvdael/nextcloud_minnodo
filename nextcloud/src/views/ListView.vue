@@ -2,23 +2,30 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiChevronDown, mdiChevronRight, mdiFormatListChecks } from '@mdi/js'
+import { mdiCheckCircleOutline, mdiChevronDown, mdiChevronRight, mdiFormatListChecks } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import NcActionButton from '@nextcloud/vue/components/NcActionButton'
+import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AddTaskBar from '../components/AddTaskBar.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import SortBar from '../components/SortBar.vue'
+import SortMenu from '../components/SortMenu.vue'
 import TaskItem from '../components/TaskItem.vue'
+import { useReorder } from '../components/drag.ts'
 import { listName } from '../components/listName.ts'
+import { LIST_SORT_ORDERS } from '../components/sorting.ts'
 import { useSyncStore } from '../store/sync.ts'
 
 /**
- * A list in the middle: its name, the bar to add a task, the tasks, and the completed tasks
- * under their own heading (docs/spec.md#web-client).
+ * A list in the middle: its name with the sort menu and the list's menu, the bar to add a task,
+ * the tasks, and the completed tasks under their own heading (docs/spec.md#web-client). In the
+ * list's own order the tasks can be dragged to another place.
  */
 const props = defineProps<{
 	listId: string
@@ -33,7 +40,16 @@ const list = computed(() => store.list(props.listId))
 const name = computed(() => list.value === null ? null : listName(list.value))
 const open = computed(() => list.value === null ? [] : store.openTasksOf(list.value.id))
 const completed = computed(() => list.value === null ? [] : store.completedTasksOf(list.value.id))
+const pref = computed(() => store.listPref(props.listId))
 
+const reorder = useReorder({
+	kind: 'task',
+	ids: () => open.value.map((task) => task.id),
+	enabled: () => pref.value.sortBy === 'manual',
+	move: (taskId, index) => store.moveTask(taskId, index),
+})
+
+/** Whether the completed tasks are folded open; on this device only. */
 const showCompleted = ref(true)
 const deleting = ref<Task | null>(null)
 
@@ -71,24 +87,47 @@ function askToDelete(task: Task): void {
 	<div class="list-view">
 		<NcLoadingIcon v-if="!store.loaded" :size="44" class="list-view__loading" />
 		<template v-else-if="list !== null && name !== null">
-			<h2 class="list-view__name">
-				<span v-if="name.emoji" aria-hidden="true">{{ name.emoji }}</span>
-				{{ name.text }}
-			</h2>
+			<header class="list-view__header">
+				<h2 class="list-view__name">
+					<span v-if="name.emoji" aria-hidden="true">{{ name.emoji }}</span>
+					{{ name.text }}
+				</h2>
+				<SortMenu
+					:orders="LIST_SORT_ORDERS"
+					:sortBy="pref.sortBy"
+					@sort="(sortBy) => store.setSort({ listId }, sortBy)" />
+				<NcActions :aria-label="t('minnodo', 'List options')" forceMenu variant="tertiary">
+					<NcActionButton closeAfterClick @click="store.setListPref(listId, { showCompleted: !pref.showCompleted })">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiCheckCircleOutline" />
+						</template>
+						{{ pref.showCompleted ? t('minnodo', 'Hide completed tasks') : t('minnodo', 'Show completed tasks') }}
+					</NcActionButton>
+				</NcActions>
+			</header>
+
+			<SortBar
+				v-if="pref.sortBy !== 'manual'"
+				:sortBy="pref.sortBy"
+				:reversed="pref.sortReversed"
+				@reverse="store.setSort({ listId }, pref.sortBy, !pref.sortReversed)"
+				@clear="store.setSort({ listId }, 'manual')" />
 
 			<AddTaskBar @add="(title) => list && store.addTask(list.id, title)" />
 
-			<ul class="list-view__tasks">
+			<ul class="list-view__tasks" v-on="reorder.listeners">
 				<TaskItem
-					v-for="task in open"
+					v-for="(task, index) in open"
 					:key="task.id"
+					:data-reorder-id="task.id"
+					:class="reorder.lineAt(index)"
 					:task="task"
 					:to="taskRoute(task)"
 					:selected="task.id === taskId"
 					@delete="askToDelete(task)" />
 			</ul>
 
-			<template v-if="completed.length > 0">
+			<template v-if="completed.length > 0 && pref.showCompleted">
 				<NcButton
 					class="list-view__completed"
 					variant="tertiary"
@@ -146,7 +185,15 @@ function askToDelete(task: Task): void {
 	margin-top: 20vh;
 }
 
+.list-view__header {
+	display: flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+}
+
 .list-view__name {
+	flex: 1 1 auto;
+	min-width: 0;
 	margin: 0;
 	font-size: 24px;
 	line-height: var(--default-clickable-area);

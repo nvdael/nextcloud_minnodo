@@ -185,9 +185,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
 | `src/sound.ts` | The completion sound. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
-| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, sorting, dates, repeat rules, the smart lists and the My Day suggestions. The rules shared with Android are tested against `testdata/`. |
+| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists and the My Day suggestions. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation, task row, task sidebar, suggestions panel, add-task bar, share dialog, settings dialog, date and repeat pickers. |
+| `src/components/` | Navigation, task row, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, date and repeat pickers; `drag.ts`, the dragging they share. |
 
 ### Addresses
 
@@ -243,8 +243,23 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   bottom and stays ready for the next one. A step's title is saved with Enter or when it loses
   focus; Escape puts it back. With a mouse, a step's menu shows when the pointer is on it: *Promote
   to task* adds a task with the step's title at the bottom of the same list and deletes the step.
-  Reordering steps by dragging comes with the ordering of tasks. A task row shows how many of its
-  steps are done ("1 of 3").
+  A task row shows how many of its steps are done ("1 of 3").
+- The navigation shows the smart lists, the default list, and then the user's lists and groups in
+  their order (`src/model/navigation.ts`). A group is an `NcAppNavigationItem` that can be folded;
+  which groups are folded is kept in the browser's `localStorage`, not synced. *New group* is
+  next to *New list* at the bottom. A group's menu has *Rename group* and *Ungroup lists*; a
+  list's menu has its group, as radio buttons.
+- Dragging uses the browser's own drag and drop (`src/components/drag.ts`): the item being
+  dragged is kept in one place, so every drop target knows what it gets. Task rows are dragged
+  whole; steps by a handle, which with a mouse shows when the pointer is on the step, so the
+  title stays easy to select. A line shows where the item will land. In the navigation a task
+  can be dropped on a list or on My Day; a list before or after another list, or into a group; a
+  group before or after the lists and groups at the top level.
+- Moving gives the item a position between its new neighbours. Lists that were never moved have
+  no position; when an item lands among them, they get positions first, in the order shown.
+- A list's sort is in its preferences, a smart list's in the settings. The sort menu and the
+  *Sorted by …* bar above the tasks set them. Titles are compared with `Intl.Collator` in the
+  user's Nextcloud locale. Tasks can be reordered only in a list's own order and in My Day's.
 - The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
   `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme
@@ -265,7 +280,8 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   (`bamarni/composer-bin-plugin`), so their dependencies cannot clash.
 - **TypeScript and Vue**: Vitest for `src/model/` and the stores; ESLint with Nextcloud's
   configuration; `vue-tsc` for the types.
-- **Shared cases** in `testdata/` (repeat rules, positions, smart lists, merging) are run by the
-  TypeScript tests and by Android's tests, so both clients follow the same rules.
+- **Shared cases** in `testdata/` (repeat rules, positions, settings, sorting, smart lists,
+  merging) are run by the TypeScript tests and by Android's tests, so both clients follow the
+  same rules.
 
 How to run all of this is in [development.md](development.md).

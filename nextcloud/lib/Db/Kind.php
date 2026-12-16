@@ -38,8 +38,16 @@ enum Kind {
 	case Token;
 	/** Any JSON value, such as the value of a setting; Settings checks it per setting. */
 	case Json;
+	/** How a list is sorted: one of SORT_ORDERS. */
+	case SortBy;
 
 	public const MAX_POSITION_LENGTH = 255;
+
+	/**
+	 * The ways to sort a list (docs/spec.md#showing-a-list). manual is the list's own order: by hand
+	 * in a list and in My Day, and in the other smart lists the order the specification gives them.
+	 */
+	public const SORT_ORDERS = ['manual', 'importance', 'dueDate', 'myDay', 'title', 'createdAt'];
 
 	/**
 	 * Checks a value from a client and returns it as a database value.
@@ -78,6 +86,9 @@ enum Kind {
 				: throw Rejected::invalid($field->name . ' must be a list'),
 			self::Token => throw Rejected::invalid($field->name . ' cannot be set by a client'),
 			self::Json => json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+			self::SortBy => is_string($value) && in_array($value, self::SORT_ORDERS, true)
+				? $value
+				: throw Rejected::invalid($field->name . ' must be one of ' . implode(', ', self::SORT_ORDERS)),
 		};
 	}
 
@@ -92,7 +103,24 @@ enum Kind {
 			self::Note => $value === null ? '' : self::string($value),
 			self::Categories => $value === null ? '[]' : self::string($value),
 			self::Json => $value === null ? 'null' : self::string($value),
+			self::SortBy => $value === null ? 'manual' : self::string($value),
 			default => $value === null ? null : self::string($value),
+		};
+	}
+
+	/**
+	 * A sort order as stored; one this server does not know is manual.
+	 *
+	 * @return 'manual'|'importance'|'dueDate'|'myDay'|'title'|'createdAt'
+	 */
+	public static function sortBy(string $value): string {
+		return match ($value) {
+			'importance' => 'importance',
+			'dueDate' => 'dueDate',
+			'myDay' => 'myDay',
+			'title' => 'title',
+			'createdAt' => 'createdAt',
+			default => 'manual',
 		};
 	}
 

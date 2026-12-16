@@ -1,0 +1,24 @@
+{
+  "description": "The sort choices of a list (docs/spec.md#showing-a-list), shared by the TypeScript and Kotlin tests. The tasks are given in the order without a sort choice; each case gives the order of their IDs with a sort choice. Titles are compared as English sorts them, ignoring case. inMyDay says whether a task is in the user's My Day today.",
+  "tasks": [
+    { "id": "t1", "title": "cherry", "important": false, "dueDate": null, "createdAt": "2026-12-01T10:00:00.000Z", "inMyDay": false },
+    { "id": "t2", "title": "Banana", "important": true, "dueDate": "2026-12-20", "createdAt": "2026-12-03T10:00:00.000Z", "inMyDay": true },
+    { "id": "t3", "title": "apple", "important": false, "dueDate": "2026-12-18", "createdAt": "2026-12-02T10:00:00.000Z", "inMyDay": false },
+    { "id": "t4", "title": "banana", "important": true, "dueDate": null, "createdAt": "2026-12-05T10:00:00.000Z", "inMyDay": false },
+    { "id": "t5", "title": "date", "important": false, "dueDate": "2026-12-18", "createdAt": "2026-12-04T10:00:00.000Z", "inMyDay": true }
+  ],
+  "cases": [
+    { "sortBy": "manual", "reversed": false, "order": ["t1", "t2", "t3", "t4", "t5"] },
+    { "sortBy": "manual", "reversed": true, "order": ["t1", "t2", "t3", "t4", "t5"] },
+    { "sortBy": "importance", "reversed": false, "order": ["t2", "t4", "t1", "t3", "t5"] },
+    { "sortBy": "importance", "reversed": true, "order": ["t1", "t3", "t5", "t2", "t4"] },
+    { "sortBy": "dueDate", "reversed": false, "order": ["t3", "t5", "t2", "t1", "t4"] },
+    { "sortBy": "dueDate", "reversed": true, "order": ["t2", "t3", "t5", "t1", "t4"] },
+    { "sortBy": "myDay", "reversed": false, "order": ["t2", "t5", "t1", "t3", "t4"] },
+    { "sortBy": "myDay", "reversed": true, "order": ["t1", "t3", "t4", "t2", "t5"] },
+    { "sortBy": "title", "reversed": false, "order": ["t3", "t2", "t4", "t1", "t5"] },
+    { "sortBy": "title", "reversed": true, "order": ["t5", "t1", "t2", "t4", "t3"] },
+    { "sortBy": "createdAt", "reversed": false, "order": ["t4", "t5", "t2", "t3", "t1"] },
+    { "sortBy": "createdAt", "reversed": true, "order": ["t1", "t3", "t2", "t5", "t4"] }
+  ]
+}

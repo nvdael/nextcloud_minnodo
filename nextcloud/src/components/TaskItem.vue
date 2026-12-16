@@ -13,10 +13,12 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import { useSyncStore } from '../store/sync.ts'
 import { dateLabel, isOverdue } from './dates.ts'
+import { dragged, endDrag, startDrag } from './drag.ts'
 import { listName } from './listName.ts'
 
 /**
- * One task in a list: tick it, star it, delete it, or open it in the sidebar. Under the title:
+ * One task in a list: tick it, star it, delete it, open it in the sidebar, or drag it: to another
+ * place in the list, to another list or to My Day in the navigation. Under the title:
  * whether it is in My Day, its list in a smart list, how many of its steps are done, the due date,
  * whether it repeats and whether it has a note.
  */
@@ -50,7 +52,12 @@ const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.v
 </script>
 
 <template>
-	<li class="task" :class="{ 'task--completed': completed, 'task--selected': selected }">
+	<li
+		class="task"
+		:class="{ 'task--completed': completed, 'task--selected': selected, 'task--dragged': dragged?.id === task.id }"
+		draggable="true"
+		@dragstart="startDrag($event, { kind: 'task', id: task.id, listId: task.listId })"
+		@dragend="endDrag">
 		<NcCheckboxRadioSwitch
 			class="task__check"
 			:modelValue="completed"
@@ -120,6 +127,7 @@ const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.v
 
 <style scoped>
 .task {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: calc(var(--default-grid-baseline) * 2);
@@ -136,6 +144,29 @@ const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.v
 
 .task--selected {
 	background-color: var(--color-primary-element-light);
+}
+
+.task--dragged {
+	opacity: .5;
+}
+
+/* Where a dragged task would go: a line in the gap before or after this one. */
+.task.drop-before::before,
+.task.drop-after::after {
+	position: absolute;
+	inset-inline: 0;
+	height: 2px;
+	border-radius: 1px;
+	background-color: var(--color-primary-element);
+	content: '';
+}
+
+.task.drop-before::before {
+	top: calc(var(--default-grid-baseline) / -2 - 1px);
+}
+
+.task.drop-after::after {
+	bottom: calc(var(--default-grid-baseline) / -2 - 1px);
 }
 
 .task__main {

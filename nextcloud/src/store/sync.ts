@@ -1,21 +1,24 @@
-import type { Mutation, Repeat, Step, Task, TaskList } from '../api/types.ts'
-import type { SettingKey } from '../model/settings.ts'
+import type { ListPref, Mutation, Repeat, SortBy, Step, Task, TaskList } from '../api/types.ts'
+import type { NavigationEntry, Placed } from '../model/navigation.ts'
+import type { SettingKey, Settings } from '../model/settings.ts'
 import type { PlannedFilter, SmartListData, SmartListId } from '../model/smartLists.ts'
 import type { ServerState } from '../model/state.ts'
 
 import { getCurrentUser } from '@nextcloud/auth'
-import { getFirstDay } from '@nextcloud/l10n'
+import { getCanonicalLocale, getFirstDay } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { Clock } from '../model/clock.ts'
 import { today } from '../model/dates.ts'
-import { completedTasks, openTasks, positionAtEnd, positionAtStart, sortLists, sortSteps, stepCounts } from '../model/lists.ts'
+import { completedTasks, openTasks, positionAtEnd, positionAtStart, sortSteps, stepCounts } from '../model/lists.ts'
+import { between, listsInOrder, navigation, placeAt, placedEntry } from '../model/navigation.ts'
 import { keyBetween } from '../model/positions.ts'
 import { nextStepId, nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
 import { settingsOf } from '../model/settings.ts'
 import * as smartLists from '../model/smartLists.ts'
-import { applyMutations, emptyState, withChanges } from '../model/state.ts'
+import { sortTasks } from '../model/sorting.ts'
+import { applyMutations, emptyState, newListPref, withChanges } from '../model/state.ts'
 import { uuidV4, uuidV7 } from '../model/uuid.ts'
 import { playCompletionSound } from '../sound.ts'
 
@@ -70,8 +73,16 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	const view = computed(() => applyMutations(server.value, entries.value.map((entry) => entry.mutation), userId))
 	/** The user's settings, the defaults for those never changed. */
 	const settings = computed(() => settingsOf(view.value.settings))
-	const lists = computed(() => sortLists(view.value.lists.values()))
-	const defaultList = computed(() => lists.value.find((list) => list.isDefault) ?? null)
+	/** The lists and groups in the navigation, in the user's order. */
+	const navigationTree = computed(() => navigation(view.value.lists.values(), view.value.listPrefs, view.value.listGroups.values()))
+	/** The lists in the order of the navigation. */
+	const lists = computed(() => listsInOrder(navigationTree.value))
+	const defaultList = computed(() => navigationTree.value.defaultList)
+	const collator = new Intl.Collator(getCanonicalLocale(), { sensitivity: 'accent' })
+	const sortContext = {
+		isInMyDay: (task: Task) => isInMyDay(task.id),
+		compareTitles: collator.compare,
+	}
 	const openCounts = computed(() => {
 		const counts = new Map<string, number>()
 		for (const task of view.value.tasks.values()) {
@@ -111,11 +122,14 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		starredToTop: settings.value.starredToTop,
 		dueTodayInMyDay: settings.value.dueTodayInMyDay,
 	}))
-	const myDay = computed(() => smartLists.myDay(smartData.value))
-	const important = computed(() => smartLists.important(smartData.value))
-	const assignedToMe = computed(() => smartLists.assignedToMe(smartData.value))
+	const myDay = computed(() => {
+		const { open, completed } = smartLists.myDay(smartData.value)
+		return { open: sortSmartList('myDay', open), completed }
+	})
+	const important = computed(() => sortSmartList('important', smartLists.important(smartData.value)))
+	const assignedToMe = computed(() => sortSmartList('assigned', smartLists.assignedToMe(smartData.value)))
 	const planned = computed(() => smartLists.planned(smartData.value))
-	const allByList = computed(() => smartLists.all(smartData.value))
+	const allByList = computed(() => smartLists.all(smartData.value).map(({ list, tasks }) => ({ list, tasks: sortSmartList('all', tasks) })))
 	const completedByList = computed(() => smartLists.completed(smartData.value))
 	const suggestions = computed(() => smartLists.suggestions(smartData.value, Date.now()))
 	/** How many tasks each smart list shows, for the navigation. Completed has no count. */
@@ -126,6 +140,29 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		assigned: assignedToMe.value.length,
 		all: allByList.value.reduce((count, group) => count + group.tasks.length, 0),
 	}))
+
+	/**
+	 * Tasks of a smart list in the sort order the user chose for it, if any.
+	 *
+	 * @param smartList the smart list
+	 * @param tasks its tasks, in its own order
+	 */
+	function sortSmartList(smartList: SmartListId, tasks: Task[]): Task[] {
+		const keys = smartLists.SMART_LIST_SORTS[smartList]
+		return keys === undefined ? tasks : sortTasks(tasks, settings.value[keys.by], settings.value[keys.reversed], sortContext)
+	}
+
+	/**
+	 * How a smart list is sorted: manual is its own order.
+	 *
+	 * @param smartList the smart list
+	 */
+	function smartListSort(smartList: SmartListId): { sortBy: SortBy, reversed: boolean } {
+		const keys = smartLists.SMART_LIST_SORTS[smartList]
+		return keys === undefined
+			? { sortBy: 'manual', reversed: false }
+			: { sortBy: settings.value[keys.by], reversed: settings.value[keys.reversed] }
+	}
 
 	/**
 	 * The planned tasks in groups by due date, filtered.
@@ -151,6 +188,16 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 */
 	function list(listId: string): TaskList | null {
 		return view.value.lists.get(listId) ?? null
+	}
+
+	/**
+	 * The user's preferences for a list: how it is sorted and shown, and where it is in the
+	 * navigation. The defaults when they set none.
+	 *
+	 * @param listId the list
+	 */
+	function listPref(listId: string): ListPref {
+		return view.value.listPrefs.get(listId) ?? newListPref(listId)
 	}
 
 	/**
@@ -217,12 +264,14 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
-	 * The open tasks of a list, in order.
+	 * The open tasks of a list, in the order the user sorts it. Starred tasks go on top only in the
+	 * list's own order.
 	 *
 	 * @param listId the list
 	 */
 	function openTasksOf(listId: string): Task[] {
-		return openTasks(tasksOf(listId), settings.value.starredToTop)
+		const { sortBy, sortReversed } = listPref(listId)
+		return sortTasks(openTasks(tasksOf(listId), settings.value.starredToTop && sortBy === 'manual'), sortBy, sortReversed, sortContext)
 	}
 
 	/**
@@ -431,8 +480,222 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * @param key the setting
 	 * @param value its new value
 	 */
-	function setSetting(key: SettingKey, value: boolean): void {
+	function setSetting<K extends SettingKey>(key: K, value: Settings[K]): void {
 		mutate({ type: 'setting', op: 'upsert', id: key, fields: { value } })
+	}
+
+	/**
+	 * Changes some of the user's preferences for a list.
+	 *
+	 * @param listId the list
+	 * @param fields the preferences that change
+	 */
+	function setListPref(listId: string, fields: Partial<Omit<ListPref, 'listId' | 'seq'>>): void {
+		mutate({ type: 'listPref', op: 'upsert', id: listId, fields })
+	}
+
+	/**
+	 * Sorts a list or a smart list, or puts it back in its own order with manual.
+	 *
+	 * @param target the list's ID, or the smart list
+	 * @param target.listId the list
+	 * @param target.smartList the smart list
+	 * @param sortBy the sort order
+	 * @param reversed whether it is reversed
+	 */
+	function setSort(target: { listId: string } | { smartList: SmartListId }, sortBy: SortBy, reversed = false): void {
+		if ('listId' in target) {
+			setListPref(target.listId, { sortBy, sortReversed: reversed })
+			return
+		}
+		const keys = smartLists.SMART_LIST_SORTS[target.smartList]
+		if (keys !== undefined) {
+			setSetting(keys.by, sortBy)
+			setSetting(keys.reversed, reversed)
+		}
+	}
+
+	/**
+	 * The places at one level of the navigation: the top level, or the lists in a group.
+	 *
+	 * @param groupId the group, or null for the top level
+	 */
+	function placesIn(groupId: string | null): Placed[] {
+		const prefs = view.value.listPrefs
+		if (groupId === null) {
+			return navigationTree.value.entries.map((entry) => placedEntry(entry, prefs))
+		}
+		const group = navigationTree.value.entries.find((entry) => entry.kind === 'group' && entry.group.id === groupId)
+		return group?.kind === 'group' ? group.lists.map((list) => ({ id: list.id, position: prefs.get(list.id)?.position ?? null })) : []
+	}
+
+	/**
+	 * Gives lists that were never moved the positions placeAt found for them.
+	 *
+	 * @param positions new positions by list ID
+	 */
+	function fixPositions(positions: Map<string, string>): void {
+		for (const [listId, position] of positions) {
+			setListPref(listId, { position })
+		}
+	}
+
+	/**
+	 * Moves a list in the navigation: to a place at the top level or in a group.
+	 *
+	 * @param listId the list, not the default list
+	 * @param groupId the group, or null for the top level
+	 * @param index its place among the others there
+	 */
+	function moveList(listId: string, groupId: string | null, index: number): void {
+		const { position, others } = placeAt(placesIn(groupId).filter((place) => place.id !== listId), index)
+		fixPositions(others)
+		setListPref(listId, { groupId, position })
+	}
+
+	/**
+	 * Puts a list in a group, at the bottom, or takes it out of its group, right after it.
+	 *
+	 * @param listId the list
+	 * @param groupId the group, or null for none
+	 */
+	function setListGroup(listId: string, groupId: string | null): void {
+		const current = listPref(listId).groupId
+		if (groupId !== null) {
+			moveList(listId, groupId, placesIn(groupId).filter((place) => place.id !== listId).length)
+			return
+		}
+		const top = placesIn(null)
+		const index = top.findIndex((place) => place.id === current || place.id === listId)
+		moveList(listId, null, index === -1 ? top.length : index + 1)
+	}
+
+	/**
+	 * Creates a group at the bottom of the navigation.
+	 *
+	 * @param name its name
+	 * @return the new group's ID
+	 */
+	function createGroup(name: string): string {
+		const id = uuidV7()
+		const top = placesIn(null)
+		const { position, others } = placeAt(top, top.length)
+		fixPositions(others)
+		mutate({ type: 'listGroup', op: 'upsert', id, fields: { name, position } })
+		return id
+	}
+
+	/**
+	 * Renames a group.
+	 *
+	 * @param groupId the group
+	 * @param name its new name
+	 */
+	function renameGroup(groupId: string, name: string): void {
+		mutate({ type: 'listGroup', op: 'upsert', id: groupId, fields: { name } })
+	}
+
+	/**
+	 * Moves a group to a place at the top level of the navigation.
+	 *
+	 * @param groupId the group
+	 * @param index its place among the other lists and groups at the top level
+	 */
+	function moveGroup(groupId: string, index: number): void {
+		const { position, others } = placeAt(placesIn(null).filter((place) => place.id !== groupId), index)
+		fixPositions(others)
+		mutate({ type: 'listGroup', op: 'upsert', id: groupId, fields: { position } })
+	}
+
+	/**
+	 * Removes a group and keeps its lists, where the group was (docs/spec.md#list-groups).
+	 *
+	 * @param groupId the group
+	 */
+	function ungroup(groupId: string): void {
+		const entries = navigationTree.value.entries
+		const index = entries.findIndex((entry) => entry.kind === 'group' && entry.group.id === groupId)
+		const entry: NavigationEntry | undefined = entries[index]
+		if (entry?.kind !== 'group') {
+			return
+		}
+		const following = entries[index + 1]
+		const next = following === undefined ? null : placedEntry(following, view.value.listPrefs).position
+		let previous = entry.group.position
+		for (const list of entry.lists) {
+			previous = between(previous, next)
+			setListPref(list.id, { groupId: null, position: previous })
+		}
+		mutate({ type: 'listGroup', op: 'delete', id: groupId })
+	}
+
+	/**
+	 * Moves a task to a place among the open tasks of its list, in the list's own order. With Move
+	 * starred tasks to top, a task stays among those that are starred as it is, or not.
+	 *
+	 * @param taskId the task
+	 * @param index its place among the other open tasks, as shown
+	 */
+	function moveTask(taskId: string, index: number): void {
+		const current = task(taskId)
+		if (current === null) {
+			return
+		}
+		const [others, at] = sameStar(current, openTasksOf(current.listId).filter((other) => other.id !== taskId), index)
+		const { position } = placeAt(others.map(({ id, position }) => ({ id, position })), at)
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { position } })
+	}
+
+	/**
+	 * Moves a task to another list, at the bottom, or at the top with Add new tasks on top.
+	 *
+	 * @param taskId the task
+	 * @param listId the list
+	 */
+	function moveTaskToList(taskId: string, listId: string): void {
+		const current = task(taskId)
+		if (current === null || current.listId === listId || list(listId) === null) {
+			return
+		}
+		const position = settings.value.addToTop ? positionAtStart(tasksOf(listId)) : positionAtEnd(tasksOf(listId))
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { listId, position } })
+	}
+
+	/**
+	 * Moves a task to a place in My Day, in its own order. A task that is there because it is due
+	 * today is then added to it.
+	 *
+	 * @param taskId the task
+	 * @param index its place among the other open tasks of My Day, as shown
+	 */
+	function moveInMyDay(taskId: string, index: number): void {
+		const current = task(taskId)
+		if (current === null) {
+			return
+		}
+		const placeInMyDay = (other: Task) => isInMyDay(other.id) ? view.value.taskPrefs.get(other.id)?.myDayPosition ?? null : null
+		const [shown, at] = sameStar(current, myDay.value.open.filter((other) => other.id !== taskId), index)
+		// Tasks without a place in My Day come after those with one.
+		const placed = shown.filter((other) => placeInMyDay(other) !== null)
+		const before = shown.slice(0, at).filter((other) => placeInMyDay(other) !== null).length
+		const { position } = placeAt(placed.map((other) => ({ id: other.id, position: placeInMyDay(other) })), before)
+		mutate({ type: 'taskPref', op: 'upsert', id: taskId, fields: { myDayDate: day.value, myDayPosition: position } })
+	}
+
+	/**
+	 * With Move starred tasks to top, the tasks a task can move among: those starred as it is, and
+	 * its place among them.
+	 *
+	 * @param moved the task that moves
+	 * @param others the other tasks, as shown
+	 * @param index its place among them
+	 */
+	function sameStar(moved: Task, others: Task[], index: number): [Task[], number] {
+		if (!settings.value.starredToTop) {
+			return [others, index]
+		}
+		const alike = (other: Task) => other.important === moved.important
+		return [others.filter(alike), others.slice(0, index).filter(alike).length]
 	}
 
 	/**
@@ -649,6 +912,22 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * Moves a step to a place among the other steps of its task.
+	 *
+	 * @param stepId the step
+	 * @param index its place among the other steps
+	 */
+	function moveStep(stepId: string, index: number): void {
+		const step = view.value.steps.get(stepId)
+		if (step === undefined) {
+			return
+		}
+		const others = stepsOf(step.taskId).filter((other) => other.id !== stepId)
+		const { position } = placeAt(others.map(({ id, position }) => ({ id, position })), index)
+		mutate({ type: 'step', op: 'upsert', id: stepId, fields: { position } })
+	}
+
+	/**
 	 * Turns a step into a task of its own, at the bottom of its task's list (docs/spec.md#steps).
 	 *
 	 * @param stepId the step
@@ -671,6 +950,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		offline,
 		day,
 		settings,
+		navigationTree,
 		lists,
 		defaultList,
 		myDay,
@@ -681,8 +961,10 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		suggestions,
 		smartCounts,
 		plannedTasks,
+		smartListSort,
 		refreshDay,
 		list,
+		listPref,
 		task,
 		stepsOf,
 		stepCount,
@@ -695,6 +977,17 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		pull,
 		sync,
 		setSetting,
+		setListPref,
+		setSort,
+		moveList,
+		setListGroup,
+		createGroup,
+		renameGroup,
+		moveGroup,
+		ungroup,
+		moveTask,
+		moveTaskToList,
+		moveInMyDay,
 		createList,
 		renameList,
 		deleteList,
@@ -713,6 +1006,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		renameStep,
 		setStepDone,
 		deleteStep,
+		moveStep,
 		promoteStep,
 	}
 })

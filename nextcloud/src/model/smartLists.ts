@@ -1,5 +1,5 @@
 import type { Task, TaskList, TaskPref } from '../api/types.ts'
-import type { SettingKey, Settings } from './settings.ts'
+import type { Settings, SortSettingKey, SwitchSettingKey } from './settings.ts'
 
 import { addDays } from './dates.ts'
 import { comparePositions } from './positions.ts'
@@ -36,12 +36,20 @@ export const SMART_LISTS = ['myDay', 'important', 'planned', 'assigned', 'all', 
 export type SmartListId = typeof SMART_LISTS[number]
 
 /** The setting that turns each smart list on or off; My Day is always there. */
-export const SMART_LIST_SETTINGS: Partial<Record<SmartListId, SettingKey>> = {
+export const SMART_LIST_SETTINGS: Partial<Record<SmartListId, SwitchSettingKey>> = {
 	important: 'showImportant',
 	planned: 'showPlanned',
 	assigned: 'showAssignedToMe',
 	all: 'showAll',
 	completed: 'showCompleted',
+}
+
+/** The settings with the sort order of each smart list that can be sorted (docs/spec.md#showing-a-list). */
+export const SMART_LIST_SORTS: Partial<Record<SmartListId, { by: SortSettingKey, reversed: SwitchSettingKey }>> = {
+	myDay: { by: 'myDaySortBy', reversed: 'myDaySortReversed' },
+	important: { by: 'importantSortBy', reversed: 'importantSortReversed' },
+	assigned: { by: 'assignedToMeSortBy', reversed: 'assignedToMeSortReversed' },
+	all: { by: 'allSortBy', reversed: 'allSortReversed' },
 }
 
 /**

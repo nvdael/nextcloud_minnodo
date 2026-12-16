@@ -125,15 +125,33 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   yours alone: members of a shared list put it in their own groups, or in none.
 - **Decided:** *Ungroup lists* removes the group and keeps its lists.
 - **Decided:** you can drag lists and groups to change their order. The order is yours alone.
+- **Proposed:** the default list *Tasks* stays at the top, above your lists and groups. Lists you
+  never moved come after the others, the oldest first.
+- **Proposed:** a new group goes at the bottom. *Ungroup lists* puts its lists where the group
+  was, in their order.
+- **Proposed:** besides dragging, a list's menu offers its group: *No group* or one of yours. A
+  list put in a group goes to its bottom; a list taken out of one goes right after it.
 
 ### Showing a list
 
 - **Decided:** sort a list by **importance**, **due date**, **added to My Day**,
   **alphabetically** or **creation date**, ascending or descending, or keep your own order by
   dragging. The sort choice is yours alone, per list.
+- **Proposed:** each sort has a natural direction: starred first, the earliest due date first,
+  those in My Day first, A to Z, the newest first. Tasks without a due date are always last.
+  Tasks that are equal on the sort keep your own order.
+- **Proposed:** a sorted list shows *Sorted by …* above its tasks, with a button that reverses
+  the order and one that removes the sort. While a list is sorted, its tasks cannot be reordered
+  by dragging.
+- **Proposed:** *Move starred tasks to top* applies only to your own order.
 - **Decided:** completed tasks are listed under a collapsible *Completed* heading below the
   others. You can hide them per list (*Hide completed tasks*).
+- **Proposed:** *Hide completed tasks* is in the list's menu.
 - **Decided:** the same sort choices work in the smart lists.
+- **Proposed:** each smart list offers the choices that make sense in it: *My Day* all but
+  *added to My Day*, *Important* all but *importance*, *Assigned to me* and *All* every choice.
+  *Planned* and *Completed* have their own order and no sort choices. *All* stays grouped by list
+  and sorts within each list. The sort of a smart list is a setting, the same on every device.
 
 ## Tasks
 
@@ -182,6 +200,9 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   *Due today*, *Due tomorrow*, *Pick a date*, *Remove due date*, *Move task to…*, *Copy task
   to…*, *Create new list from this task* and *Delete task*.
 - **Decided:** drag a task onto another list to move it, or onto My Day to add it there.
+- **Proposed:** a task moved to another list goes to its bottom, or to its top with *Add new
+  tasks on top*. Drag a task within its list to reorder it, in your own order. Of the smart lists
+  only *My Day* can be reordered by dragging.
 - **Decided:** moving a task to another list removes its assignment, as in To Do.
 - **Decided:** deleting asks for confirmation when *Confirm before deleting* is on.
 - **Proposed:** after deleting, a message with *Undo* is shown for a few seconds. The deletion
@@ -195,6 +216,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** a task in a list shows how many of its steps are done ("1 of 3").
 - **Decided:** a new step goes at the bottom. *Promote to task* adds the new task at the bottom of
   the same list, with only the step's title, and removes the step.
+- **Proposed:** a step is reordered by dragging its handle, which shows next to the step, so its
+  title can still be selected and edited.
 - **Proposed:** deleting a step asks for confirmation when *Confirm before deleting* is on, as
   deleting a task does.
 
@@ -230,6 +253,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Proposed:** those tasks come after the tasks you added to My Day, and are not among the
   suggestions. Completed, they show under My Day's completed tasks.
 - **Decided:** you can order My Day by dragging, or with the sort choices.
+- **Proposed:** dragging a task that is there because it is due today adds it to My Day, at the
+  place where it is dropped.
 - **Decided:** a **Suggestions** panel helps you fill My Day.
 - **Proposed:** the suggestions, without any AI, in this order:
   1. **Overdue**: due before today.

@@ -14,16 +14,22 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AddTaskBar from '../components/AddTaskBar.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import SortBar from '../components/SortBar.vue'
+import SortMenu from '../components/SortMenu.vue'
 import TaskItem from '../components/TaskItem.vue'
+import { useReorder } from '../components/drag.ts'
 import { listName } from '../components/listName.ts'
 import { plannedFilterName, plannedGroupName, SMART_LIST_ICONS, smartListEmpty, smartListName } from '../components/smartLists.ts'
 import { toLocalDate } from '../model/dates.ts'
-import { PLANNED_FILTERS } from '../model/smartLists.ts'
+import { SORT_ORDERS } from '../model/settings.ts'
+import { PLANNED_FILTERS, SMART_LIST_SORTS } from '../model/smartLists.ts'
 import { useSyncStore } from '../store/sync.ts'
 
 /**
  * A smart list in the middle: My Day with its date and suggestions, Planned in groups with a
- * filter, All and Completed by list, the others as one list (docs/spec.md#smart-lists).
+ * filter, All and Completed by list, the others as one list (docs/spec.md#smart-lists). Those that
+ * can be sorted have the sort menu. In My Day's own order its tasks can be dragged to another
+ * place.
  */
 const props = defineProps<{
 	smartList: SmartListId
@@ -68,6 +74,18 @@ const sections = computed<Section[]>(() => {
 	return []
 })
 const completed = computed(() => props.smartList === 'myDay' ? store.myDay.completed : [])
+const sortOrders = computed(() => {
+	const keys = SMART_LIST_SORTS[props.smartList]
+	return keys === undefined ? null : SORT_ORDERS[keys.by]
+})
+const sort = computed(() => store.smartListSort(props.smartList))
+
+const reorder = useReorder({
+	kind: 'task',
+	ids: () => store.myDay.open.map((task) => task.id),
+	enabled: () => props.smartList === 'myDay' && sort.value.sortBy === 'manual',
+	move: (taskId, index) => store.moveInMyDay(taskId, index),
+})
 const empty = computed(() => sections.value.every((section) => section.tasks.length === 0) && completed.value.length === 0)
 const emptyText = computed(() => smartListEmpty(props.smartList))
 const dateText = computed(() => toLocalDate(store.day).toLocaleDateString(getCanonicalLocale(), { weekday: 'long', day: 'numeric', month: 'long' }))
@@ -129,31 +147,45 @@ function askToDelete(task: Task): void {
 						{{ dateText }}
 					</p>
 				</div>
-				<NcButton v-if="smartList === 'myDay'" :to="{ name: 'suggestions' }" variant="secondary">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiLightbulbOutline" />
-					</template>
-					{{ t('minnodo', 'Suggestions') }}
-				</NcButton>
-				<NcActions
-					v-else-if="smartList === 'planned'"
-					:menuName="plannedFilterName(filter)"
-					forceName
-					variant="tertiary">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiFilterVariant" />
-					</template>
-					<NcActionRadio
-						v-for="option in PLANNED_FILTERS"
-						:key="option"
-						name="planned-filter"
-						:value="option"
-						:modelValue="filter"
-						@update:modelValue="filter = option">
-						{{ plannedFilterName(option) }}
-					</NcActionRadio>
-				</NcActions>
+				<div class="smart-list__tools">
+					<SortMenu
+						v-if="sortOrders !== null"
+						:orders="sortOrders"
+						:sortBy="sort.sortBy"
+						@sort="(sortBy) => store.setSort({ smartList }, sortBy)" />
+					<NcButton v-if="smartList === 'myDay'" :to="{ name: 'suggestions' }" variant="secondary">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiLightbulbOutline" />
+						</template>
+						{{ t('minnodo', 'Suggestions') }}
+					</NcButton>
+					<NcActions
+						v-else-if="smartList === 'planned'"
+						:menuName="plannedFilterName(filter)"
+						forceName
+						variant="tertiary">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiFilterVariant" />
+						</template>
+						<NcActionRadio
+							v-for="option in PLANNED_FILTERS"
+							:key="option"
+							name="planned-filter"
+							:value="option"
+							:modelValue="filter"
+							@update:modelValue="filter = option">
+							{{ plannedFilterName(option) }}
+						</NcActionRadio>
+					</NcActions>
+				</div>
 			</header>
+
+			<SortBar
+				v-if="sort.sortBy !== 'manual'"
+				:sortBy="sort.sortBy"
+				:reversed="sort.reversed"
+				@reverse="store.setSort({ smartList }, sort.sortBy, !sort.reversed)"
+				@clear="store.setSort({ smartList }, 'manual')" />
 
 			<AddTaskBar v-if="smartList !== 'completed'" @add="(title) => store.addTaskInSmartList(smartList, title)" />
 
@@ -170,10 +202,12 @@ function askToDelete(task: Task): void {
 						{{ section.name }} {{ section.tasks.length }}
 					</NcButton>
 				</h3>
-				<ul v-if="!collapsed.includes(section.key)" class="smart-list__tasks">
+				<ul v-if="!collapsed.includes(section.key)" class="smart-list__tasks" v-on="reorder.listeners">
 					<TaskItem
-						v-for="task in section.tasks"
+						v-for="(task, index) in section.tasks"
 						:key="task.id"
+						:data-reorder-id="task.id"
+						:class="smartList === 'myDay' ? reorder.lineAt(index) : {}"
 						:task="task"
 						:to="taskRoute(task)"
 						:selected="task.id === taskId"
@@ -259,6 +293,12 @@ function askToDelete(task: Task): void {
 .smart-list__date {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
+}
+
+.smart-list__tools {
+	display: flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
 }
 
 .smart-list__heading {

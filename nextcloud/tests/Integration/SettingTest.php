@@ -41,4 +41,20 @@ final class SettingTest extends SyncTestCase {
 		$this->assertIgnored($this->send(self::ANNA, 'setting', 'upsert', 'confirmDelete', self::T + 10));
 		$this->assertSame([], $this->syncAs(self::ANNA)['settings']);
 	}
+
+	public function testTheSmartListsAreSortedByTheOrdersTheyOffer(): void {
+		$this->assertApplied($this->send(self::ANNA, 'setting', 'upsert', 'myDaySortBy', self::T + 10, ['value' => 'dueDate']));
+		$this->assertApplied($this->send(self::ANNA, 'setting', 'upsert', 'myDaySortReversed', self::T + 10, ['value' => true]));
+		$this->assertApplied($this->send(self::ANNA, 'setting', 'upsert', 'allSortBy', self::T + 10, ['value' => 'myDay']));
+		$settings = array_column($this->syncAs(self::ANNA)['settings'], 'value', 'key');
+		$this->assertSame(['myDaySortBy' => 'dueDate', 'myDaySortReversed' => true, 'allSortBy' => 'myDay'], $settings);
+
+		// My Day is not sorted by being in My Day, nor Important by importance.
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'setting', 'upsert', 'myDaySortBy', self::T + 20, ['value' => 'myDay']));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'setting', 'upsert', 'importantSortBy', self::T + 20, ['value' => 'importance']));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'setting', 'upsert', 'allSortBy', self::T + 20, ['value' => 'color']));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'setting', 'upsert', 'allSortBy', self::T + 20, ['value' => true]));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'setting', 'upsert', 'allSortReversed', self::T + 20, ['value' => 'title']));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'setting', 'upsert', 'plannedSortBy', self::T + 20, ['value' => 'title']));
+	}
 }

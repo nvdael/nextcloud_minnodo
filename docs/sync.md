@@ -157,10 +157,19 @@ there and then, and have their own endpoints (see [api.md](api.md)).
     ignored. A step stays with its task: a mutation that names another `taskId` is `invalid`. A
     task has at most 100 steps that are not deleted; a new step beyond that is rejected (`limit`);
   - deleting a task leaves its steps as they are; clients delete them along with the task;
+  - a user's preferences for a list (`listPref`) are never deleted either: a `delete` is
+    `invalid`, and a client changes their fields instead. They can be set only for a list the
+    caller has (`notFound` when the list does not exist, `forbidden` without access); for a
+    deleted list the mutation is ignored. A new row with no fields set is ignored too;
+  - a list group is the caller's own: a new group's ID must not be in use by any other row, also
+    not by someone else's group (`invalid`). Deleting it wins like any deletion; deleting a group
+    the caller does not have is ignored. The server leaves the lists in it as they are: a list
+    whose group is deleted is at the top level, and clients move the lists out first to keep their
+    place;
   - settings are never deleted either: a `delete` is `invalid`, and a client changes a setting by
     setting its `value`. Only the keys in [data-model.md](data-model.md#setting-minnodo_settings-personal)
-    are settings, each with a value of its kind; anything else is `invalid`. A new row without a
-    value is ignored.
+    are settings, each with a value of its kind; anything else is `invalid`. A sort setting takes
+    only the orders its smart list offers. A new row without a value is ignored.
 
 ### Clocks
 

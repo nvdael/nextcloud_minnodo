@@ -8,6 +8,7 @@ use OCA\Minnodo\AppInfo\Application;
 use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\Categories;
 use OCA\Minnodo\Db\ChangeCounter;
+use OCA\Minnodo\Db\Kind;
 use OCA\Minnodo\Db\RepeatRule;
 use OCA\Minnodo\Db\Row;
 use OCA\Minnodo\Db\RowStore;
@@ -25,6 +26,8 @@ use OCP\L10N\IFactory;
  *
  * @psalm-import-type MinnodoChanges from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoList from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoListPref from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoListGroup from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoTask from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoStep from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoTaskPref from \OCA\Minnodo\ResponseDefinitions
@@ -68,6 +71,8 @@ final class SyncService {
 				'firstDayOfWeek' => $this->firstDayOfWeek($userId),
 				'lists' => [],
 				'access' => [],
+				'listPrefs' => [],
+				'listGroups' => [],
 				'tasks' => [],
 				'steps' => [],
 				'taskPrefs' => [],
@@ -79,6 +84,8 @@ final class SyncService {
 		// Each table gives at most limit + 1 rows; together they tell whether there is more.
 		$lists = $this->rows->changedForUser(Tables::lists(), $userId, $after, $upTo, $limit + 1);
 		$access = $this->access->changedForUser($userId, $after, $upTo, $limit + 1);
+		$listPrefs = $this->rows->changedForUser(Tables::listPrefs(), $userId, $after, $upTo, $limit + 1);
+		$listGroups = $this->rows->changedForUser(Tables::listGroups(), $userId, $after, $upTo, $limit + 1);
 		$tasks = $this->rows->changedForUser(Tables::tasks(), $userId, $after, $upTo, $limit + 1);
 		$steps = $this->rows->changedForUser(Tables::steps(), $userId, $after, $upTo, $limit + 1);
 		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
@@ -87,6 +94,8 @@ final class SyncService {
 		$seqs = array_merge(
 			array_map(fn (Row $row): int => $row->seq, $lists),
 			array_column($access, 'seq'),
+			array_map(fn (Row $row): int => $row->seq, $listPrefs),
+			array_map(fn (Row $row): int => $row->seq, $listGroups),
 			array_map(fn (Row $row): int => $row->seq, $tasks),
 			array_map(fn (Row $row): int => $row->seq, $steps),
 			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
@@ -98,6 +107,8 @@ final class SyncService {
 		if ($hasMore) {
 			$lists = array_values(array_filter($lists, fn (Row $row): bool => $row->seq <= $last));
 			$access = array_values(array_filter($access, fn (array $row): bool => $row['seq'] <= $last));
+			$listPrefs = array_values(array_filter($listPrefs, fn (Row $row): bool => $row->seq <= $last));
+			$listGroups = array_values(array_filter($listGroups, fn (Row $row): bool => $row->seq <= $last));
 			$tasks = array_values(array_filter($tasks, fn (Row $row): bool => $row->seq <= $last));
 			$steps = array_values(array_filter($steps, fn (Row $row): bool => $row->seq <= $last));
 			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
@@ -112,6 +123,8 @@ final class SyncService {
 			'firstDayOfWeek' => $this->firstDayOfWeek($userId),
 			'lists' => array_map(fn (Row $row): array => $this->listToApi($row, $userId), $lists),
 			'access' => $access,
+			'listPrefs' => array_map(fn (Row $row): array => $this->listPrefToApi($row), $listPrefs),
+			'listGroups' => array_map(fn (Row $row): array => $this->listGroupToApi($row), $listGroups),
 			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
 			'steps' => array_map(fn (Row $row): array => $this->stepToApi($row), $steps),
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
@@ -161,6 +174,34 @@ final class SyncService {
 			// Only the owner sees the invite token (docs/sync.md#reading-changes).
 			'inviteToken' => $ownerId === $userId ? $row->nullableString('inviteToken') : null,
 			'createdAt' => Timestamp::toIso($row->int('createdAt')),
+			'seq' => $row->seq,
+			'deletedAt' => self::isoOrNull($row->deletedAt),
+		];
+	}
+
+	/**
+	 * @return MinnodoListPref
+	 */
+	private function listPrefToApi(Row $row): array {
+		return [
+			'listId' => $row->id,
+			'groupId' => $row->nullableString('groupId'),
+			'position' => $row->nullableString('position'),
+			'sortBy' => Kind::sortBy($row->string('sortBy')),
+			'sortReversed' => $row->bool('sortReversed'),
+			'showCompleted' => $row->bool('showCompleted'),
+			'seq' => $row->seq,
+		];
+	}
+
+	/**
+	 * @return MinnodoListGroup
+	 */
+	private function listGroupToApi(Row $row): array {
+		return [
+			'id' => $row->id,
+			'name' => $row->string('name'),
+			'position' => $row->string('position'),
 			'seq' => $row->seq,
 			'deletedAt' => self::isoOrNull($row->deletedAt),
 		];

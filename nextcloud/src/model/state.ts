@@ -1,4 +1,4 @@
-import type { Access, Changes, Mutation, Setting, Step, Task, TaskList, TaskPref } from '../api/types.ts'
+import type { Access, Changes, ListGroup, ListPref, Mutation, Setting, Step, Task, TaskList, TaskPref } from '../api/types.ts'
 
 /**
  * The data as the server last sent it, and the same data with this tab's own changes on top.
@@ -9,6 +9,10 @@ export interface ServerState {
 	lists: Map<string, TaskList>
 	/** The user's access, by list ID. */
 	access: Map<string, Access>
+	/** The user's own settings for lists, by list ID. */
+	listPrefs: Map<string, ListPref>
+	/** The user's groups of lists. */
+	listGroups: Map<string, ListGroup>
 	tasks: Map<string, Task>
 	steps: Map<string, Step>
 	/** The user's own settings for tasks, by task ID. */
@@ -24,6 +28,8 @@ export interface ServerState {
  */
 export interface View {
 	lists: Map<string, TaskList>
+	listPrefs: Map<string, ListPref>
+	listGroups: Map<string, ListGroup>
 	tasks: Map<string, Task>
 	steps: Map<string, Step>
 	taskPrefs: Map<string, TaskPref>
@@ -34,7 +40,17 @@ export interface View {
  * State without any data, before the first sync.
  */
 export function emptyState(): ServerState {
-	return { lists: new Map(), access: new Map(), tasks: new Map(), steps: new Map(), taskPrefs: new Map(), settings: new Map(), people: new Map() }
+	return {
+		lists: new Map(),
+		access: new Map(),
+		listPrefs: new Map(),
+		listGroups: new Map(),
+		tasks: new Map(),
+		steps: new Map(),
+		taskPrefs: new Map(),
+		settings: new Map(),
+		people: new Map(),
+	}
 }
 
 /**
@@ -49,17 +65,21 @@ export function emptyState(): ServerState {
 export function withChanges(state: ServerState, changes: Changes): ServerState {
 	const lists = changes.lists ?? []
 	const access = changes.access ?? []
+	const listPrefs = changes.listPrefs ?? []
+	const listGroups = changes.listGroups ?? []
 	const tasks = changes.tasks ?? []
 	const steps = changes.steps ?? []
 	const taskPrefs = changes.taskPrefs ?? []
 	const settings = changes.settings ?? []
 	const people = changes.people ?? []
-	if (lists.length + access.length + tasks.length + steps.length + taskPrefs.length + settings.length + people.length === 0) {
+	if ([lists, access, listPrefs, listGroups, tasks, steps, taskPrefs, settings, people].every((rows) => rows.length === 0)) {
 		return state
 	}
 	const next: ServerState = {
 		lists: new Map(state.lists),
 		access: new Map(state.access),
+		listPrefs: new Map(state.listPrefs),
+		listGroups: new Map(state.listGroups),
 		tasks: new Map(state.tasks),
 		steps: new Map(state.steps),
 		taskPrefs: new Map(state.taskPrefs),
@@ -80,6 +100,20 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 			next.access.set(row.listId, row)
 			if (!row.granted) {
 				removeList(next, row.listId)
+			}
+		}
+	}
+	for (const pref of listPrefs) {
+		if (isNewer(pref, next.listPrefs.get(pref.listId))) {
+			next.listPrefs.set(pref.listId, pref)
+		}
+	}
+	for (const group of listGroups) {
+		if (isNewer(group, next.listGroups.get(group.id))) {
+			if (group.deletedAt === null) {
+				next.listGroups.set(group.id, group)
+			} else {
+				next.listGroups.delete(group.id)
 			}
 		}
 	}
@@ -135,10 +169,20 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
  */
 export function applyMutations(state: ServerState, mutations: readonly Mutation[], userId: string): View {
 	if (mutations.length === 0) {
-		return { lists: state.lists, tasks: state.tasks, steps: state.steps, taskPrefs: state.taskPrefs, settings: state.settings }
+		return {
+			lists: state.lists,
+			listPrefs: state.listPrefs,
+			listGroups: state.listGroups,
+			tasks: state.tasks,
+			steps: state.steps,
+			taskPrefs: state.taskPrefs,
+			settings: state.settings,
+		}
 	}
 	const view: View = {
 		lists: new Map(state.lists),
+		listPrefs: new Map(state.listPrefs),
+		listGroups: new Map(state.listGroups),
 		tasks: new Map(state.tasks),
 		steps: new Map(state.steps),
 		taskPrefs: new Map(state.taskPrefs),
@@ -150,6 +194,15 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 		if (mutation.type === 'taskPref') {
 			const pref = view.taskPrefs.get(mutation.id) ?? { taskId: mutation.id, myDayDate: null, myDayPosition: null, seq: 0 }
 			view.taskPrefs.set(mutation.id, { ...pref, ...fields })
+		} else if (mutation.type === 'listPref') {
+			view.listPrefs.set(mutation.id, { ...(view.listPrefs.get(mutation.id) ?? newListPref(mutation.id)), ...fields })
+		} else if (mutation.type === 'listGroup') {
+			if (mutation.op === 'delete') {
+				view.listGroups.delete(mutation.id)
+				continue
+			}
+			const group = view.listGroups.get(mutation.id) ?? { id: mutation.id, name: '', position: '', seq: 0, deletedAt: null }
+			view.listGroups.set(mutation.id, { ...group, ...fields })
 		} else if (mutation.type === 'setting') {
 			const setting = view.settings.get(mutation.id) ?? { key: mutation.id, value: false, seq: 0 }
 			view.settings.set(mutation.id, { ...setting, ...fields })
@@ -251,6 +304,15 @@ function newList(id: string, userId: string, createdAt: string): TaskList {
 		seq: 0,
 		deletedAt: null,
 	}
+}
+
+/**
+ * The preferences of a list the user has not set any of: its defaults.
+ *
+ * @param listId the list
+ */
+export function newListPref(listId: string): ListPref {
+	return { listId, groupId: null, position: null, sortBy: 'manual', sortReversed: false, showCompleted: true, seq: 0 }
 }
 
 /**

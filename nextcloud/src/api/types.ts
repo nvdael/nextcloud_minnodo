@@ -21,6 +21,32 @@ export interface Access {
 	seq: number
 }
 
+/** How a list is sorted; manual is its own order (docs/spec.md#showing-a-list). */
+export type SortBy = 'manual' | 'importance' | 'dueDate' | 'myDay' | 'title' | 'createdAt'
+
+/** The user's own settings for a list, keyed by the list (docs/data-model.md). */
+export interface ListPref {
+	listId: string
+	/** The user's group the list is in, if any. */
+	groupId: string | null
+	/** Its place in the navigation, in its group or at the top level; null until it is moved. */
+	position: string | null
+	sortBy: SortBy
+	sortReversed: boolean
+	showCompleted: boolean
+	seq: number
+}
+
+/** One of the user's groups of lists in the navigation. */
+export interface ListGroup {
+	id: string
+	name: string
+	/** Its place among the lists and groups at the top level. */
+	position: string
+	seq: number
+	deletedAt: string | null
+}
+
 export interface Repeat {
 	frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'
 	interval: number
@@ -73,7 +99,8 @@ export interface TaskPref {
 /** One of the user's settings (docs/data-model.md). */
 export interface Setting {
 	key: string
-	value: boolean
+	/** A boolean, or for the sort order of a smart list a SortBy. */
+	value: boolean | string
 	seq: number
 }
 
@@ -94,6 +121,8 @@ export interface Changes {
 	firstDayOfWeek: number
 	lists?: TaskList[]
 	access?: Access[]
+	listPrefs?: ListPref[]
+	listGroups?: ListGroup[]
 	tasks?: Task[]
 	steps?: Step[]
 	taskPrefs?: TaskPref[]
@@ -105,7 +134,7 @@ export interface Changes {
  * A change sent with POST /sync. See docs/sync.md#sending-changes. The ID of a setting is its key.
  */
 export interface Mutation {
-	type: 'list' | 'task' | 'step' | 'taskPref' | 'setting'
+	type: 'list' | 'listPref' | 'listGroup' | 'task' | 'step' | 'taskPref' | 'setting'
 	op: 'upsert' | 'delete'
 	id: string
 	clock: number

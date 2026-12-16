@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { today } from '../model/dates.ts'
 import { nextStepId, nextTaskId } from '../model/repeat.ts'
-import { aList, aStep, aTask } from '../model/testRows.ts'
+import { aList, aListGroup, aListPref, aStep, aTask } from '../model/testRows.ts'
 import { useSyncStore } from './sync.ts'
 
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'anna' }) }))
@@ -451,5 +451,141 @@ describe('the sync store', () => {
 
 		expect(store.isOwner('l1')).toBe(true)
 		expect(store.isOwner('l2')).toBe(false)
+	})
+
+	it('sorts a list and a smart list as the user chose, and drags only in the own order', async () => {
+		const today_ = today()
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [
+				aTask({ id: 't1', listId: 'l1', position: 'a1', title: 'cherry' }),
+				aTask({ id: 't2', listId: 'l1', position: 'a2', title: 'apple', important: true }),
+				aTask({ id: 't3', listId: 'l1', position: 'a3', title: 'Banana' }),
+			],
+			taskPrefs: [
+				{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', seq: 2 },
+				{ taskId: 't3', myDayDate: today_, myDayPosition: 'a2', seq: 2 },
+			],
+			listPrefs: [aListPref({ listId: 'l1', sortBy: 'title' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		// Sorted, starred tasks are not on top: the sort decides.
+		expect(store.openTasksOf('l1').map((task) => task.id)).toEqual(['t2', 't3', 't1'])
+		store.setSort({ listId: 'l1' }, 'title', true)
+		expect(store.openTasksOf('l1').map((task) => task.id)).toEqual(['t1', 't3', 't2'])
+		store.setSort({ listId: 'l1' }, 'manual')
+		expect(store.openTasksOf('l1').map((task) => task.id)).toEqual(['t2', 't1', 't3'])
+
+		expect(store.myDay.open.map((task) => task.id)).toEqual(['t1', 't3'])
+		store.setSort({ smartList: 'myDay' }, 'title')
+		expect(store.smartListSort('myDay')).toEqual({ sortBy: 'title', reversed: false })
+		expect(store.myDay.open.map((task) => task.id)).toEqual(['t3', 't1'])
+	})
+
+	it('drags tasks within their list, in My Day, and to another list', async () => {
+		const today_ = today()
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList, aList({ id: 'l2' })],
+			tasks: [
+				aTask({ id: 't1', listId: 'l1', position: 'a1' }),
+				aTask({ id: 't2', listId: 'l1', position: 'a2' }),
+				aTask({ id: 't3', listId: 'l1', position: 'a3', important: true }),
+				aTask({ id: 't4', listId: 'l2', position: 'a0' }),
+				aTask({ id: 't5', listId: 'l1', position: 'a4', dueDate: today_ }),
+			],
+			taskPrefs: [
+				{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', seq: 2 },
+				{ taskId: 't2', myDayDate: today_, myDayPosition: 'a2', seq: 2 },
+			],
+			settings: [{ key: 'dueTodayInMyDay', value: true, seq: 3 }],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+		const order = (listId: string) => store.openTasksOf(listId).map((task) => task.id)
+
+		expect(order('l1')).toEqual(['t3', 't1', 't2', 't5'])
+		store.moveTask('t2', 1)
+		expect(order('l1')).toEqual(['t3', 't2', 't1', 't5'])
+		// A task that is not starred stays below the starred ones.
+		store.moveTask('t5', 0)
+		expect(order('l1')).toEqual(['t3', 't5', 't2', 't1'])
+
+		// A task due today gets a place in My Day when it is dragged there.
+		expect(store.myDay.open.map((task) => task.id)).toEqual(['t1', 't2', 't5'])
+		store.moveInMyDay('t5', 0)
+		expect(store.myDay.open.map((task) => task.id)).toEqual(['t5', 't1', 't2'])
+		expect(store.isInMyDay('t5')).toBe(true)
+
+		store.moveTaskToList('t1', 'l2')
+		expect(order('l2')).toEqual(['t4', 't1'])
+		expect(order('l1')).toEqual(['t3', 't5', 't2'])
+	})
+
+	it('moves steps', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1' })],
+			steps: [aStep({ id: 's1', taskId: 't1', position: 'a1' }), aStep({ id: 's2', taskId: 't1', position: 'a2' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.moveStep('s2', 0)
+		expect(store.stepsOf('t1').map((step) => step.id)).toEqual(['s2', 's1'])
+	})
+
+	it('orders lists and groups in the navigation, and ungroups a group where it was', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [
+				defaultList,
+				aList({ id: 'l2', createdAt: '2026-12-14T09:01:00.000Z' }),
+				aList({ id: 'l3', createdAt: '2026-12-14T09:02:00.000Z' }),
+				aList({ id: 'l4', createdAt: '2026-12-14T09:03:00.000Z' }),
+			],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+		const shape = () => store.navigationTree.entries.map((entry) => entry.kind === 'list'
+			? entry.list.id
+			: [entry.group.name, entry.lists.map((list) => list.id)])
+
+		expect(shape()).toEqual(['l2', 'l3', 'l4'])
+		store.moveList('l4', null, 0)
+		expect(shape()).toEqual(['l4', 'l2', 'l3'])
+
+		// A new group goes at the bottom, after the lists that were never moved.
+		const home = store.createGroup('Home')
+		expect(shape()).toEqual(['l4', 'l2', 'l3', ['Home', []]])
+		store.moveList('l2', home, 0)
+		store.setListGroup('l3', home)
+		expect(shape()).toEqual(['l4', ['Home', ['l2', 'l3']]])
+		expect(store.lists.map((list) => list.id)).toEqual(['l1', 'l4', 'l2', 'l3'])
+
+		store.moveGroup(home, 0)
+		store.renameGroup(home, 'House')
+		expect(shape()).toEqual([['House', ['l2', 'l3']], 'l4'])
+		store.setListGroup('l3', null)
+		expect(shape()).toEqual([['House', ['l2']], 'l3', 'l4'])
+
+		store.ungroup(home)
+		expect(shape()).toEqual(['l2', 'l3', 'l4'])
+	})
+
+	it('shows a list in a group that is gone at the top level', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList, aList({ id: 'l2' })],
+			listPrefs: [aListPref({ listId: 'l2', groupId: 'g1', position: 'a0' })],
+			listGroups: [aListGroup({ id: 'g1', position: 'a1', deletedAt: '2026-12-14T10:00:00.000Z' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+
+		expect(store.navigationTree.entries.map((entry) => entry.kind)).toEqual(['list'])
 	})
 })

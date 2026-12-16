@@ -25,6 +25,8 @@ final class MutationService {
 		private readonly IDBConnection $db,
 		private readonly ChangeCounter $counter,
 		private readonly ListMutations $lists,
+		private readonly ListPrefMutations $listPrefs,
+		private readonly ListGroupMutations $listGroups,
 		private readonly TaskMutations $tasks,
 		private readonly StepMutations $steps,
 		private readonly TaskPrefMutations $taskPrefs,
@@ -72,6 +74,8 @@ final class MutationService {
 	private function handler(string $type): MutationHandler {
 		return match ($type) {
 			'list' => $this->lists,
+			'listPref' => $this->listPrefs,
+			'listGroup' => $this->listGroups,
 			'task' => $this->tasks,
 			'step' => $this->steps,
 			'taskPref' => $this->taskPrefs,

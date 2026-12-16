@@ -7,12 +7,14 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { LIST_NAME_LENGTH } from '../model/lists.ts'
 
 /**
- * Renames a list. A dialog of its own rather than editing in the navigation, because the
- * navigation shows the name without the emoji it starts with.
+ * Renames a list or a group. A dialog of its own rather than editing in the navigation, because
+ * the navigation shows a list's name without the emoji it starts with.
  */
 const props = defineProps<{
 	/** The current name. */
 	value: string
+	/** The dialog's title; Rename list by default. */
+	name?: string
 }>()
 
 const emit = defineEmits<{
@@ -23,7 +25,7 @@ const emit = defineEmits<{
 const name = ref(props.value)
 
 /**
- * Renames the list, unless the name is empty or unchanged.
+ * Renames it, unless the name is empty or unchanged.
  */
 function submit(): void {
 	const trimmed = name.value.trim()
@@ -36,7 +38,7 @@ function submit(): void {
 
 <template>
 	<NcDialog
-		:name="t('minnodo', 'Rename list')"
+		:name="name ?? t('minnodo', 'Rename list')"
 		isForm
 		@submit="submit"
 		@closing="emit('close')">

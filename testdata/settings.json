@@ -1,5 +1,5 @@
 {
-  "description": "The user's settings and their defaults (docs/spec.md#your-settings, docs/data-model.md#setting-minnodo_settings-personal). A setting the user never changed has its default.",
+  "description": "The user's settings and their defaults (docs/spec.md#your-settings, docs/data-model.md#setting-minnodo_settings-personal). A setting the user never changed has its default. sortOrders has, for each smart list that can be sorted, the setting with its sort order and the orders it offers; manual is its own order.",
   "defaults": {
     "confirmDelete": true,
     "addToTop": false,
@@ -15,6 +15,20 @@
     "remindersEnabled": true,
     "sharedListActivity": true,
     "nextcloudNotifications": true,
-    "rightClickMenus": true
+    "rightClickMenus": true,
+    "myDaySortBy": "manual",
+    "myDaySortReversed": false,
+    "importantSortBy": "manual",
+    "importantSortReversed": false,
+    "assignedToMeSortBy": "manual",
+    "assignedToMeSortReversed": false,
+    "allSortBy": "manual",
+    "allSortReversed": false
+  },
+  "sortOrders": {
+    "myDaySortBy": ["manual", "importance", "dueDate", "title", "createdAt"],
+    "importantSortBy": ["manual", "dueDate", "myDay", "title", "createdAt"],
+    "assignedToMeSortBy": ["manual", "importance", "dueDate", "myDay", "title", "createdAt"],
+    "allSortBy": ["manual", "importance", "dueDate", "myDay", "title", "createdAt"]
   }
 }

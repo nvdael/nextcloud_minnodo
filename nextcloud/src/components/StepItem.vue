@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Step } from '../api/types.ts'
 
-import { mdiArrowUpBoldBoxOutline, mdiDelete } from '@mdi/js'
+import { mdiArrowUpBoldBoxOutline, mdiDelete, mdiDragVertical } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { ref, watch } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -11,10 +11,12 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ConfirmDialog from './ConfirmDialog.vue'
 import { STEP_TITLE_LENGTH } from '../model/lists.ts'
 import { useSyncStore } from '../store/sync.ts'
+import { dragged, endDrag, startDrag } from './drag.ts'
 
 /**
- * One step of a task in the sidebar: tick it, change its title in place, or use its menu to
- * promote it to a task or delete it (docs/spec.md#steps).
+ * One step of a task in the sidebar: tick it, change its title in place, drag it by its handle to
+ * another place, or use its menu to promote it to a task or delete it (docs/spec.md#steps). Only
+ * the handle drags, so that text in the title can still be selected.
  */
 const props = defineProps<{
 	step: Step
@@ -68,7 +70,15 @@ function cancel(event: KeyboardEvent): void {
 </script>
 
 <template>
-	<li class="step" :class="{ 'step--done': step.done }">
+	<li class="step" :class="{ 'step--done': step.done, 'step--dragged': dragged?.id === step.id }">
+		<span
+			class="step__handle"
+			draggable="true"
+			:title="t('minnodo', 'Drag to move')"
+			@dragstart="startDrag($event, { kind: 'step', id: step.id }, ($event.currentTarget as HTMLElement).closest('li') ?? undefined)"
+			@dragend="endDrag">
+			<NcIconSvgWrapper :path="mdiDragVertical" :size="20" />
+		</span>
 		<NcCheckboxRadioSwitch
 			:modelValue="step.done"
 			@update:modelValue="(value: boolean) => store.setStepDone(step.id, value)">
@@ -111,12 +121,43 @@ function cancel(event: KeyboardEvent): void {
 </template>
 
 <style scoped>
-/* A row of the grid of StepList: checkbox, title, menu. */
+/* A row of the grid of StepList: handle, checkbox, title, menu. */
 .step {
+	position: relative;
 	display: grid;
 	grid-template-columns: subgrid;
 	grid-column: 1 / -1;
 	align-items: center;
+}
+
+.step__handle {
+	display: flex;
+	align-items: center;
+	color: var(--color-text-maxcontrast);
+	cursor: grab;
+}
+
+.step--dragged {
+	opacity: .5;
+}
+
+/* Where a dragged step would go: a line between the steps. */
+.step.drop-before::before,
+.step.drop-after::after {
+	position: absolute;
+	inset-inline: 0;
+	height: 2px;
+	border-radius: 1px;
+	background-color: var(--color-primary-element);
+	content: '';
+}
+
+.step.drop-before::before {
+	top: -1px;
+}
+
+.step.drop-after::after {
+	bottom: -1px;
 }
 
 .step .step__title {
@@ -142,7 +183,8 @@ function cancel(event: KeyboardEvent): void {
 
 /* With a mouse, the menu shows on the step under it, as in Nextcloud's own lists. */
 @media (hover: hover) {
-	.step:not(:hover, :focus-within) .step__actions {
+	.step:not(:hover, :focus-within) .step__actions,
+	.step:not(:hover) .step__handle {
 		opacity: 0;
 	}
 }

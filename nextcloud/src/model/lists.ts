@@ -1,4 +1,4 @@
-import type { Step, Task, TaskList } from '../api/types.ts'
+import type { Step, Task } from '../api/types.ts'
 
 import { comparePositions, keyBetween } from './positions.ts'
 
@@ -38,24 +38,6 @@ export function splitEmoji(name: string): { emoji: string | null, text: string }
 	}
 	const text = name.slice(grapheme.length).trim()
 	return text === '' ? { emoji: null, text: name } : { emoji: grapheme, text }
-}
-
-/**
- * The lists in the order of the navigation: the default list first, then the others in the order
- * they were made. The user's own order comes with list preferences.
- *
- * @param lists the lists
- */
-export function sortLists(lists: Iterable<TaskList>): TaskList[] {
-	return [...lists].sort((a, b) => {
-		if (a.isDefault !== b.isDefault) {
-			return a.isDefault ? -1 : 1
-		}
-		if (a.createdAt !== b.createdAt) {
-			return a.createdAt < b.createdAt ? -1 : 1
-		}
-		return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
-	})
 }
 
 /**
