@@ -107,16 +107,42 @@ final class RowStore {
 	}
 
 	/**
+	 * Gives a row a new change number and changes nothing else, so that users who see it now and
+	 * did not before receive it.
+	 */
+	public function renumber(Table $table, string $id, int $seq): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($table->name)->set('seq', $qb->createNamedParameter($seq, IQueryBuilder::PARAM_INT));
+		$this->whereKey($qb, $table, $id, null);
+		$qb->executeStatement();
+	}
+
+	/**
 	 * The IDs of the rows of a list that are not deleted.
 	 *
 	 * @return list<string>
 	 */
 	public function liveIdsInList(Table $table, string $listId): array {
-		$listColumn = $table->listColumn ?? throw new \LogicException("$table->name has no list column");
+		return $this->liveIdsWhere($table, $table->listColumn ?? throw new \LogicException("$table->name has no list column"), $listId);
+	}
+
+	/**
+	 * The IDs of the rows of a task that are not deleted.
+	 *
+	 * @return list<string>
+	 */
+	public function liveIdsOfTask(Table $table, string $taskId): array {
+		return $this->liveIdsWhere($table, $table->taskColumn ?? throw new \LogicException("$table->name has no task column"), $taskId);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function liveIdsWhere(Table $table, string $column, string $value): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('id')
 			->from($table->name)
-			->where($qb->expr()->eq($listColumn, $qb->createNamedParameter($listId)))
+			->where($qb->expr()->eq($column, $qb->createNamedParameter($value)))
 			->andWhere($qb->expr()->isNull('deleted_at'))
 			->orderBy('seq');
 		$result = $qb->executeQuery();
@@ -130,8 +156,8 @@ final class RowStore {
 
 	/**
 	 * The rows with a change number in (after, upTo] that the user may see, in order of their
-	 * change number: of a shared table those in the lists the user has access to, of a personal
-	 * table the user's own. Deleted rows are included.
+	 * change number: of a shared table those in the lists the user has access to, or whose task is
+	 * in such a list; of a personal table the user's own. Deleted rows are included.
 	 *
 	 * @return list<Row>
 	 */
@@ -141,9 +167,14 @@ final class RowStore {
 		if ($table->userColumn !== null) {
 			$qb->andWhere($qb->expr()->eq('t.' . $table->userColumn, $qb->createNamedParameter($userId)));
 		} else {
-			$listColumn = $table->listColumn ?? throw new \LogicException("$table->name has no list column");
+			if ($table->taskColumn !== null) {
+				$qb->innerJoin('t', Tables::tasks()->name, 'p', $qb->expr()->eq('p.id', 't.' . $table->taskColumn));
+				$list = 'p.list_id';
+			} else {
+				$list = 't.' . ($table->listColumn ?? throw new \LogicException("$table->name has no list column"));
+			}
 			$qb->innerJoin('t', AccessStore::TABLE, 'a', $qb->expr()->andX(
-				$qb->expr()->eq('a.list_id', 't.' . $listColumn),
+				$qb->expr()->eq('a.list_id', $list),
 				$qb->expr()->eq('a.user_id', $qb->createNamedParameter($userId)),
 				$qb->expr()->eq('a.granted', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)),
 			));

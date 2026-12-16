@@ -4,8 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { today } from '../model/dates.ts'
-import { nextTaskId } from '../model/repeat.ts'
-import { aList, aTask } from '../model/testRows.ts'
+import { nextStepId, nextTaskId } from '../model/repeat.ts'
+import { aList, aStep, aTask } from '../model/testRows.ts'
 import { useSyncStore } from './sync.ts'
 
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'anna' }) }))
@@ -243,6 +243,67 @@ describe('the sync store', () => {
 		await settle()
 		const created = sendMock.mock.calls.flatMap((call) => call[1]).filter((mutation) => mutation.id === nextId)
 		expect(created).toHaveLength(1)
+	})
+
+	it('gives the next task of a repeating task its steps, unticked', async () => {
+		const repeat = { frequency: 'daily', interval: 1 } as const
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1', dueDate: '2026-12-15', repeat })],
+			steps: [aStep({ id: 's1', taskId: 't1', title: 'Oat', position: 'a0', done: true }), aStep({ id: 's2', taskId: 't1', title: 'Soy', position: 'a1' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.setCompleted('t1', true)
+
+		const nextId = nextTaskId('t1')
+		expect(store.stepsOf(nextId).map(({ id, title, done, position }) => ({ id, title, done, position }))).toEqual([
+			{ id: nextStepId(nextId, 's1'), title: 'Oat', done: false, position: 'a0' },
+			{ id: nextStepId(nextId, 's2'), title: 'Soy', done: false, position: 'a1' },
+		])
+		expect(store.stepCount('t1')).toEqual({ done: 1, total: 2 })
+		expect(store.stepCount(nextId)).toEqual({ done: 0, total: 2 })
+	})
+
+	it('adds steps at the bottom, ticks, renames and deletes them', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		const first = store.addStep('t1', 'Oat')
+		const second = store.addStep('t1', 'Soy')
+		store.setStepDone(first, true)
+		store.renameStep(second, 'Soy milk')
+		expect(store.stepsOf('t1').map(({ title, done }) => ({ title, done }))).toEqual([
+			{ title: 'Oat', done: true },
+			{ title: 'Soy milk', done: false },
+		])
+		expect(store.stepCount('t1')).toEqual({ done: 1, total: 2 })
+
+		store.deleteStep(first)
+		expect(store.stepsOf('t1').map((step) => step.id)).toEqual([second])
+		store.deleteStep(second)
+		expect(store.stepCount('t1')).toBeNull()
+	})
+
+	it('promotes a step to a task at the bottom of its task\'s list', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1', position: 'a5' })],
+			steps: [aStep({ id: 's1', taskId: 't1', title: 'Call the plumber', done: true })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		const id = store.promoteStep('s1')
+
+		expect(store.task(id!)).toMatchObject({ listId: 'l1', title: 'Call the plumber', position: 'a6', completedAt: null })
+		expect(store.stepsOf('t1')).toEqual([])
+		expect(store.promoteStep('s1')).toBeNull()
 	})
 
 	it('makes a task due today when it gets a repeat, and stops the repeat without a due date', async () => {

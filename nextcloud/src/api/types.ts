@@ -49,6 +49,17 @@ export interface Task {
 	deletedAt: string | null
 }
 
+/** An item of the checklist inside a task. */
+export interface Step {
+	id: string
+	taskId: string
+	title: string
+	done: boolean
+	position: string
+	seq: number
+	deletedAt: string | null
+}
+
 /** The user's own settings for a task, keyed by the task (docs/data-model.md). */
 export interface TaskPref {
 	taskId: string
@@ -77,6 +88,7 @@ export interface Changes {
 	lists?: TaskList[]
 	access?: Access[]
 	tasks?: Task[]
+	steps?: Step[]
 	taskPrefs?: TaskPref[]
 	people?: Person[]
 }
@@ -85,7 +97,7 @@ export interface Changes {
  * A change sent with POST /sync. See docs/sync.md#sending-changes.
  */
 export interface Mutation {
-	type: 'list' | 'task' | 'taskPref'
+	type: 'list' | 'task' | 'step' | 'taskPref'
 	op: 'upsert' | 'delete'
 	id: string
 	clock: number

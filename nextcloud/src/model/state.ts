@@ -1,4 +1,4 @@
-import type { Access, Changes, Mutation, Task, TaskList, TaskPref } from '../api/types.ts'
+import type { Access, Changes, Mutation, Step, Task, TaskList, TaskPref } from '../api/types.ts'
 
 /**
  * The data as the server last sent it, and the same data with this tab's own changes on top.
@@ -10,6 +10,7 @@ export interface ServerState {
 	/** The user's access, by list ID. */
 	access: Map<string, Access>
 	tasks: Map<string, Task>
+	steps: Map<string, Step>
 	/** The user's own settings for tasks, by task ID. */
 	taskPrefs: Map<string, TaskPref>
 	/** Display names, by user ID. */
@@ -22,6 +23,7 @@ export interface ServerState {
 export interface View {
 	lists: Map<string, TaskList>
 	tasks: Map<string, Task>
+	steps: Map<string, Step>
 	taskPrefs: Map<string, TaskPref>
 }
 
@@ -29,12 +31,14 @@ export interface View {
  * State without any data, before the first sync.
  */
 export function emptyState(): ServerState {
-	return { lists: new Map(), access: new Map(), tasks: new Map(), taskPrefs: new Map(), people: new Map() }
+	return { lists: new Map(), access: new Map(), tasks: new Map(), steps: new Map(), taskPrefs: new Map(), people: new Map() }
 }
 
 /**
  * The state with a response of GET /sync merged in. A row replaces the copy only if its change
- * number is higher. Deleted rows, and lists the user lost access to, are removed with their tasks.
+ * number is higher. Deleted rows, and lists the user lost access to, are removed with what is in
+ * them. A step may come before its task, in an earlier page; once there are no more pages, steps
+ * without a task are removed.
  *
  * @param state the current state, which is left unchanged
  * @param changes the response
@@ -43,15 +47,17 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 	const lists = changes.lists ?? []
 	const access = changes.access ?? []
 	const tasks = changes.tasks ?? []
+	const steps = changes.steps ?? []
 	const taskPrefs = changes.taskPrefs ?? []
 	const people = changes.people ?? []
-	if (lists.length + access.length + tasks.length + taskPrefs.length + people.length === 0) {
+	if (lists.length + access.length + tasks.length + steps.length + taskPrefs.length + people.length === 0) {
 		return state
 	}
 	const next: ServerState = {
 		lists: new Map(state.lists),
 		access: new Map(state.access),
 		tasks: new Map(state.tasks),
+		steps: new Map(state.steps),
 		taskPrefs: new Map(state.taskPrefs),
 		people: new Map(state.people),
 	}
@@ -77,7 +83,23 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 			if (task.deletedAt === null) {
 				next.tasks.set(task.id, task)
 			} else {
-				next.tasks.delete(task.id)
+				removeTask(next, task.id)
+			}
+		}
+	}
+	for (const step of steps) {
+		if (isNewer(step, next.steps.get(step.id))) {
+			if (step.deletedAt === null) {
+				next.steps.set(step.id, step)
+			} else {
+				next.steps.delete(step.id)
+			}
+		}
+	}
+	if (!changes.hasMore) {
+		for (const step of [...next.steps.values()]) {
+			if (!next.tasks.has(step.taskId)) {
+				next.steps.delete(step.id)
 			}
 		}
 	}
@@ -103,15 +125,22 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
  */
 export function applyMutations(state: ServerState, mutations: readonly Mutation[], userId: string): View {
 	if (mutations.length === 0) {
-		return { lists: state.lists, tasks: state.tasks, taskPrefs: state.taskPrefs }
+		return { lists: state.lists, tasks: state.tasks, steps: state.steps, taskPrefs: state.taskPrefs }
 	}
-	const view: View = { lists: new Map(state.lists), tasks: new Map(state.tasks), taskPrefs: new Map(state.taskPrefs) }
+	const view: View = { lists: new Map(state.lists), tasks: new Map(state.tasks), steps: new Map(state.steps), taskPrefs: new Map(state.taskPrefs) }
 	for (const mutation of mutations) {
 		const fields = mutation.fields ?? {}
 		const at = new Date(mutation.clock).toISOString()
 		if (mutation.type === 'taskPref') {
 			const pref = view.taskPrefs.get(mutation.id) ?? { taskId: mutation.id, myDayDate: null, myDayPosition: null, seq: 0 }
 			view.taskPrefs.set(mutation.id, { ...pref, ...fields })
+		} else if (mutation.type === 'step') {
+			if (mutation.op === 'delete') {
+				view.steps.delete(mutation.id)
+				continue
+			}
+			const step = view.steps.get(mutation.id) ?? newStep(mutation.id)
+			view.steps.set(mutation.id, { ...step, ...fields })
 		} else if (mutation.type === 'list') {
 			if (mutation.op === 'delete') {
 				view.lists.delete(mutation.id)
@@ -164,7 +193,22 @@ function removeList(state: ServerState, listId: string): void {
 	state.lists.delete(listId)
 	for (const task of [...state.tasks.values()]) {
 		if (task.listId === listId) {
-			state.tasks.delete(task.id)
+			removeTask(state, task.id)
+		}
+	}
+}
+
+/**
+ * Removes a task and its steps.
+ *
+ * @param state the state to change
+ * @param taskId the task
+ */
+function removeTask(state: ServerState, taskId: string): void {
+	state.tasks.delete(taskId)
+	for (const step of [...state.steps.values()]) {
+		if (step.taskId === taskId) {
+			state.steps.delete(step.id)
 		}
 	}
 }
@@ -217,4 +261,13 @@ function newTask(id: string, userId: string, createdAt: string): Task {
 		seq: 0,
 		deletedAt: null,
 	}
+}
+
+/**
+ * A step as the server makes it when a mutation creates one.
+ *
+ * @param id its ID
+ */
+function newStep(id: string): Step {
+	return { id, taskId: '', title: '', done: false, position: '', seq: 0, deletedAt: null }
 }

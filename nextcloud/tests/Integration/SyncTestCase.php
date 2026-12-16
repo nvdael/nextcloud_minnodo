@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Minnodo\Tests\Integration;
 
 use OCA\Minnodo\Db\AccessStore;
+use OCA\Minnodo\Db\ChangeCounter;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Service\MutationService;
 use OCA\Minnodo\Service\SyncService;
@@ -69,7 +70,7 @@ abstract class SyncTestCase extends TestCase {
 	/**
 	 * Sends one mutation and returns its result.
 	 *
-	 * @param 'list'|'task'|'taskPref'|string $type
+	 * @param 'list'|'task'|'step'|'taskPref'|string $type
 	 * @param array<string, mixed> $fields
 	 * @return MinnodoMutationResult
 	 */
@@ -122,6 +123,36 @@ abstract class SyncTestCase extends TestCase {
 	}
 
 	/**
+	 * Makes a step of a task and returns its ID.
+	 *
+	 * @param array<string, mixed> $fields
+	 */
+	protected function makeStep(string $userId, string $taskId, string $title = 'Oat', array $fields = [], int $clock = self::T): string {
+		$id = self::newId();
+		$this->assertApplied($this->send($userId, 'step', 'upsert', $id, $clock, $fields + [
+			'taskId' => $taskId,
+			'title' => $title,
+			'position' => 'a0',
+		]));
+		return $id;
+	}
+
+	/**
+	 * Gives a user access to a list as a member. Until sharing is built, the tests do it directly.
+	 */
+	protected function share(string $listId, string $userId): void {
+		$db = Server::get(IDBConnection::class);
+		$db->beginTransaction();
+		try {
+			Server::get(AccessStore::class)->grant($listId, $userId, 'member', Server::get(ChangeCounter::class)->next());
+			$db->commit();
+		} catch (\Throwable $e) {
+			$db->rollBack();
+			throw $e;
+		}
+	}
+
+	/**
 	 * The row with this ID among the rows of a sync response.
 	 *
 	 * @template T of array{id: string}
@@ -147,6 +178,17 @@ abstract class SyncTestCase extends TestCase {
 		$listIds = $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN);
 
 		if ($listIds !== []) {
+			$qb = $db->getQueryBuilder();
+			$qb->select('id')->from(Tables::tasks()->name)
+				->where($qb->expr()->in('list_id', $qb->createNamedParameter($listIds, IQueryBuilder::PARAM_STR_ARRAY)));
+			$taskIds = $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN);
+			foreach (array_chunk($taskIds, 500) as $chunk) {
+				$qb = $db->getQueryBuilder();
+				$qb->delete(Tables::steps()->name)
+					->where($qb->expr()->in('task_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
+				$qb->executeStatement();
+			}
+
 			$qb = $db->getQueryBuilder();
 			$qb->delete(Tables::tasks()->name)
 				->where($qb->expr()->in('list_id', $qb->createNamedParameter($listIds, IQueryBuilder::PARAM_STR_ARRAY)));

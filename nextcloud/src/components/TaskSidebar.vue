@@ -15,6 +15,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import ConfirmDialog from './ConfirmDialog.vue'
 import RepeatDialog from './RepeatDialog.vue'
+import StepList from './StepList.vue'
 import { addDays, dateOf, nextMonday, today, toLocalDate } from '../model/dates.ts'
 import { NOTE_LENGTH } from '../model/lists.ts'
 import { useSyncStore } from '../store/sync.ts'
@@ -188,6 +189,8 @@ const completedText = computed(() => task.value?.completedAt
 		</template>
 
 		<div class="task-details">
+			<StepList :taskId="task.id" />
+
 			<div class="task-details__row">
 				<NcButton v-if="!store.isInMyDay(task.id)" variant="tertiary" @click="store.addToMyDay(task.id)">
 					<template #icon>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { completedTasks, openTasks, positionAtEnd, sortLists, splitEmoji } from './lists.ts'
-import { aList, aTask } from './testRows.ts'
+import { completedTasks, openTasks, positionAtEnd, sortLists, sortSteps, splitEmoji, stepCounts } from './lists.ts'
+import { aList, aStep, aTask } from './testRows.ts'
 
 describe('splitEmoji', () => {
 	it.each([
@@ -70,5 +70,26 @@ describe('positionAtEnd', () => {
 			aTask({ id: 't3', listId: 'l', position: 'a5' }),
 		]
 		expect(positionAtEnd(tasks)).toBe('a8')
+	})
+})
+
+describe('sortSteps', () => {
+	it('puts the steps of a task in their order', () => {
+		const steps = [aStep({ id: 's1', taskId: 't', position: 'a2' }), aStep({ id: 's2', taskId: 't', position: 'a0' }), aStep({ id: 's3', taskId: 't', position: 'a1' })]
+		expect(sortSteps(steps).map((step) => step.id)).toEqual(['s2', 's3', 's1'])
+	})
+})
+
+describe('stepCounts', () => {
+	it('counts the steps of each task, and those done', () => {
+		const counts = stepCounts([
+			aStep({ id: 's1', taskId: 't1', done: true }),
+			aStep({ id: 's2', taskId: 't1' }),
+			aStep({ id: 's3', taskId: 't1' }),
+			aStep({ id: 's4', taskId: 't2' }),
+		])
+		expect(counts.get('t1')).toEqual({ done: 1, total: 3 })
+		expect(counts.get('t2')).toEqual({ done: 0, total: 1 })
+		expect(counts.has('t3')).toBe(false)
 	})
 })

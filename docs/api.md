@@ -89,8 +89,10 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   Android; it is in every response, so a change shows with the next sync.
 - `people` has the display names of the users the rows in this response mention. A user that no
   longer exists has their user ID as display name.
+- A step: `{ "id": "…", "taskId": "…", "title": "Oat milk", "done": false, "position": "a0",
+  "seq": 4817, "deletedAt": null }`.
 - A client treats an array that is missing as empty. The server sends the arrays of the data it
-  has: so far `lists`, `access`, `tasks`, `taskPrefs` and `people`.
+  has: so far `lists`, `access`, `tasks`, `steps`, `taskPrefs` and `people`.
 - 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
   1–5,000.
 

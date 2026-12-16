@@ -1,4 +1,4 @@
-import type { Task, TaskList } from '../api/types.ts'
+import type { Step, Task, TaskList } from '../api/types.ts'
 
 import { comparePositions, keyBetween } from './positions.ts'
 
@@ -14,6 +14,12 @@ export const TASK_TITLE_LENGTH = 1000
 
 /** The longest note (docs/data-model.md#limits). */
 export const NOTE_LENGTH = 50000
+
+/** The longest step title (docs/data-model.md#limits). */
+export const STEP_TITLE_LENGTH = 1000
+
+/** The most steps a task has (docs/data-model.md#limits). */
+export const STEPS_PER_TASK = 100
 
 /**
  * A list's name split into the emoji it starts with, shown as its icon, and the rest
@@ -81,16 +87,44 @@ export function completedTasks(tasks: Iterable<Task>): Task[] {
 }
 
 /**
- * A position after every task of a list, for a task added at the bottom.
+ * A position after every item, for one added at the bottom: a task of a list or a step of a task.
  *
- * @param tasks the tasks of the list, completed ones included
+ * @param items the tasks of the list, completed ones included, or the steps of the task
  */
-export function positionAtEnd(tasks: Iterable<Task>): string {
+export function positionAtEnd(items: Iterable<{ position: string }>): string {
 	let last: string | null = null
-	for (const task of tasks) {
-		if (last === null || task.position > last) {
-			last = task.position
+	for (const item of items) {
+		if (last === null || item.position > last) {
+			last = item.position
 		}
 	}
 	return keyBetween(last, null)
+}
+
+/**
+ * The steps of a task in their order.
+ *
+ * @param steps the steps of one task
+ */
+export function sortSteps(steps: Iterable<Step>): Step[] {
+	return [...steps].sort(comparePositions)
+}
+
+/**
+ * How many of each task's steps are done, for "1 of 3" (docs/spec.md#steps).
+ *
+ * @param steps the steps of any tasks
+ * @return per task ID, the steps done and all its steps
+ */
+export function stepCounts(steps: Iterable<Step>): Map<string, { done: number, total: number }> {
+	const counts = new Map<string, { done: number, total: number }>()
+	for (const step of steps) {
+		const count = counts.get(step.taskId) ?? { done: 0, total: 0 }
+		count.total++
+		if (step.done) {
+			count.done++
+		}
+		counts.set(step.taskId, count)
+	}
+	return counts
 }

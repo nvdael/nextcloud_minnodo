@@ -2,7 +2,7 @@ import type { Repeat } from '../api/types.ts'
 
 import { describe, expect, it } from 'vitest'
 import cases from '../../../testdata/repeat.json'
-import { nextDueDate, nextTaskFields, nextTaskId, weekStartOf } from './repeat.ts'
+import { nextDueDate, nextStepId, nextTaskFields, nextTaskId, weekStartOf } from './repeat.ts'
 import { aTask } from './testRows.ts'
 
 describe('nextDueDate', () => {
@@ -14,6 +14,12 @@ describe('nextDueDate', () => {
 describe('nextTaskId', () => {
 	it.each(cases.nextTaskId)('after $taskId', ({ taskId, nextId }) => {
 		expect(nextTaskId(taskId)).toBe(nextId)
+	})
+})
+
+describe('nextStepId', () => {
+	it.each(cases.nextStepId)('of $stepId in $nextTaskId', ({ nextTaskId, stepId, nextId }) => {
+		expect(nextStepId(nextTaskId, stepId)).toBe(nextId)
 	})
 })
 

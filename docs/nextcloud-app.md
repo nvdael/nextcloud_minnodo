@@ -86,7 +86,8 @@ same transaction as the change.
 - Names stay within Nextcloud's limits: table names at most 27 characters without the prefix,
   column and index names at most 30.
 - Every synced table has an index on `seq`. Tables with a list in them also have one on
-  (`list_id`, `seq`); tables with a user, one on (`user_id`, `seq`). `minnodo_access` has one on
+  (`list_id`, `seq`); tables with a task, one on (`task_id`, `seq`); tables with a user, one on
+  (`user_id`, `seq`). `minnodo_access` has one on
   (`user_id`, `granted`).
 - There are no entities or mappers. `Db/Tables` declares the fields of each synced table once;
   checking a mutation, writing a row and turning it into the API's shape all follow from that.
@@ -226,8 +227,14 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   default ([settings](spec.md#your-settings)); until the settings are built they are only reached
   by their address.
 - Completing a repeating task creates the next task at once, in the same place in the list, as
-  [sync.md](sync.md#repeating-tasks) describes. A task that already has its next task, because
-  it was completed before, gets no second one.
+  [sync.md](sync.md#repeating-tasks) describes, with copies of its steps, unticked. A task that
+  already has its next task, because it was completed before, gets no second one.
+- The steps are under the title in the sidebar, with a field below them that adds a step at the
+  bottom and stays ready for the next one. A step's title is saved with Enter or when it loses
+  focus; Escape puts it back. With a mouse, a step's menu shows when the pointer is on it: *Promote
+  to task* adds a task with the step's title at the bottom of the same list and deletes the step.
+  Reordering steps by dragging comes with the ordering of tasks. A task row shows how many of its
+  steps are done ("1 of 3").
 - The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
   `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme

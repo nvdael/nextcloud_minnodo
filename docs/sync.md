@@ -47,6 +47,9 @@ that the user may see:
   incoming row only if its `seq` is higher than that of the copy it has.
 - **Deleted rows** come with `deletedAt` set. The client deletes its copy, and everything under it
   (a list's tasks, a task's steps and attachments).
+- **A step can come before its task**, in an earlier page, when the task changed after the step.
+  The client keeps it until the last page; a step whose task is still missing then belongs to a
+  task that was deleted, and the client drops it.
 - **People**: the response includes the display names of all users its rows mention.
 - **Paging**: at most `limit` rows per response (1,000 by default). When there are more,
   `hasMore` is true and the client asks again with the new cursor.
@@ -132,7 +135,8 @@ there and then, and have their own endpoints (see [api.md](api.md)).
   same derived ID end up with one row.
 - **Rules the server adds**:
   - moving a task to another list clears its assignment (with the mutation's clock), as in To Do,
-    unless the same mutation sets a new assignee;
+    unless the same mutation sets a new assignee. It also gives the task's steps new change
+    numbers, so the members of the new list receive them;
   - a task can only move to a list the caller has access to, and an assignee must have access to
     the list. Otherwise that field is left out and the rest of the mutation is applied; when
     nothing is left, the mutation is rejected (`notFound` for the list, `invalid` for the
@@ -147,7 +151,12 @@ there and then, and have their own endpoints (see [api.md](api.md)).
   - a user's preferences for a task (`taskPref`) are never deleted: a `delete` is `invalid`, and
     a client clears them by setting their fields to null. They can be set only for a task in a
     list the caller has (`notFound` when the task does not exist, `forbidden` without access); for
-    a deleted task the mutation is ignored. A new row with no fields set is ignored too.
+    a deleted task the mutation is ignored. A new row with no fields set is ignored too;
+  - steps can be added, changed and deleted only for a task in a list the caller has (`notFound`
+    when the task does not exist, `forbidden` without access); for a deleted task the mutation is
+    ignored. A step stays with its task: a mutation that names another `taskId` is `invalid`. A
+    task has at most 100 steps that are not deleted; a new step beyond that is rejected (`limit`);
+  - deleting a task leaves its steps as they are; clients delete them along with the task.
 
 ### Clocks
 

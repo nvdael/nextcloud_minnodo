@@ -114,10 +114,10 @@ Whether a group is collapsed is kept on the device only.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | UUID | |
-| `taskId` | UUID | |
+| `taskId` | UUID | The task it belongs to; it never changes. |
 | `title` | string, 1–1000 | |
 | `done` | boolean | |
-| `position` | position key | |
+| `position` | position key | Order in the task. |
 
 ### Task preferences (`minnodo_task_prefs`), personal
 
@@ -252,8 +252,8 @@ next date is a later chosen day in that week, or a chosen day in the week *inter
 With interval 1 the start of the week makes no difference. Every rule counts from the current due date only, so *monthly* from 31 January gives
 28 February and then 28 March.
 
-`testdata/repeat.json` holds the cases of the next due date and of the next task's
-[derived ID](#identifiers), shared by the Kotlin and TypeScript tests.
+`testdata/repeat.json` holds the cases of the next due date and of the [derived IDs](#identifiers)
+of the next task and of its steps, shared by the Kotlin and TypeScript tests.
 
 ## Themes
 

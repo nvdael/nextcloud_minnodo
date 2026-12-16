@@ -99,7 +99,15 @@ OC.L10N.register(
         "This week": "Diese Woche",
         "Due today and tomorrow": "Heute und morgen fällig",
         "Earlier in My Day": "Früher in „Mein Tag“",
-        "Recently added": "Kürzlich hinzugefügt"
+        "Recently added": "Kürzlich hinzugefügt",
+        "Steps": "Schritte",
+        "Step": "Schritt",
+        "Add step": "Schritt hinzufügen",
+        "Next step": "Nächster Schritt",
+        "Promote to task": "Zur Aufgabe hochstufen",
+        "Delete step": "Schritt löschen",
+        "A task has at most {count} steps.": "Eine Aufgabe hat höchstens {count} Schritte.",
+        "{done} of {total}": "{done} von {total}"
     },
     "nplurals=2; plural=(n != 1);"
 );

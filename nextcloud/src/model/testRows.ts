@@ -1,4 +1,4 @@
-import type { Task, TaskList } from '../api/types.ts'
+import type { Step, Task, TaskList } from '../api/types.ts'
 
 /**
  * Rows for the tests, as the server sends them.
@@ -43,6 +43,22 @@ export function aTask(fields: Partial<Task> & { id: string, listId: string }): T
 		previousId: null,
 		createdAt: '2026-12-14T09:00:00.000Z',
 		createdBy: 'anna',
+		seq: 1,
+		deletedAt: null,
+		...fields,
+	}
+}
+
+/**
+ * A step.
+ *
+ * @param fields the fields that differ from a plain step
+ */
+export function aStep(fields: Partial<Step> & { id: string, taskId: string }): Step {
+	return {
+		title: 'Oat',
+		done: false,
+		position: 'a0',
 		seq: 1,
 		deletedAt: null,
 		...fields,

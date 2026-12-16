@@ -17,8 +17,8 @@ import { listName } from './listName.ts'
 
 /**
  * One task in a list: tick it, star it, delete it, or open it in the sidebar. Under the title:
- * whether it is in My Day, its list in a smart list, the due date, whether it repeats and whether
- * it has a note.
+ * whether it is in My Day, its list in a smart list, how many of its steps are done, the due date,
+ * whether it repeats and whether it has a note.
  */
 const props = defineProps<{
 	task: Task
@@ -44,7 +44,8 @@ const listText = computed(() => {
 	const list = props.showList ? store.list(props.task.listId) : null
 	return list === null ? null : listName(list).text
 })
-const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null
+const steps = computed(() => store.stepCount(props.task.id))
+const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null || steps.value !== null
 	|| props.task.dueDate !== null || props.task.repeat !== null || props.task.note !== '')
 </script>
 
@@ -66,6 +67,9 @@ const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.v
 					{{ t('minnodo', 'My Day') }}
 				</span>
 				<span v-if="listText !== null">{{ listText }}</span>
+				<span v-if="steps !== null" :title="t('minnodo', 'Steps')">
+					{{ t('minnodo', '{done} of {total}', { done: steps.done, total: steps.total }) }}
+				</span>
 				<span v-if="task.dueDate !== null" class="task__due" :class="{ 'task__due--overdue': overdue }">
 					<NcIconSvgWrapper :path="mdiCalendarOutline" :size="16" />
 					{{ dateLabel(task.dueDate) }}

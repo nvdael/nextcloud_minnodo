@@ -193,6 +193,10 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** steps have a title and a checkbox. You can add, rename, tick, reorder and delete
   them, and *Promote to task* turns a step into a task of its own in the same list.
 - **Decided:** a task in a list shows how many of its steps are done ("1 of 3").
+- **Decided:** a new step goes at the bottom. *Promote to task* adds the new task at the bottom of
+  the same list, with only the step's title, and removes the step.
+- **Proposed:** deleting a step asks for confirmation when *Confirm before deleting* is on, as
+  deleting a task does.
 
 ### Categories
 

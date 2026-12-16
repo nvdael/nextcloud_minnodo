@@ -12,8 +12,9 @@ use OCA\Minnodo\Sync\Rejected;
  * (docs/data-model.md#columns-every-synced-table-has).
  *
  * A row of a shared table has an ID of its own and belongs to a list: whoever has access to the
- * list sees it. A row of a personal table belongs to one user, who alone sees it; its key is an ID
- * (such as the task it is about) together with the user.
+ * list sees it. Some belong to a task instead, such as steps, and are seen by whoever has access to
+ * the task's list. A row of a personal table belongs to one user, who alone sees it; its key is an
+ * ID (such as the task it is about) together with the user.
  */
 final class Table {
 	/** @var array<string, Field> */
@@ -22,9 +23,10 @@ final class Table {
 	/**
 	 * @param string $type the type of its mutations and of its rows in GET /sync
 	 * @param list<Field> $fields
-	 * @param ?string $listColumn the column with the list a row belongs to; null for personal tables
+	 * @param ?string $listColumn the column with the list a row belongs to
 	 * @param string $idColumn the column with the row's ID
 	 * @param ?string $userColumn the column with the user a row belongs to; only for personal tables
+	 * @param ?string $taskColumn the column with the task a row belongs to
 	 */
 	public function __construct(
 		public readonly string $type,
@@ -33,9 +35,10 @@ final class Table {
 		public readonly ?string $listColumn = null,
 		public readonly string $idColumn = 'id',
 		public readonly ?string $userColumn = null,
+		public readonly ?string $taskColumn = null,
 	) {
-		if (($listColumn === null) === ($userColumn === null)) {
-			throw new \LogicException("$name needs either a list column or a user column");
+		if (count(array_filter([$listColumn, $userColumn, $taskColumn], fn (?string $column): bool => $column !== null)) !== 1) {
+			throw new \LogicException("$name needs one of a list column, a user column or a task column");
 		}
 		$byName = [];
 		foreach ($fields as $field) {

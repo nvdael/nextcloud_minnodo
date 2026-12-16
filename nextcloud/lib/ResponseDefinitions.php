@@ -58,6 +58,16 @@ namespace OCA\Minnodo;
  *     deletedAt: ?string,
  * }
  *
+ * @psalm-type MinnodoStep = array{
+ *     id: string,
+ *     taskId: string,
+ *     title: string,
+ *     done: bool,
+ *     position: string,
+ *     seq: int,
+ *     deletedAt: ?string,
+ * }
+ *
  * @psalm-type MinnodoTaskPref = array{
  *     taskId: string,
  *     myDayDate: ?string,
@@ -79,6 +89,7 @@ namespace OCA\Minnodo;
  *     lists: list<MinnodoList>,
  *     access: list<MinnodoAccess>,
  *     tasks: list<MinnodoTask>,
+ *     steps: list<MinnodoStep>,
  *     taskPrefs: list<MinnodoTaskPref>,
  *     people: list<MinnodoPerson>,
  * }

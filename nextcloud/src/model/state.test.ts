@@ -2,7 +2,7 @@ import type { Changes } from '../api/types.ts'
 
 import { describe, expect, it } from 'vitest'
 import { applyMutations, emptyState, withChanges } from './state.ts'
-import { aList, aTask } from './testRows.ts'
+import { aList, aStep, aTask } from './testRows.ts'
 
 /**
  * A response of GET /sync.
@@ -68,6 +68,39 @@ describe('withChanges', () => {
 		state = withChanges(state, changes({ access: [{ listId: 'l1', role: 'member', granted: false, seq: 3 }] }))
 		expect(state.lists.size).toBe(0)
 		expect(state.tasks.size).toBe(0)
+	})
+
+	it('keeps steps, the newest copy only, and removes deleted ones', () => {
+		let state = withChanges(emptyState(), changes({
+			tasks: [aTask({ id: 't1', listId: 'l1' })],
+			steps: [aStep({ id: 's1', taskId: 't1', seq: 5 }), aStep({ id: 's2', taskId: 't1', seq: 6 })],
+		}))
+		state = withChanges(state, changes({ steps: [aStep({ id: 's1', taskId: 't1', title: 'Old', seq: 4 })] }))
+		expect(state.steps.get('s1')?.title).toBe('Oat')
+		state = withChanges(state, changes({ steps: [aStep({ id: 's1', taskId: 't1', done: true, seq: 7 })] }))
+		expect(state.steps.get('s1')?.done).toBe(true)
+		state = withChanges(state, changes({ steps: [aStep({ id: 's2', taskId: 't1', seq: 8, deletedAt: '2026-12-14T09:31:00.000Z' })] }))
+		expect([...state.steps.keys()]).toEqual(['s1'])
+	})
+
+	it('removes the steps of a deleted task, and of the tasks of a list that goes', () => {
+		const deleted = '2026-12-14T09:31:00.000Z'
+		let state = withChanges(emptyState(), changes({
+			lists: [aList({ id: 'l1' }), aList({ id: 'l2' })],
+			tasks: [aTask({ id: 't1', listId: 'l1' }), aTask({ id: 't2', listId: 'l1' }), aTask({ id: 't3', listId: 'l2' })],
+			steps: [aStep({ id: 's1', taskId: 't1' }), aStep({ id: 's2', taskId: 't2' }), aStep({ id: 's3', taskId: 't3' })],
+		}))
+		state = withChanges(state, changes({ tasks: [aTask({ id: 't1', listId: 'l1', seq: 2, deletedAt: deleted })] }))
+		expect([...state.steps.keys()]).toEqual(['s2', 's3'])
+		state = withChanges(state, changes({ lists: [aList({ id: 'l1', seq: 3, deletedAt: deleted })] }))
+		expect([...state.steps.keys()]).toEqual(['s3'])
+	})
+
+	it('keeps a step until the last page, which must bring its task', () => {
+		let state = withChanges(emptyState(), changes({ hasMore: true, steps: [aStep({ id: 's1', taskId: 't1' }), aStep({ id: 's2', taskId: 't2' })] }))
+		expect(state.steps.size).toBe(2)
+		state = withChanges(state, changes({ tasks: [aTask({ id: 't1', listId: 'l1', seq: 2 })] }))
+		expect([...state.steps.keys()]).toEqual(['s1'])
 	})
 
 	it('leaves the state alone for an empty response', () => {
@@ -154,6 +187,20 @@ describe('applyMutations', () => {
 	it('hides a deleted task', () => {
 		const view = applyMutations(base, [{ type: 'task', op: 'delete', id: 't1', clock: 2 }], 'anna')
 		expect(view.tasks.has('t1')).toBe(false)
+	})
+
+	it('shows a new step, and its changes, until it is deleted', () => {
+		let view = applyMutations(base, [
+			{ type: 'step', op: 'upsert', id: 's1', clock: 2, fields: { taskId: 't1', title: 'Oat', position: 'a0' } },
+			{ type: 'step', op: 'upsert', id: 's1', clock: 3, fields: { done: true } },
+		], 'anna')
+		expect(view.steps.get('s1')).toEqual({ id: 's1', taskId: 't1', title: 'Oat', done: true, position: 'a0', seq: 0, deletedAt: null })
+		expect(base.steps.size).toBe(0)
+		view = applyMutations(base, [
+			{ type: 'step', op: 'upsert', id: 's1', clock: 2, fields: { taskId: 't1', title: 'Oat', position: 'a0' } },
+			{ type: 'step', op: 'delete', id: 's1', clock: 3 },
+		], 'anna')
+		expect(view.steps.size).toBe(0)
 	})
 
 	it('hides a deleted list with its tasks', () => {

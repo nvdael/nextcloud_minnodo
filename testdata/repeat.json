@@ -1,5 +1,5 @@
 {
-  "description": "Repeating tasks (docs/data-model.md#repeat-rules, docs/sync.md#repeating-tasks). nextDueDate: for a rule and a due date, the due date of the next task; a weekly rule without weekStart counts weeks from Monday. nextTaskId: the ID of the next task, uuid5 in the namespace 79e4825a-290e-491e-b125-5d3824de561b of \"<task ID>/next\".",
+  "description": "Repeating tasks (docs/data-model.md#repeat-rules, docs/sync.md#repeating-tasks). nextDueDate: for a rule and a due date, the due date of the next task; a weekly rule without weekStart counts weeks from Monday. nextTaskId: the ID of the next task, uuid5 in the namespace 79e4825a-290e-491e-b125-5d3824de561b of \"<task ID>/next\". nextStepId: the ID of the copy of a step in the next task, uuid5 in the same namespace of \"<next task ID>/<step ID>\".",
   "nextDueDate": [
     {"rule": {"frequency": "daily", "interval": 1}, "from": "2026-12-15", "next": "2026-12-16"},
     {"rule": {"frequency": "daily", "interval": 3}, "from": "2026-12-30", "next": "2027-01-02"},
@@ -38,5 +38,9 @@
     {"taskId": "01a279c5-139b-7ae7-90e1-88a92a956c27", "nextId": "f68f624e-bf48-55b5-9595-67639d337838"},
     {"taskId": "01a279c6-c771-72ae-be27-343f044784e8", "nextId": "0d646f13-9f25-5f6c-9177-62585d52811e"},
     {"taskId": "0193b1c2-0000-7000-8000-000000000000", "nextId": "8ef7534c-73c3-5871-9361-cc27a035c14f"}
+  ],
+  "nextStepId": [
+    {"nextTaskId": "f68f624e-bf48-55b5-9595-67639d337838", "stepId": "01a279c5-2a10-7b31-8c4e-5f0d9e3a7b12", "nextId": "7b0a129e-30d9-55be-a190-b4c21b8db581"},
+    {"nextTaskId": "0d646f13-9f25-5f6c-9177-62585d52811e", "stepId": "01a279c6-d002-7c9a-a1b3-0e6f2d4c8a95", "nextId": "7ec049a5-09ae-597d-98b5-bd3a113dfa10"}
   ]
 }

@@ -25,6 +25,7 @@ use OCP\L10N\IFactory;
  * @psalm-import-type MinnodoChanges from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoList from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoTask from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoStep from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoTaskPref from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoPerson from \OCA\Minnodo\ResponseDefinitions
  */
@@ -66,6 +67,7 @@ final class SyncService {
 				'lists' => [],
 				'access' => [],
 				'tasks' => [],
+				'steps' => [],
 				'taskPrefs' => [],
 				'people' => [],
 			];
@@ -75,12 +77,14 @@ final class SyncService {
 		$lists = $this->rows->changedForUser(Tables::lists(), $userId, $after, $upTo, $limit + 1);
 		$access = $this->access->changedForUser($userId, $after, $upTo, $limit + 1);
 		$tasks = $this->rows->changedForUser(Tables::tasks(), $userId, $after, $upTo, $limit + 1);
+		$steps = $this->rows->changedForUser(Tables::steps(), $userId, $after, $upTo, $limit + 1);
 		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
 
 		$seqs = array_merge(
 			array_map(fn (Row $row): int => $row->seq, $lists),
 			array_column($access, 'seq'),
 			array_map(fn (Row $row): int => $row->seq, $tasks),
+			array_map(fn (Row $row): int => $row->seq, $steps),
 			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
 		);
 		sort($seqs);
@@ -90,6 +94,7 @@ final class SyncService {
 			$lists = array_values(array_filter($lists, fn (Row $row): bool => $row->seq <= $last));
 			$access = array_values(array_filter($access, fn (array $row): bool => $row['seq'] <= $last));
 			$tasks = array_values(array_filter($tasks, fn (Row $row): bool => $row->seq <= $last));
+			$steps = array_values(array_filter($steps, fn (Row $row): bool => $row->seq <= $last));
 			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
 		}
 
@@ -102,6 +107,7 @@ final class SyncService {
 			'lists' => array_map(fn (Row $row): array => $this->listToApi($row, $userId), $lists),
 			'access' => $access,
 			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
+			'steps' => array_map(fn (Row $row): array => $this->stepToApi($row), $steps),
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
 			'people' => $this->people($lists, $tasks),
 		];
@@ -173,6 +179,21 @@ final class SyncService {
 			'previousId' => $row->nullableString('previousId'),
 			'createdAt' => Timestamp::toIso($row->int('createdAt')),
 			'createdBy' => $row->string('createdBy'),
+			'seq' => $row->seq,
+			'deletedAt' => self::isoOrNull($row->deletedAt),
+		];
+	}
+
+	/**
+	 * @return MinnodoStep
+	 */
+	private function stepToApi(Row $row): array {
+		return [
+			'id' => $row->id,
+			'taskId' => $row->string('taskId'),
+			'title' => $row->string('title'),
+			'done' => $row->bool('done'),
+			'position' => $row->string('position'),
 			'seq' => $row->seq,
 			'deletedAt' => self::isoOrNull($row->deletedAt),
 		];

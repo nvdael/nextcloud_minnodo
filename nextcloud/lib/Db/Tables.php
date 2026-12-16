@@ -11,9 +11,12 @@ final class Tables {
 	public const LIST_NAME_LENGTH = 255;
 	public const TASK_TITLE_LENGTH = 1000;
 	public const NOTE_LENGTH = 50000;
+	public const STEP_TITLE_LENGTH = 1000;
+	public const STEPS_PER_TASK = 100;
 
 	private static ?Table $lists = null;
 	private static ?Table $tasks = null;
+	private static ?Table $steps = null;
 	private static ?Table $taskPrefs = null;
 
 	public static function lists(): Table {
@@ -47,6 +50,18 @@ final class Tables {
 	}
 
 	/**
+	 * The checklist inside a task. A step stays with the task it was made in.
+	 */
+	public static function steps(): Table {
+		return self::$steps ??= new Table('step', 'minnodo_steps', taskColumn: 'task_id', fields: [
+			new Field('taskId', 'task_id', Kind::Uuid, required: true),
+			new Field('title', 'title', Kind::Text, required: true, maxLength: self::STEP_TITLE_LENGTH),
+			new Field('done', 'done', Kind::Bool, default: false),
+			new Field('position', 'position', Kind::Position, required: true),
+		]);
+	}
+
+	/**
 	 * A user's own settings for a task, keyed by the task's ID and the user. The reminder's fields
 	 * come with reminders.
 	 */
@@ -63,6 +78,6 @@ final class Tables {
 	 * @return list<Table>
 	 */
 	public static function withOwnIds(): array {
-		return [self::lists(), self::tasks()];
+		return [self::lists(), self::tasks(), self::steps()];
 	}
 }

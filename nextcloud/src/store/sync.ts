@@ -1,4 +1,4 @@
-import type { Mutation, Repeat, Task, TaskList } from '../api/types.ts'
+import type { Mutation, Repeat, Step, Task, TaskList } from '../api/types.ts'
 import type { PlannedFilter, SmartListData, SmartListId } from '../model/smartLists.ts'
 import type { ServerState } from '../model/state.ts'
 
@@ -9,9 +9,9 @@ import { computed, ref, shallowRef } from 'vue'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { Clock } from '../model/clock.ts'
 import { today } from '../model/dates.ts'
-import { completedTasks, openTasks, positionAtEnd, sortLists } from '../model/lists.ts'
+import { completedTasks, openTasks, positionAtEnd, sortLists, sortSteps, stepCounts } from '../model/lists.ts'
 import { keyBetween } from '../model/positions.ts'
-import { nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
+import { nextStepId, nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
 import * as smartLists from '../model/smartLists.ts'
 import { applyMutations, emptyState, withChanges } from '../model/state.ts'
 import { uuidV4, uuidV7 } from '../model/uuid.ts'
@@ -77,6 +77,24 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		return counts
 	})
 
+	/** The steps of each task, in order. */
+	const stepsByTask = computed(() => {
+		const byTask = new Map<string, Step[]>()
+		for (const step of view.value.steps.values()) {
+			const steps = byTask.get(step.taskId)
+			if (steps === undefined) {
+				byTask.set(step.taskId, [step])
+			} else {
+				steps.push(step)
+			}
+		}
+		for (const [taskId, steps] of byTask) {
+			byTask.set(taskId, sortSteps(steps))
+		}
+		return byTask
+	})
+	const stepCountsByTask = computed(() => stepCounts(view.value.steps.values()))
+
 	const smartData = computed<SmartListData>(() => ({
 		lists: lists.value,
 		tasks: [...view.value.tasks.values()],
@@ -135,6 +153,24 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 */
 	function task(taskId: string): Task | null {
 		return view.value.tasks.get(taskId) ?? null
+	}
+
+	/**
+	 * The steps of a task, in order.
+	 *
+	 * @param taskId the task
+	 */
+	function stepsOf(taskId: string): Step[] {
+		return stepsByTask.value.get(taskId) ?? []
+	}
+
+	/**
+	 * How many steps a task has and how many of them are done; null when it has none.
+	 *
+	 * @param taskId the task
+	 */
+	function stepCount(taskId: string): { done: number, total: number } | null {
+		return stepCountsByTask.value.get(taskId) ?? null
 	}
 
 	/**
@@ -463,6 +499,14 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 			const nextId = nextTaskId(taskId)
 			if (task(nextId) === null) {
 				mutate({ type: 'task', op: 'upsert', id: nextId, fields: nextTaskFields({ ...current, repeat: current.repeat }) })
+				for (const step of stepsOf(taskId)) {
+					mutate({
+						type: 'step',
+						op: 'upsert',
+						id: nextStepId(nextId, step.id),
+						fields: { taskId: nextId, title: step.title, position: step.position },
+					})
+				}
 			}
 		}
 	}
@@ -531,6 +575,65 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		mutate({ type: 'task', op: 'delete', id: taskId })
 	}
 
+	/**
+	 * Adds a step at the bottom of a task.
+	 *
+	 * @param taskId the task
+	 * @param title its title, not empty
+	 * @return the new step's ID
+	 */
+	function addStep(taskId: string, title: string): string {
+		const id = uuidV7()
+		mutate({ type: 'step', op: 'upsert', id, fields: { taskId, title, position: positionAtEnd(stepsOf(taskId)) } })
+		return id
+	}
+
+	/**
+	 * Changes the title of a step.
+	 *
+	 * @param stepId the step
+	 * @param title the new title, not empty
+	 */
+	function renameStep(stepId: string, title: string): void {
+		mutate({ type: 'step', op: 'upsert', id: stepId, fields: { title } })
+	}
+
+	/**
+	 * Ticks a step, or unticks it.
+	 *
+	 * @param stepId the step
+	 * @param done whether it is done
+	 */
+	function setStepDone(stepId: string, done: boolean): void {
+		mutate({ type: 'step', op: 'upsert', id: stepId, fields: { done } })
+	}
+
+	/**
+	 * Deletes a step.
+	 *
+	 * @param stepId the step
+	 */
+	function deleteStep(stepId: string): void {
+		mutate({ type: 'step', op: 'delete', id: stepId })
+	}
+
+	/**
+	 * Turns a step into a task of its own, at the bottom of its task's list (docs/spec.md#steps).
+	 *
+	 * @param stepId the step
+	 * @return the new task's ID, or null when the step or its task is gone
+	 */
+	function promoteStep(stepId: string): string | null {
+		const step = view.value.steps.get(stepId)
+		const parent = step === undefined ? null : task(step.taskId)
+		if (step === undefined || parent === null) {
+			return null
+		}
+		const id = addTask(parent.listId, step.title)
+		deleteStep(stepId)
+		return id
+	}
+
 	return {
 		userId,
 		loaded,
@@ -549,6 +652,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		refreshDay,
 		list,
 		task,
+		stepsOf,
+		stepCount,
 		isInMyDay,
 		isOwner,
 		openCount,
@@ -571,5 +676,10 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		setDueDate,
 		setRepeat,
 		deleteTask,
+		addStep,
+		renameStep,
+		setStepDone,
+		deleteStep,
+		promoteStep,
 	}
 })

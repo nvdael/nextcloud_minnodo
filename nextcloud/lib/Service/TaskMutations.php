@@ -17,7 +17,8 @@ use OCA\Minnodo\Sync\Rejected;
  * Mutations of type task. Everyone with access to a task's list may change it. The server's own
  * rules (docs/sync.md#merging-changes):
  *
- * - moving a task to another list clears its assignment, with the mutation's clock;
+ * - moving a task to another list clears its assignment, with the mutation's clock, and gives its
+ *   steps new change numbers, so that the members of that list receive them;
  * - an assignee must have access to the task's list, otherwise that field is rejected;
  * - completing or reopening a task records who did it in completedBy.
  */
@@ -139,6 +140,12 @@ final class TaskMutations implements MutationHandler {
 			return false;
 		}
 		$this->rows->update(Tables::tasks(), $row, $winners, $clock, $this->counter->next());
+		if ($newList !== $currentList) {
+			$steps = Tables::steps();
+			foreach ($this->rows->liveIdsOfTask($steps, $row->id) as $stepId) {
+				$this->rows->renumber($steps, $stepId, $this->counter->next());
+			}
+		}
 		return true;
 	}
 }

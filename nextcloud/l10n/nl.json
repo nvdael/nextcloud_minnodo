@@ -98,7 +98,15 @@
         "This week": "Deze week",
         "Due today and tomorrow": "Vervalt vandaag of morgen",
         "Earlier in My Day": "Eerder in Mijn dag",
-        "Recently added": "Onlangs toegevoegd"
+        "Recently added": "Onlangs toegevoegd",
+        "Steps": "Stappen",
+        "Step": "Stap",
+        "Add step": "Stap toevoegen",
+        "Next step": "Volgende stap",
+        "Promote to task": "Promoveren tot taak",
+        "Delete step": "Stap verwijderen",
+        "A task has at most {count} steps.": "Een taak heeft hooguit {count} stappen.",
+        "{done} of {total}": "{done} van {total}"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

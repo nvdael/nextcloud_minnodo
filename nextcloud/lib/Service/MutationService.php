@@ -26,6 +26,7 @@ final class MutationService {
 		private readonly ChangeCounter $counter,
 		private readonly ListMutations $lists,
 		private readonly TaskMutations $tasks,
+		private readonly StepMutations $steps,
 		private readonly TaskPrefMutations $taskPrefs,
 	) {
 	}
@@ -71,6 +72,7 @@ final class MutationService {
 		return match ($type) {
 			'list' => $this->lists,
 			'task' => $this->tasks,
+			'step' => $this->steps,
 			'taskPref' => $this->taskPrefs,
 			default => throw Rejected::invalid("Unknown type $type"),
 		};

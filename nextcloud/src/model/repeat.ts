@@ -84,8 +84,19 @@ export function nextTaskId(taskId: string): string {
 }
 
 /**
+ * The ID of the copy of a step in the next task of a repeating task: the same on every device.
+ *
+ * @param nextTaskId the next task's ID
+ * @param stepId the ID of the step in the task that was completed
+ */
+export function nextStepId(nextTaskId: string, stepId: string): string {
+	return uuidV5(NAMESPACE, `${nextTaskId}/${stepId}`)
+}
+
+/**
  * The fields of the next task of a repeating task: a copy in the same place, due on the next date.
- * Not copied: completion, and (once they exist) attachments and My Day.
+ * Not copied: completion, My Day and (once they exist) attachments. The steps are copied apart,
+ * see nextStepId.
  *
  * @param task the repeating task
  * @param now today's date, for a task without a due date; a parameter for the tests

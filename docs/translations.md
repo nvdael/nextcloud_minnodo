@@ -107,6 +107,8 @@ The same words in the web client, the notifications and the Android app.
 | group (of lists) | groep | Gruppe |
 | task | taak | Aufgabe |
 | step | stap | Schritt |
+| Add step / Next step | Stap toevoegen / Volgende stap | Schritt hinzufügen / Nächster Schritt |
+| Promote to task | Promoveren tot taak | Zur Aufgabe hochstufen |
 | Add to My Day | Toevoegen aan Mijn dag | Zu „Mein Tag“ hinzufügen |
 | Remove from My Day | Verwijderen uit Mijn dag | Aus „Mein Tag“ entfernen |
 | Suggestions | Suggesties | Vorschläge |
