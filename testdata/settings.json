@@ -1,0 +1,20 @@
+{
+  "description": "The user's settings and their defaults (docs/spec.md#your-settings, docs/data-model.md#setting-minnodo_settings-personal). A setting the user never changed has its default.",
+  "defaults": {
+    "confirmDelete": true,
+    "addToTop": false,
+    "starredToTop": true,
+    "completionSound": true,
+    "dueTodayInMyDay": false,
+    "showImportant": true,
+    "showPlanned": true,
+    "showAssignedToMe": true,
+    "showAll": false,
+    "showCompleted": false,
+    "autoHideEmptySmartLists": false,
+    "remindersEnabled": true,
+    "sharedListActivity": true,
+    "nextcloudNotifications": true,
+    "rightClickMenus": true
+  }
+}

@@ -165,7 +165,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** type a title and press Enter. The bar where you type has buttons to set a due
   date, a reminder and a repeat before you add the task.
 - **Decided:** the setting *Add new tasks on top* puts new tasks at the top of the list instead
-  of the bottom.
+  of the bottom. **Proposed:** a task added in My Day also goes to the top of My Day.
 - **Proposed:** the date choices are those of To Do:
   - due date: *Today*, *Tomorrow*, *Next week* (next Monday) and *Pick a date*;
   - reminder: *Later today* (four hours from now, rounded up to the hour; not offered after
@@ -227,6 +227,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** My Day is yours alone. In a shared list, each member has their own My Day.
 - **Decided:** the setting *Show "Due today" tasks in My Day* adds tasks that are due today
   automatically.
+- **Proposed:** those tasks come after the tasks you added to My Day, and are not among the
+  suggestions. Completed, they show under My Day's completed tasks.
 - **Decided:** you can order My Day by dragging, or with the sort choices.
 - **Decided:** a **Suggestions** panel helps you fill My Day.
 - **Proposed:** the suggestions, without any AI, in this order:

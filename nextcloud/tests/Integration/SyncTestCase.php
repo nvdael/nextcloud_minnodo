@@ -70,7 +70,7 @@ abstract class SyncTestCase extends TestCase {
 	/**
 	 * Sends one mutation and returns its result.
 	 *
-	 * @param 'list'|'task'|'step'|'taskPref'|string $type
+	 * @param 'list'|'task'|'step'|'taskPref'|'setting'|string $type
 	 * @param array<string, mixed> $fields
 	 * @return MinnodoMutationResult
 	 */
@@ -198,10 +198,12 @@ abstract class SyncTestCase extends TestCase {
 		$qb->delete(Tables::lists()->name)
 			->where($qb->expr()->in('owner_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
 		$qb->executeStatement();
-		$qb = $db->getQueryBuilder();
-		$qb->delete(Tables::taskPrefs()->name)
-			->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
-		$qb->executeStatement();
+		foreach ([Tables::taskPrefs(), Tables::settings()] as $personal) {
+			$qb = $db->getQueryBuilder();
+			$qb->delete($personal->name)
+				->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
+			$qb->executeStatement();
+		}
 		$qb = $db->getQueryBuilder();
 		$qb->delete(AccessStore::TABLE)
 			->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));

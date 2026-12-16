@@ -52,6 +52,19 @@ watch([() => store.loaded, list], ([loaded, current]) => {
 function taskRoute(task: Task): RouteLocationRaw {
 	return { name: 'list-task', params: { listId: props.listId, taskId: task.id } }
 }
+
+/**
+ * Deletes a task, after asking when the setting Confirm before deleting is on.
+ *
+ * @param task the task
+ */
+function askToDelete(task: Task): void {
+	if (store.settings.confirmDelete) {
+		deleting.value = task
+	} else {
+		store.deleteTask(task.id)
+	}
+}
 </script>
 
 <template>
@@ -72,7 +85,7 @@ function taskRoute(task: Task): RouteLocationRaw {
 					:task="task"
 					:to="taskRoute(task)"
 					:selected="task.id === taskId"
-					@delete="deleting = task" />
+					@delete="askToDelete(task)" />
 			</ul>
 
 			<template v-if="completed.length > 0">
@@ -93,7 +106,7 @@ function taskRoute(task: Task): RouteLocationRaw {
 						:task="task"
 						:to="taskRoute(task)"
 						:selected="task.id === taskId"
-						@delete="deleting = task" />
+						@delete="askToDelete(task)" />
 				</ul>
 			</template>
 

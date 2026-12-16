@@ -97,6 +97,8 @@ same transaction as the change.
   - dates as strings `YYYY-MM-DD`;
   - a task's repeat rule as JSON in the column `repeat_rule` (`REPEAT` is a reserved word in
     SQL), and its categories as a JSON list;
+  - a setting's value as JSON, with its key in the column `setting_key` (`KEY` is a reserved
+    word in SQL);
   - `field_clock` as JSON, per field the clock and the device: `{"title":[1797240600123,"3f1c9e2a-…"]}`.
 - Booleans are nullable in Nextcloud's database layer on purpose (a quirk of Oracle); the code
   treats null as false.
@@ -181,6 +183,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/main.ts` | Starts Vue, Pinia and the router. |
 | `src/router.ts` | The addresses, see below. |
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
+| `src/sound.ts` | The completion sound. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
 | `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, sorting, dates, repeat rules, the smart lists and the My Day suggestions. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
@@ -200,9 +203,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 
 ### How it works
 
-- At start the page gets the capabilities and the user's settings as initial state, then syncs
-  from an empty cursor: the web client keeps no data between visits. Its device ID is a new random
-  UUID for every page it loads.
+- At start the page gets the capabilities as initial state, then syncs from an empty cursor: the
+  web client keeps no data between visits. The user's settings come with the sync, like
+  everything else. Its device ID is a new random UUID for every page it loads.
 - The `sync` store keeps the server's rows and, on top of them, the mutations the server's rows
   may not have yet. The screen shows the two together.
 - Changes are shown at once and sent as mutations right away. A mutation stays on top until a sync
@@ -223,9 +226,16 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   day of the week, for *Planned* and the days of a repeat, is Nextcloud's (`getFirstDay()` from
   `@nextcloud/l10n`, the same value as `firstDayOfWeek` in `/sync`). Setting a weekly repeat
   stores it in the rule as `weekStart`.
-- The navigation shows My Day, Important, Planned and Assigned to me. All and Completed are off by
-  default ([settings](spec.md#your-settings)); until the settings are built they are only reached
-  by their address.
+- The navigation shows My Day and the smart lists turned on in the
+  [settings](spec.md#your-settings); with *Auto-hide empty smart lists*, only those with tasks.
+  My Day and the smart list that is open are always shown. A smart list that is turned off can
+  still be opened by its address.
+- *Settings* at the bottom of the navigation opens the settings in `NcAppSettingsDialog`, with
+  Nextcloud's switches. A change is saved at once, as a mutation. The dialog shows only the
+  settings whose feature exists; reminders, notifications and right-click menus come with their
+  features. *Confirm before deleting* applies to lists, tasks and steps. *Add new tasks on top*
+  applies to tasks typed in the add bar, also their place in My Day; a promoted step still goes to
+  the bottom.
 - Completing a repeating task creates the next task at once, in the same place in the list, as
   [sync.md](sync.md#repeating-tasks) describes, with copies of its steps, unticked. A task that
   already has its next task, because it was completed before, gets no second one.
@@ -240,8 +250,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme
   just work.
 - *Print list* uses the browser's printing, with a style sheet that prints only the list.
-- The completion sound is in `img/`, with its licence in `img/LICENSES.md`. The theme
-  backgrounds are drawn in code; see [Themes](data-model.md#themes).
+- The completion sound is made in code with the Web Audio API (`src/sound.ts`): two short rising
+  tones, so there is no sound file to ship or license. It plays when the user completes a task
+  that was open. The theme backgrounds are drawn in code too; see [Themes](data-model.md#themes).
 
 ## Tests and code style
 

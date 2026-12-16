@@ -103,6 +103,12 @@ describe('withChanges', () => {
 		expect([...state.steps.keys()]).toEqual(['s1'])
 	})
 
+	it('keeps the user\'s settings by key, the newest copy only', () => {
+		let state = withChanges(emptyState(), changes({ settings: [{ key: 'confirmDelete', value: false, seq: 5 }] }))
+		state = withChanges(state, changes({ settings: [{ key: 'confirmDelete', value: true, seq: 4 }] }))
+		expect(state.settings.get('confirmDelete')?.value).toBe(false)
+	})
+
 	it('leaves the state alone for an empty response', () => {
 		const state = emptyState()
 		expect(withChanges(state, changes({}))).toBe(state)
@@ -201,6 +207,12 @@ describe('applyMutations', () => {
 			{ type: 'step', op: 'delete', id: 's1', clock: 3 },
 		], 'anna')
 		expect(view.steps.size).toBe(0)
+	})
+
+	it('shows a setting the user just changed', () => {
+		const view = applyMutations(base, [{ type: 'setting', op: 'upsert', id: 'showAll', clock: 2, fields: { value: true } }], 'anna')
+		expect(view.settings.get('showAll')).toEqual({ key: 'showAll', value: true, seq: 0 })
+		expect(base.settings.size).toBe(0)
 	})
 
 	it('hides a deleted list with its tasks', () => {

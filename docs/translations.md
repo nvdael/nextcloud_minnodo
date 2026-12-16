@@ -112,6 +112,8 @@ The same words in the web client, the notifications and the Android app.
 | Add to My Day | Toevoegen aan Mijn dag | Zu „Mein Tag“ hinzufügen |
 | Remove from My Day | Verwijderen uit Mijn dag | Aus „Mein Tag“ entfernen |
 | Suggestions | Suggesties | Vorschläge |
+| smart list | slimme lijst | intelligente Liste |
+| Settings | Instellingen | Einstellungen |
 | reminder / Remind me | herinnering / Herinner me | Erinnerung / Erinnere mich |
 | due date | vervaldatum | Fälligkeitsdatum |
 | Repeat | Herhalen | Wiederholen |

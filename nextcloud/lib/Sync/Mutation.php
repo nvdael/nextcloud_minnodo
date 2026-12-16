@@ -37,7 +37,12 @@ final class Mutation {
 			throw Rejected::invalid('op must be upsert or delete');
 		}
 		$id = $raw['id'] ?? null;
-		if (!is_string($id) || !Uuid::isValid($id)) {
+		if ($type === 'setting') {
+			// The ID of a setting is its key, such as confirmDelete.
+			if (!is_string($id) || preg_match('/^[a-z][A-Za-z]{0,63}$/', $id) !== 1) {
+				throw Rejected::invalid('id must be the key of a setting');
+			}
+		} elseif (!is_string($id) || !Uuid::isValid($id)) {
 			throw Rejected::invalid('id must be a UUID in lower case');
 		}
 		$clock = $raw['clock'] ?? null;

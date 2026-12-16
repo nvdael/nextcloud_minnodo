@@ -2,7 +2,7 @@
 import type { TaskList } from '../api/types.ts'
 import type { SmartListId } from '../model/smartLists.ts'
 
-import { mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil, mdiPlus } from '@mdi/js'
+import { mdiCogOutline, mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil, mdiPlus } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -14,21 +14,25 @@ import NcCounterBubble from '@nextcloud/vue/components/NcCounterBubble'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ConfirmDialog from './ConfirmDialog.vue'
 import RenameDialog from './RenameDialog.vue'
+import SettingsDialog from './SettingsDialog.vue'
+import { shownSmartLists } from '../model/smartLists.ts'
 import { useSyncStore } from '../store/sync.ts'
 import { listName } from './listName.ts'
 import { SMART_LIST_ICONS, smartListName } from './smartLists.ts'
 
 /**
- * The navigation on the left: the smart lists, the lists, and New list at the bottom
+ * The navigation on the left: the smart lists, the lists, New list, and the settings at the bottom
  * (docs/spec.md#web-client).
  */
 const store = useSyncStore()
 const router = useRouter()
 const route = useRoute()
 
-// All and Completed are off by default (docs/spec.md#your-settings); until there are settings,
-// they are only reached by their address.
-const SHOWN: SmartListId[] = ['myDay', 'important', 'planned', 'assigned']
+const shown = computed(() => shownSmartLists(
+	store.settings,
+	(smartList) => smartList === 'completed' ? store.completedByList.length === 0 : (store.smartCounts[smartList] ?? 0) === 0,
+	(route.meta.smartList as SmartListId | undefined) ?? null,
+))
 
 const activeListId = computed(() => typeof route.params.listId === 'string' ? route.params.listId : null)
 const defaultList = computed(() => store.lists.filter((list) => list.isDefault))
@@ -36,6 +40,7 @@ const ownLists = computed(() => store.lists.filter((list) => !list.isDefault))
 
 const renaming = ref<TaskList | null>(null)
 const deleting = ref<TaskList | null>(null)
+const settingsOpen = ref(false)
 
 /**
  * Creates a list and opens it.
@@ -52,13 +57,24 @@ function create(name: string): void {
 }
 
 /**
- * Deletes the list being asked about, and leaves it if it is open.
+ * Deletes a list, after asking when the setting Confirm before deleting is on.
+ *
+ * @param list the list
  */
-function confirmDelete(): void {
-	const list = deleting.value
-	if (list === null) {
-		return
+function askToDelete(list: TaskList): void {
+	if (store.settings.confirmDelete) {
+		deleting.value = list
+	} else {
+		deleteList(list)
 	}
+}
+
+/**
+ * Deletes a list, and leaves it if it is open.
+ *
+ * @param list the list
+ */
+function deleteList(list: TaskList): void {
 	if (route.params.listId === list.id) {
 		void router.push({ name: 'myDay' })
 	}
@@ -70,7 +86,7 @@ function confirmDelete(): void {
 	<NcAppNavigation :aria-label="t('minnodo', 'Lists')">
 		<template #list>
 			<NcAppNavigationItem
-				v-for="smartList in SHOWN"
+				v-for="smartList in shown"
 				:key="smartList"
 				:name="smartListName(smartList)"
 				:to="{ name: smartList }"
@@ -103,7 +119,7 @@ function confirmDelete(): void {
 						</template>
 						{{ t('minnodo', 'Rename list') }}
 					</NcActionButton>
-					<NcActionButton closeAfterClick @click="deleting = list">
+					<NcActionButton closeAfterClick @click="askToDelete(list)">
 						<template #icon>
 							<NcIconSvgWrapper :path="mdiDelete" />
 						</template>
@@ -120,7 +136,18 @@ function confirmDelete(): void {
 				</template>
 			</NcAppNavigationNewItem>
 		</template>
+		<template #footer>
+			<ul class="app-navigation-entry__settings">
+				<NcAppNavigationItem :name="t('minnodo', 'Settings')" @click="settingsOpen = true">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiCogOutline" />
+					</template>
+				</NcAppNavigationItem>
+			</ul>
+		</template>
 	</NcAppNavigation>
+
+	<SettingsDialog v-model:open="settingsOpen" />
 
 	<RenameDialog
 		v-if="renaming"
@@ -133,7 +160,7 @@ function confirmDelete(): void {
 		:name="t('minnodo', 'Delete list')"
 		:message="t('minnodo', '“{name}” and its tasks will be permanently deleted.', { name: deleting.name }, undefined, { escape: false, sanitize: false })"
 		:confirmLabel="t('minnodo', 'Delete list')"
-		@confirm="confirmDelete"
+		@confirm="deleting && deleteList(deleting)"
 		@close="deleting = null" />
 </template>
 

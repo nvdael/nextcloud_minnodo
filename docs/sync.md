@@ -101,7 +101,7 @@ would never hear that it is gone. The server therefore writes a **task move** ro
   `attachment` (delete only) or `setting`. For `listPref` and `taskPref` the `id` is the list's or
   the task's; the user is always the caller. For `setting` the `id` is the key.
 - **`op`**: `upsert` creates the row or changes the given fields; `delete` deletes it.
-- **`id`**: a UUID in lower case.
+- **`id`**: a UUID in lower case; for `setting` the key, such as `confirmDelete`.
 - **`fields`**: only the fields that changed. A new row needs its required fields. A field the
   server does not know, or one clients may not write (such as `ownerId`, `createdAt` or
   `completedBy`), makes the mutation `invalid`.
@@ -156,7 +156,11 @@ there and then, and have their own endpoints (see [api.md](api.md)).
     when the task does not exist, `forbidden` without access); for a deleted task the mutation is
     ignored. A step stays with its task: a mutation that names another `taskId` is `invalid`. A
     task has at most 100 steps that are not deleted; a new step beyond that is rejected (`limit`);
-  - deleting a task leaves its steps as they are; clients delete them along with the task.
+  - deleting a task leaves its steps as they are; clients delete them along with the task;
+  - settings are never deleted either: a `delete` is `invalid`, and a client changes a setting by
+    setting its `value`. Only the keys in [data-model.md](data-model.md#setting-minnodo_settings-personal)
+    are settings, each with a value of its kind; anything else is `invalid`. A new row without a
+    value is ignored.
 
 ### Clocks
 

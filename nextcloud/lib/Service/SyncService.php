@@ -11,6 +11,7 @@ use OCA\Minnodo\Db\ChangeCounter;
 use OCA\Minnodo\Db\RepeatRule;
 use OCA\Minnodo\Db\Row;
 use OCA\Minnodo\Db\RowStore;
+use OCA\Minnodo\Db\Settings;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Sync\Cursor;
 use OCA\Minnodo\Sync\Timestamp;
@@ -27,6 +28,7 @@ use OCP\L10N\IFactory;
  * @psalm-import-type MinnodoTask from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoStep from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoTaskPref from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoSetting from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoPerson from \OCA\Minnodo\ResponseDefinitions
  */
 final class SyncService {
@@ -69,6 +71,7 @@ final class SyncService {
 				'tasks' => [],
 				'steps' => [],
 				'taskPrefs' => [],
+				'settings' => [],
 				'people' => [],
 			];
 		}
@@ -79,6 +82,7 @@ final class SyncService {
 		$tasks = $this->rows->changedForUser(Tables::tasks(), $userId, $after, $upTo, $limit + 1);
 		$steps = $this->rows->changedForUser(Tables::steps(), $userId, $after, $upTo, $limit + 1);
 		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
+		$settings = $this->rows->changedForUser(Tables::settings(), $userId, $after, $upTo, $limit + 1);
 
 		$seqs = array_merge(
 			array_map(fn (Row $row): int => $row->seq, $lists),
@@ -86,6 +90,7 @@ final class SyncService {
 			array_map(fn (Row $row): int => $row->seq, $tasks),
 			array_map(fn (Row $row): int => $row->seq, $steps),
 			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
+			array_map(fn (Row $row): int => $row->seq, $settings),
 		);
 		sort($seqs);
 		$hasMore = count($seqs) > $limit;
@@ -96,6 +101,7 @@ final class SyncService {
 			$tasks = array_values(array_filter($tasks, fn (Row $row): bool => $row->seq <= $last));
 			$steps = array_values(array_filter($steps, fn (Row $row): bool => $row->seq <= $last));
 			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
+			$settings = array_values(array_filter($settings, fn (Row $row): bool => $row->seq <= $last));
 		}
 
 		return [
@@ -109,6 +115,7 @@ final class SyncService {
 			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
 			'steps' => array_map(fn (Row $row): array => $this->stepToApi($row), $steps),
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
+			'settings' => array_map(fn (Row $row): array => $this->settingToApi($row), $settings),
 			'people' => $this->people($lists, $tasks),
 		];
 	}
@@ -207,6 +214,17 @@ final class SyncService {
 			'taskId' => $row->id,
 			'myDayDate' => $row->nullableString('myDayDate'),
 			'myDayPosition' => $row->nullableString('myDayPosition'),
+			'seq' => $row->seq,
+		];
+	}
+
+	/**
+	 * @return MinnodoSetting
+	 */
+	private function settingToApi(Row $row): array {
+		return [
+			'key' => $row->id,
+			'value' => Settings::fromJson($row->id, $row->string('value')),
 			'seq' => $row->seq,
 		];
 	}

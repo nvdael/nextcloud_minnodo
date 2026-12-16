@@ -134,6 +134,17 @@ function pickDue(value: Date | null): void {
 }
 
 /**
+ * Deletes the task, after asking when the setting Confirm before deleting is on.
+ */
+function askToDelete(): void {
+	if (store.settings.confirmDelete) {
+		deleting.value = true
+	} else {
+		confirmDelete()
+	}
+}
+
+/**
  * Deletes the task and closes the sidebar.
  */
 function confirmDelete(): void {
@@ -338,7 +349,7 @@ const completedText = computed(() => task.value?.completedAt
 					variant="tertiary"
 					:aria-label="t('minnodo', 'Delete task')"
 					:title="t('minnodo', 'Delete task')"
-					@click="deleting = true">
+					@click="askToDelete">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiDelete" />
 					</template>

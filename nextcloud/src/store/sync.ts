@@ -1,4 +1,5 @@
 import type { Mutation, Repeat, Step, Task, TaskList } from '../api/types.ts'
+import type { SettingKey } from '../model/settings.ts'
 import type { PlannedFilter, SmartListData, SmartListId } from '../model/smartLists.ts'
 import type { ServerState } from '../model/state.ts'
 
@@ -9,12 +10,14 @@ import { computed, ref, shallowRef } from 'vue'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { Clock } from '../model/clock.ts'
 import { today } from '../model/dates.ts'
-import { completedTasks, openTasks, positionAtEnd, sortLists, sortSteps, stepCounts } from '../model/lists.ts'
+import { completedTasks, openTasks, positionAtEnd, positionAtStart, sortLists, sortSteps, stepCounts } from '../model/lists.ts'
 import { keyBetween } from '../model/positions.ts'
 import { nextStepId, nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
+import { settingsOf } from '../model/settings.ts'
 import * as smartLists from '../model/smartLists.ts'
 import { applyMutations, emptyState, withChanges } from '../model/state.ts'
 import { uuidV4, uuidV7 } from '../model/uuid.ts'
+import { playCompletionSound } from '../sound.ts'
 
 /**
  * All data from /sync, and this tab's changes on their way to the server. See
@@ -65,6 +68,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	const listeners: ((problem: Problem) => void)[] = []
 
 	const view = computed(() => applyMutations(server.value, entries.value.map((entry) => entry.mutation), userId))
+	/** The user's settings, the defaults for those never changed. */
+	const settings = computed(() => settingsOf(view.value.settings))
 	const lists = computed(() => sortLists(view.value.lists.values()))
 	const defaultList = computed(() => lists.value.find((list) => list.isDefault) ?? null)
 	const openCounts = computed(() => {
@@ -103,6 +108,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		// Nextcloud's own setting, or else its locale's: Minnodo has none (docs/spec.md#smart-lists).
 		firstDayOfWeek: getFirstDay(),
 		userId,
+		starredToTop: settings.value.starredToTop,
+		dueTodayInMyDay: settings.value.dueTodayInMyDay,
 	}))
 	const myDay = computed(() => smartLists.myDay(smartData.value))
 	const important = computed(() => smartLists.important(smartData.value))
@@ -215,7 +222,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * @param listId the list
 	 */
 	function openTasksOf(listId: string): Task[] {
-		return openTasks(tasksOf(listId))
+		return openTasks(tasksOf(listId), settings.value.starredToTop)
 	}
 
 	/**
@@ -419,20 +426,32 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
-	 * Adds a task at the bottom of a list.
+	 * Changes one of the user's settings.
+	 *
+	 * @param key the setting
+	 * @param value its new value
+	 */
+	function setSetting(key: SettingKey, value: boolean): void {
+		mutate({ type: 'setting', op: 'upsert', id: key, fields: { value } })
+	}
+
+	/**
+	 * Adds a task at the bottom of a list, or at the top with the setting Add new tasks on top.
 	 *
 	 * @param listId the list
 	 * @param title its title
 	 * @param extras what it gets besides its title
+	 * @param atEnd whether it goes at the bottom whatever the setting
 	 * @return the new task's ID
 	 */
-	function addTask(listId: string, title: string, extras: NewTaskExtras = {}): string {
+	function addTask(listId: string, title: string, extras: NewTaskExtras = {}, atEnd = false): string {
 		const { myDay: toMyDay = false, ...fields } = extras
 		const id = uuidV7()
-		const position = positionAtEnd(tasksOf(listId))
+		const onTop = settings.value.addToTop && !atEnd
+		const position = onTop ? positionAtStart(tasksOf(listId)) : positionAtEnd(tasksOf(listId))
 		mutate({ type: 'task', op: 'upsert', id, fields: { listId, title, position, ...fields } })
 		if (toMyDay) {
-			addToMyDay(id)
+			addToMyDay(id, onTop)
 		}
 		return id
 	}
@@ -464,15 +483,23 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * Adds a task to the user's My Day, at the bottom.
 	 *
 	 * @param taskId the task
+	 * @param atTop whether it goes at the top instead, for a new task with Add new tasks on top
 	 */
-	function addToMyDay(taskId: string): void {
+	function addToMyDay(taskId: string, atTop = false): void {
+		let first: string | null = null
 		let last: string | null = null
 		for (const pref of view.value.taskPrefs.values()) {
-			if (pref.myDayDate === day.value && pref.myDayPosition !== null && (last === null || pref.myDayPosition > last)) {
-				last = pref.myDayPosition
+			if (pref.myDayDate === day.value && pref.myDayPosition !== null) {
+				if (first === null || pref.myDayPosition < first) {
+					first = pref.myDayPosition
+				}
+				if (last === null || pref.myDayPosition > last) {
+					last = pref.myDayPosition
+				}
 			}
 		}
-		mutate({ type: 'taskPref', op: 'upsert', id: taskId, fields: { myDayDate: day.value, myDayPosition: keyBetween(last, null) } })
+		const myDayPosition = atTop ? keyBetween(null, first) : keyBetween(last, null)
+		mutate({ type: 'taskPref', op: 'upsert', id: taskId, fields: { myDayDate: day.value, myDayPosition } })
 	}
 
 	/**
@@ -485,8 +512,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
-	 * Completes a task, or makes it active again. Completing a repeating task creates the next one,
-	 * unless it is there already (docs/sync.md#repeating-tasks).
+	 * Completes a task, or makes it active again. Completing plays the completion sound when the
+	 * setting is on. Completing a repeating task creates the next one, unless it is there already
+	 * (docs/sync.md#repeating-tasks).
 	 *
 	 * @param taskId the task
 	 * @param completed whether it is completed
@@ -495,6 +523,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		const current = task(taskId)
 		const completedAt = completed ? new Date(clock.next()).toISOString() : null
 		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { completedAt } })
+		if (completed && current?.completedAt === null && settings.value.completionSound) {
+			playCompletionSound()
+		}
 		if (completed && current !== null && current.completedAt === null && current.repeat !== null) {
 			const nextId = nextTaskId(taskId)
 			if (task(nextId) === null) {
@@ -629,7 +660,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		if (step === undefined || parent === null) {
 			return null
 		}
-		const id = addTask(parent.listId, step.title)
+		const id = addTask(parent.listId, step.title, {}, true)
 		deleteStep(stepId)
 		return id
 	}
@@ -639,6 +670,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		loaded,
 		offline,
 		day,
+		settings,
 		lists,
 		defaultList,
 		myDay,
@@ -662,6 +694,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		onProblem,
 		pull,
 		sync,
+		setSetting,
 		createList,
 		renameList,
 		deleteList,

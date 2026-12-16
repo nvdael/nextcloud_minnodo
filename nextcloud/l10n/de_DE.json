@@ -106,7 +106,16 @@
         "Promote to task": "Zur Aufgabe hochstufen",
         "Delete step": "Schritt löschen",
         "A task has at most {count} steps.": "Eine Aufgabe hat höchstens {count} Schritte.",
-        "{done} of {total}": "{done} von {total}"
+        "{done} of {total}": "{done} von {total}",
+        "Settings": "Einstellungen",
+        "General": "Allgemein",
+        "Smart lists": "Intelligente Listen",
+        "Confirm before deleting": "Vor dem Löschen bestätigen",
+        "Add new tasks on top": "Neue Aufgaben oben hinzufügen",
+        "Move starred tasks to top": "Wichtige Aufgaben nach oben verschieben",
+        "Play completion sound": "Ton beim Erledigen abspielen",
+        "Show “Due today” tasks in My Day": "Heute fällige Aufgaben in „Mein Tag“ anzeigen",
+        "Auto-hide empty smart lists": "Leere intelligente Listen automatisch ausblenden"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

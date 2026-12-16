@@ -103,6 +103,11 @@ final class SyncPrimitivesTest extends TestCase {
 		$this->assertSame(self::DEVICE_B, $mutation->clock->device);
 	}
 
+	public function testTheIdOfASettingIsItsKey(): void {
+		$mutation = Mutation::parse(['type' => 'setting', 'op' => 'upsert', 'id' => 'confirmDelete', 'clock' => 10, 'fields' => ['value' => false]], self::DEVICE_B);
+		$this->assertSame('confirmDelete', $mutation->id);
+	}
+
 	/**
 	 * @param array<string, mixed>|string $raw
 	 */
@@ -127,6 +132,8 @@ final class SyncPrimitivesTest extends TestCase {
 			'unknown op' => [['op' => 'patch'] + $good],
 			'id not a UUID' => [['id' => 'milk'] + $good],
 			'id in upper case' => [['id' => strtoupper(self::DEVICE_A)] + $good],
+			'a setting with a UUID' => [['type' => 'setting', 'id' => self::DEVICE_A] + $good],
+			'a setting with a key that is not a name' => [['type' => 'setting', 'id' => 'confirm-delete'] + $good],
 			'clock not an integer' => [['clock' => '10'] + $good],
 			'clock zero' => [['clock' => 0] + $good],
 			'fields a list' => [['fields' => ['Milk']] + $good],

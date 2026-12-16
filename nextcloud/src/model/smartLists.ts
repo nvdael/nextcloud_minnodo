@@ -1,4 +1,5 @@
 import type { Task, TaskList, TaskPref } from '../api/types.ts'
+import type { SettingKey, Settings } from './settings.ts'
 
 import { addDays } from './dates.ts'
 import { comparePositions } from './positions.ts'
@@ -24,11 +25,42 @@ export interface SmartListData {
 	 */
 	firstDayOfWeek: number
 	userId: string
+	/** The setting Move starred tasks to top. */
+	starredToTop: boolean
+	/** The setting Show "Due today" tasks in My Day. */
+	dueTodayInMyDay: boolean
 }
 
 /** The smart lists, in the order of the navigation. */
 export const SMART_LISTS = ['myDay', 'important', 'planned', 'assigned', 'all', 'completed'] as const
 export type SmartListId = typeof SMART_LISTS[number]
+
+/** The setting that turns each smart list on or off; My Day is always there. */
+export const SMART_LIST_SETTINGS: Partial<Record<SmartListId, SettingKey>> = {
+	important: 'showImportant',
+	planned: 'showPlanned',
+	assigned: 'showAssignedToMe',
+	all: 'showAll',
+	completed: 'showCompleted',
+}
+
+/**
+ * The smart lists the navigation shows: those turned on, and with Auto-hide empty smart lists
+ * only those with tasks. My Day is always shown, and so is the smart list that is open.
+ *
+ * @param settings the user's settings
+ * @param isEmpty whether a smart list has no tasks
+ * @param open the smart list that is open, if any
+ */
+export function shownSmartLists(settings: Settings, isEmpty: (smartList: SmartListId) => boolean, open: SmartListId | null): SmartListId[] {
+	return SMART_LISTS.filter((smartList) => {
+		const setting = SMART_LIST_SETTINGS[smartList]
+		if (smartList === 'myDay' || smartList === open) {
+			return true
+		}
+		return (setting === undefined || settings[setting]) && !(settings.autoHideEmptySmartLists && isEmpty(smartList))
+	})
+}
 
 export const PLANNED_GROUPS = ['earlier', 'today', 'tomorrow', 'laterThisWeek', 'nextWeek', 'later'] as const
 export type PlannedGroup = typeof PLANNED_GROUPS[number]
@@ -55,16 +87,31 @@ export function isInMyDay(pref: TaskPref | undefined, today: string): boolean {
 }
 
 /**
- * My Day: the open tasks added to it today, starred first, then in My Day order, and apart from
- * them the completed ones, the last completed first.
+ * Whether My Day shows a task: it was added today, or it is due today and the setting Show "Due
+ * today" tasks in My Day is on.
+ *
+ * @param data the data
+ * @param task the task
+ */
+function isShownInMyDay(data: SmartListData, task: Task): boolean {
+	return isInMyDay(data.taskPrefs.get(task.id), data.today) || (data.dueTodayInMyDay && task.dueDate === data.today)
+}
+
+/**
+ * My Day: the open tasks added to it today, and with the setting those due today; starred first
+ * (with the setting Move starred tasks to top), then in My Day order, those without a place in it
+ * last. Apart from them the completed ones, the last completed first.
  *
  * @param data the data
  */
 export function myDay(data: SmartListData): { open: Task[], completed: Task[] } {
-	const position = (task: Task) => data.taskPrefs.get(task.id)?.myDayPosition ?? null
-	const tasks = data.tasks.filter((task) => isInMyDay(data.taskPrefs.get(task.id), data.today))
+	const position = (task: Task) => {
+		const pref = data.taskPrefs.get(task.id)
+		return isInMyDay(pref, data.today) ? pref?.myDayPosition ?? null : null
+	}
+	const tasks = data.tasks.filter((task) => isShownInMyDay(data, task))
 	const open = tasks.filter((task) => task.completedAt === null).sort((a, b) => {
-		if (a.important !== b.important) {
+		if (data.starredToTop && a.important !== b.important) {
 			return a.important ? -1 : 1
 		}
 		const pa = position(a)
@@ -202,7 +249,7 @@ export function suggestions(data: SmartListData, now: number): { group: Suggesti
 			return difference !== 0 ? difference : byList(a, b)
 		},
 	}
-	const candidates = openTasks(data).filter((task) => !isInMyDay(data.taskPrefs.get(task.id), data.today))
+	const candidates = openTasks(data).filter((task) => !isShownInMyDay(data, task))
 	return SUGGESTION_GROUPS
 		.map((group) => ({
 			group,
@@ -222,7 +269,7 @@ function openTasks(data: SmartListData): Task[] {
 
 /**
  * Orders tasks as the lists show them: by list in the order of the navigation, then in each list
- * starred first and then by position.
+ * starred first (with the setting Move starred tasks to top) and then by position.
  *
  * @param data the data
  */
@@ -234,7 +281,7 @@ function listOrder(data: SmartListData): (a: Task, b: Task) => number {
 		if (ia !== ib) {
 			return ia - ib
 		}
-		if (a.important !== b.important) {
+		if (data.starredToTop && a.important !== b.important) {
 			return a.important ? -1 : 1
 		}
 		return comparePositions(a, b)

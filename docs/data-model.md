@@ -156,8 +156,10 @@ notification for the reminder.
 
 ### Setting (`minnodo_settings`), personal
 
-One row per user and setting; the value is JSON. The settings and their defaults are in the
-[specification](spec.md#settings). A setting without a row has its default.
+One row per user and setting, only when the user changed it; the value is JSON. The settings and
+their defaults are in the [specification](spec.md#settings) and in `testdata/settings.json`. A
+setting without a row has its default. Each smart list has a setting of its own, so that turning
+two of them on or off on two devices merges like any two fields.
 
 | Key | Value |
 |---|---|
@@ -166,7 +168,7 @@ One row per user and setting; the value is JSON. The settings and their defaults
 | `starredToTop` | boolean |
 | `completionSound` | boolean |
 | `dueTodayInMyDay` | boolean |
-| `smartLists` | object: `important`, `planned`, `assignedToMe`, `all`, `completed`, each a boolean |
+| `showImportant`, `showPlanned`, `showAssignedToMe`, `showAll`, `showCompleted` | boolean: whether the smart list is shown |
 | `autoHideEmptySmartLists` | boolean |
 | `remindersEnabled` | boolean |
 | `sharedListActivity` | boolean |

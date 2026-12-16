@@ -133,6 +133,7 @@ Check performance on a low-spec emulator (little memory, a slow CPU), not only o
 |---|---|
 | `repeat.json` | The next due date of a repeating task, and the IDs of its next task and of that task's steps. |
 | `positions.json` | Making position keys between two others. |
+| `settings.json` | The user's settings and their defaults. |
 | `smart-lists.json` | Which tasks a smart list and the My Day suggestions show. |
 | `merge.json` | Merging mutations per field, with clocks and deletions. |
 

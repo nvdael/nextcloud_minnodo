@@ -36,6 +36,8 @@ enum Kind {
 	case Categories;
 	/** A secret the server makes, such as an invite token. */
 	case Token;
+	/** Any JSON value, such as the value of a setting; Settings checks it per setting. */
+	case Json;
 
 	public const MAX_POSITION_LENGTH = 255;
 
@@ -75,6 +77,7 @@ enum Kind {
 				? Categories::toJson($value)
 				: throw Rejected::invalid($field->name . ' must be a list'),
 			self::Token => throw Rejected::invalid($field->name . ' cannot be set by a client'),
+			self::Json => json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
 		};
 	}
 
@@ -88,6 +91,7 @@ enum Kind {
 			self::Timestamp => $value === null ? null : self::int($value),
 			self::Note => $value === null ? '' : self::string($value),
 			self::Categories => $value === null ? '[]' : self::string($value),
+			self::Json => $value === null ? 'null' : self::string($value),
 			default => $value === null ? null : self::string($value),
 		};
 	}

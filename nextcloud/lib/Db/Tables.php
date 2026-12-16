@@ -18,6 +18,7 @@ final class Tables {
 	private static ?Table $tasks = null;
 	private static ?Table $steps = null;
 	private static ?Table $taskPrefs = null;
+	private static ?Table $settings = null;
 
 	public static function lists(): Table {
 		return self::$lists ??= new Table('list', 'minnodo_lists', listColumn: 'id', fields: [
@@ -69,6 +70,15 @@ final class Tables {
 		return self::$taskPrefs ??= new Table('taskPref', 'minnodo_task_prefs', idColumn: 'task_id', userColumn: 'user_id', fields: [
 			new Field('myDayDate', 'my_day_date', Kind::Date, nullable: true),
 			new Field('myDayPosition', 'my_day_position', Kind::Position, nullable: true),
+		]);
+	}
+
+	/**
+	 * A user's settings, keyed by the setting's key and the user. Settings checks the values.
+	 */
+	public static function settings(): Table {
+		return self::$settings ??= new Table('setting', 'minnodo_settings', idColumn: 'setting_key', userColumn: 'user_id', fields: [
+			new Field('value', 'value', Kind::Json, required: true),
 		]);
 	}
 

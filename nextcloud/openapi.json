@@ -72,6 +72,7 @@
                     "tasks",
                     "steps",
                     "taskPrefs",
+                    "settings",
                     "people"
                 ],
                 "properties": {
@@ -121,6 +122,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/TaskPref"
+                        }
+                    },
+                    "settings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Setting"
                         }
                     },
                     "people": {
@@ -357,6 +364,26 @@
                             "sa",
                             "su"
                         ]
+                    }
+                }
+            },
+            "Setting": {
+                "type": "object",
+                "required": [
+                    "key",
+                    "value",
+                    "seq"
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "boolean"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
                     }
                 }
             },

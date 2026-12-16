@@ -107,7 +107,16 @@ OC.L10N.register(
         "Promote to task": "Promoveren tot taak",
         "Delete step": "Stap verwijderen",
         "A task has at most {count} steps.": "Een taak heeft hooguit {count} stappen.",
-        "{done} of {total}": "{done} van {total}"
+        "{done} of {total}": "{done} van {total}",
+        "Settings": "Instellingen",
+        "General": "Algemeen",
+        "Smart lists": "Slimme lijsten",
+        "Confirm before deleting": "Bevestigen voordat je verwijdert",
+        "Add new tasks on top": "Nieuwe taken bovenaan toevoegen",
+        "Move starred tasks to top": "Belangrijke taken bovenaan zetten",
+        "Play completion sound": "Geluid afspelen bij voltooien",
+        "Show “Due today” tasks in My Day": "Taken die vandaag vervallen tonen in Mijn dag",
+        "Auto-hide empty smart lists": "Lege slimme lijsten automatisch verbergen"
     },
     "nplurals=2; plural=(n != 1);"
 );

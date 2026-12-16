@@ -59,15 +59,16 @@ export function sortLists(lists: Iterable<TaskList>): TaskList[] {
 }
 
 /**
- * The tasks that are not completed, in the list's own order, with important tasks on top (the
- * setting Move starred tasks to top, on by default).
+ * The tasks that are not completed, in the list's own order, with important tasks on top when the
+ * setting Move starred tasks to top is on.
  *
  * @param tasks the tasks of one list
+ * @param starredToTop the setting Move starred tasks to top
  */
-export function openTasks(tasks: Iterable<Task>): Task[] {
+export function openTasks(tasks: Iterable<Task>, starredToTop = true): Task[] {
 	return [...tasks]
 		.filter((task) => task.completedAt === null)
-		.sort((a, b) => a.important !== b.important ? (a.important ? -1 : 1) : comparePositions(a, b))
+		.sort((a, b) => starredToTop && a.important !== b.important ? (a.important ? -1 : 1) : comparePositions(a, b))
 }
 
 /**
@@ -99,6 +100,21 @@ export function positionAtEnd(items: Iterable<{ position: string }>): string {
 		}
 	}
 	return keyBetween(last, null)
+}
+
+/**
+ * A position before every item, for a task added at the top with the setting Add new tasks on top.
+ *
+ * @param items the tasks of the list, completed ones included
+ */
+export function positionAtStart(items: Iterable<{ position: string }>): string {
+	let first: string | null = null
+	for (const item of items) {
+		if (first === null || item.position < first) {
+			first = item.position
+		}
+	}
+	return keyBetween(null, first)
 }
 
 /**

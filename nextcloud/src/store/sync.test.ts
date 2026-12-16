@@ -402,6 +402,48 @@ describe('the sync store', () => {
 		}
 	})
 
+	it('follows the settings for new tasks and for starred tasks, and shows a changed setting at once', async () => {
+		const today_ = today()
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1', position: 'a1' }), aTask({ id: 't2', listId: 'l1', position: 'a2', important: true })],
+			taskPrefs: [{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', seq: 2 }],
+			settings: [{ key: 'addToTop', value: true, seq: 3 }, { key: 'starredToTop', value: false, seq: 4 }],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		fetchMock.mockResolvedValue(changes())
+		sendMock.mockImplementation(async (_device, mutations) => results(...mutations.map(() => 'applied' as const)))
+
+		expect(store.settings).toMatchObject({ addToTop: true, starredToTop: false, confirmDelete: true })
+		expect(store.openTasksOf('l1').map((task) => task.id)).toEqual(['t1', 't2'])
+		const added = store.addTask('l1', 'Bread')
+		expect(store.openTasksOf('l1')[0]?.id).toBe(added)
+		store.addTaskInSmartList('myDay', 'Butter')
+		expect(store.myDay.open[0]?.title).toBe('Butter')
+
+		store.setSetting('starredToTop', true)
+		expect(store.settings.starredToTop).toBe(true)
+		expect(store.openTasksOf('l1')[0]?.id).toBe('t2')
+		await settle()
+		const sent = sendMock.mock.calls.flatMap((call) => call[1]).filter((mutation) => mutation.type === 'setting')
+		expect(sent).toMatchObject([{ op: 'upsert', id: 'starredToTop', fields: { value: true } }])
+	})
+
+	it('promotes a step to the bottom of the list, also with new tasks on top', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1', position: 'a5' })],
+			steps: [aStep({ id: 's1', taskId: 't1', title: 'Call the plumber' })],
+			settings: [{ key: 'addToTop', value: true, seq: 3 }],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		expect(store.task(store.promoteStep('s1')!)?.position).toBe('a6')
+	})
+
 	it('knows which lists the user owns', async () => {
 		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList, aList({ id: 'l2', ownerId: 'bram' })] }))
 		const store = useSyncStore()

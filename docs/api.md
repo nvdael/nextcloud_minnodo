@@ -92,7 +92,8 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
 - A step: `{ "id": "…", "taskId": "…", "title": "Oat milk", "done": false, "position": "a0",
   "seq": 4817, "deletedAt": null }`.
 - A client treats an array that is missing as empty. The server sends the arrays of the data it
-  has: so far `lists`, `access`, `tasks`, `steps`, `taskPrefs` and `people`.
+  has: so far `lists`, `access`, `tasks`, `steps`, `taskPrefs`, `settings` and `people`.
+  `settings` has only the settings the user changed; the others have their default.
 - 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
   1–5,000.
 

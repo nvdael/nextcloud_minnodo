@@ -28,6 +28,7 @@ final class MutationService {
 		private readonly TaskMutations $tasks,
 		private readonly StepMutations $steps,
 		private readonly TaskPrefMutations $taskPrefs,
+		private readonly SettingMutations $settings,
 	) {
 	}
 
@@ -74,6 +75,7 @@ final class MutationService {
 			'task' => $this->tasks,
 			'step' => $this->steps,
 			'taskPref' => $this->taskPrefs,
+			'setting' => $this->settings,
 			default => throw Rejected::invalid("Unknown type $type"),
 		};
 	}

@@ -75,6 +75,12 @@ namespace OCA\Minnodo;
  *     seq: int,
  * }
  *
+ * @psalm-type MinnodoSetting = array{
+ *     key: string,
+ *     value: bool,
+ *     seq: int,
+ * }
+ *
  * @psalm-type MinnodoPerson = array{
  *     id: string,
  *     displayName: string,
@@ -91,6 +97,7 @@ namespace OCA\Minnodo;
  *     tasks: list<MinnodoTask>,
  *     steps: list<MinnodoStep>,
  *     taskPrefs: list<MinnodoTaskPref>,
+ *     settings: list<MinnodoSetting>,
  *     people: list<MinnodoPerson>,
  * }
  *

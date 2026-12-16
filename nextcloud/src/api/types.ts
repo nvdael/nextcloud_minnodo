@@ -70,6 +70,13 @@ export interface TaskPref {
 	seq: number
 }
 
+/** One of the user's settings (docs/data-model.md). */
+export interface Setting {
+	key: string
+	value: boolean
+	seq: number
+}
+
 export interface Person {
 	id: string
 	displayName: string
@@ -90,14 +97,15 @@ export interface Changes {
 	tasks?: Task[]
 	steps?: Step[]
 	taskPrefs?: TaskPref[]
+	settings?: Setting[]
 	people?: Person[]
 }
 
 /**
- * A change sent with POST /sync. See docs/sync.md#sending-changes.
+ * A change sent with POST /sync. See docs/sync.md#sending-changes. The ID of a setting is its key.
  */
 export interface Mutation {
-	type: 'list' | 'task' | 'step' | 'taskPref'
+	type: 'list' | 'task' | 'step' | 'taskPref' | 'setting'
 	op: 'upsert' | 'delete'
 	id: string
 	clock: number

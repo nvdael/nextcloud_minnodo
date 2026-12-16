@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completedTasks, openTasks, positionAtEnd, sortLists, sortSteps, splitEmoji, stepCounts } from './lists.ts'
+import { completedTasks, openTasks, positionAtEnd, positionAtStart, sortLists, sortSteps, splitEmoji, stepCounts } from './lists.ts'
 import { aList, aStep, aTask } from './testRows.ts'
 
 describe('splitEmoji', () => {
@@ -44,6 +44,21 @@ describe('openTasks', () => {
 			aTask({ id: 't4', listId: 'l', position: 'a2', completedAt: '2026-12-14T09:30:00.000Z' }),
 		]
 		expect(openTasks(tasks).map((task) => task.id)).toEqual(['t2', 't3', 't1'])
+		expect(openTasks(tasks, false).map((task) => task.id)).toEqual(['t3', 't1', 't2'])
+	})
+})
+
+describe('positionAtStart', () => {
+	it('starts an empty list at a0', () => {
+		expect(positionAtStart([])).toBe('a0')
+	})
+
+	it('goes before every task, completed ones included', () => {
+		const tasks = [
+			aTask({ id: 't1', listId: 'l', position: 'a3' }),
+			aTask({ id: 't2', listId: 'l', position: 'a1', completedAt: '2026-12-14T09:30:00.000Z' }),
+		]
+		expect(positionAtStart(tasks)).toBe('a0')
 	})
 })
 

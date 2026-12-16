@@ -46,6 +46,17 @@ function save(): void {
 }
 
 /**
+ * Deletes the step, after asking when the setting Confirm before deleting is on.
+ */
+function askToDelete(): void {
+	if (store.settings.confirmDelete) {
+		deleting.value = true
+	} else {
+		store.deleteStep(props.step.id)
+	}
+}
+
+/**
  * Puts the title back as it was and stops editing.
  *
  * @param event the key press
@@ -82,7 +93,7 @@ function cancel(event: KeyboardEvent): void {
 				</template>
 				{{ t('minnodo', 'Promote to task') }}
 			</NcActionButton>
-			<NcActionButton closeAfterClick @click="deleting = true">
+			<NcActionButton closeAfterClick @click="askToDelete">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiDelete" />
 				</template>

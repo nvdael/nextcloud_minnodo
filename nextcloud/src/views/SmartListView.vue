@@ -101,6 +101,18 @@ function toggle(key: string): void {
 function taskRoute(task: Task): RouteLocationRaw {
 	return { name: `${props.smartList}-task`, params: { taskId: task.id } }
 }
+/**
+ * Deletes a task, after asking when the setting Confirm before deleting is on.
+ *
+ * @param task the task
+ */
+function askToDelete(task: Task): void {
+	if (store.settings.confirmDelete) {
+		deleting.value = task
+	} else {
+		store.deleteTask(task.id)
+	}
+}
 </script>
 
 <template>
@@ -167,7 +179,7 @@ function taskRoute(task: Task): RouteLocationRaw {
 						:selected="task.id === taskId"
 						:showList="section.showList"
 						:hideMyDay="smartList === 'myDay'"
-						@delete="deleting = task" />
+						@delete="askToDelete(task)" />
 				</ul>
 			</template>
 
@@ -191,7 +203,7 @@ function taskRoute(task: Task): RouteLocationRaw {
 						:selected="task.id === taskId"
 						showList
 						hideMyDay
-						@delete="deleting = task" />
+						@delete="askToDelete(task)" />
 				</ul>
 			</template>
 
