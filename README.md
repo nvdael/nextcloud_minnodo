@@ -12,11 +12,13 @@ This repository holds:
 | [`android/`](android/) | The Android app as libraries, plus **Minnodo Dev**, an app to develop and test them with. |
 | [`docs/`](docs/) | The specification and all other documentation. |
 
-**Status:** the skeleton. The Nextcloud app can be enabled and shows an empty page, Minnodo Dev
-starts, and CI builds and checks every part. The features come next. Start with
-[`docs/README.md`](docs/README.md).
+**Status:** in development and not yet ready for use. The web client has lists and groups, My
+Day, the smart lists, steps, repeating tasks, themes and settings; sharing, reminders,
+attachments, search and the Android app are still to come.
 
 ## Documentation
+
+Start with the [index](docs/README.md).
 
 - [Specification](docs/spec.md): what Minnodo does.
 - [Architecture](docs/architecture.md): how the parts fit together, and why.

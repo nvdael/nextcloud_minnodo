@@ -129,6 +129,7 @@ Forgejo. The steps, for when the time comes:
 5. Store the private key and an App Store token as secrets in Forgejo. The release workflow then
    signs each archive (`openssl dgst -sha512 -sign`) and uploads it to the App Store after
    publishing it on Forgejo.
+6. Replace the status in `README.md` with a link to Minnodo in the App Store.
 
 Keep the private key safe and out of the repository: renewing the certificate deletes all earlier
 releases in the App Store. The App Store has its own rules for apps; read them again before
