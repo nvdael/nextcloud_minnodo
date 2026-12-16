@@ -250,17 +250,17 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Proposed:** a task stores its categories by name. Each user sees a category in the colour of
   their own category with that name, or in grey when they have none. This is how Outlook
   handles categories, and it lets members of a shared list keep their own colours.
-- **Proposed:** a new user starts with To Do's six categories, named in their language: *Blue
+- **Decided:** a new user starts with To Do's six categories, named in their language: *Blue
   category*, *Green category*, *Orange category*, *Purple category*, *Red category* and *Yellow
   category*, each in its colour.
 - **Proposed:** in the settings your categories are in alphabetical order. You add one by typing
   its name; it gets the first colour of the palette you do not use yet. You rename it in place,
   pick another colour from the palette, or delete it. Two categories cannot have the same name,
   ignoring case.
-- **Proposed:** renaming a category also renames it on every task in your lists that has it,
+- **Decided:** renaming a category also renames it on every task in your lists that has it,
   shared lists included. Deleting a category leaves it on the tasks, in grey, as Outlook does;
   you take it off a task in the task's details.
-- **Proposed:** *Pick a category* in a task's details shows your categories, ticked when the task
+- **Decided:** *Pick a category* in a task's details shows your categories, ticked when the task
   has them, the task's other categories in grey, and a field that makes a new category and gives
   it to the task at once. The task's categories are shown next to it, each with a cross to take
   it off, and in the list under the task's title, each in its colour.
