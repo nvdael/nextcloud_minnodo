@@ -140,8 +140,11 @@ jobs:
           composer install --no-interaction --no-progress --no-scripts
           composer bin phpunit install --no-interaction --no-progress
 
+      # With the shared test cases, which some PHP tests run too.
       - name: Put the app in the server
-        run: cp -r nextcloud /usr/src/nextcloud/apps/minnodo
+        run: |
+          cp -r nextcloud /usr/src/nextcloud/apps/minnodo
+          cp -r testdata /usr/src/nextcloud/apps/minnodo/testdata
 
       - name: Tests with SQLite, MariaDB and PostgreSQL
         run: .forgejo/scripts/run-phpunit.sh

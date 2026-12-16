@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\Tests\Integration;
 
+use OCA\Minnodo\BackgroundJob\ReminderJob;
 use OCP\App\IAppManager;
+use OCP\BackgroundJob\IJobList;
 use OCP\IURLGenerator;
 use OCP\Server;
 use PHPUnit\Framework\TestCase;
@@ -18,5 +20,9 @@ final class AppTest extends TestCase {
 		$url = Server::get(IURLGenerator::class)->linkToRoute('minnodo.page.index');
 
 		$this->assertStringEndsWith('/apps/minnodo/', $url);
+	}
+
+	public function testTheReminderJobIsRegistered(): void {
+		$this->assertTrue(Server::get(IJobList::class)->has(ReminderJob::class, null));
 	}
 }

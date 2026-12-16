@@ -18,4 +18,8 @@ spl_autoload_register(static function (string $class): void {
 	}
 });
 
-\OCP\Server::get(\OCP\App\IAppManager::class)->loadApp('minnodo');
+// The notifications app stores Nextcloud's notifications; it joins the notification manager only
+// once it is loaded, which a web request does but PHPUnit does not.
+$appManager = \OCP\Server::get(\OCP\App\IAppManager::class);
+$appManager->loadApp('notifications');
+$appManager->loadApp('minnodo');

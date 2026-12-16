@@ -20,8 +20,8 @@ use OCP\IUserManager;
  * Nextcloud's groups, and writes the difference. See docs/data-model.md#access-minnodo_access.
  *
  * Whoever loses access to a list is no longer assigned its tasks: the server clears those
- * assignments with its own clock (docs/spec.md#assigning). Every method runs inside the caller's
- * transaction, which holds the change counter.
+ * assignments with its own clock (docs/spec.md#assigning). Their reminders on its tasks are
+ * withdrawn. Every method runs inside the caller's transaction, which holds the change counter.
  */
 final class AccessService {
 	public function __construct(
@@ -31,6 +31,7 @@ final class AccessService {
 		private readonly IGroupManager $groups,
 		private readonly IUserManager $users,
 		private readonly ITimeFactory $time,
+		private readonly ReminderService $reminders,
 	) {
 	}
 
@@ -55,6 +56,7 @@ final class AccessService {
 			if ($row['granted'] && !array_key_exists($row['userId'], $wanted)) {
 				$this->access->set($listId, $row['userId'], $row['role'], false, $this->counter->next());
 				$this->clearAssignments($listId, $row['userId']);
+				$this->reminders->withdrawList($listId, $row['userId']);
 			}
 		}
 	}

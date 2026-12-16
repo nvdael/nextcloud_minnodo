@@ -139,8 +139,10 @@ One row per user and task, only when the user has something set.
 | `reminderAt` | timestamp or null | The moment of the reminder (UTC). |
 | `reminderTimeZone` | IANA time zone or null | The zone the reminder was set in, to move it along with a repeat. |
 
-The server also keeps, in the same table and not sent to clients, when it posted the Nextcloud
-notification for the reminder.
+The server also keeps, in the same table and not sent to clients, when it handled the reminder
+(`reminder_handled_at`): when it posted the Nextcloud notification, or passed it by because the
+task was completed, the settings were off or the reminder was more than a day old. A new value of
+`reminderAt` clears it.
 
 ### Category (`minnodo_categories`), personal
 

@@ -197,10 +197,11 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   A repeat without a due date makes the task due today, as it does on a task.
 - **Decided:** the setting *Add new tasks on top* puts new tasks at the top of the list instead
   of the bottom. **Proposed:** a task added in My Day also goes to the top of My Day.
-- **Proposed:** the date choices are those of To Do:
-  - due date: *Today*, *Tomorrow*, *Next week* (next Monday) and *Pick a date*;
-  - reminder: *Later today* (four hours from now, rounded up to the hour; not offered after
-    20:00), *Tomorrow* (09:00), *Next week* (next Monday 09:00) and *Pick a date & time*.
+- **Proposed:** the due date choices are those of To Do: *Today*, *Tomorrow*, *Next week* (next
+  Monday) and *Pick a date*.
+- **Decided:** the reminder choices are those of To Do: *Later today* (four hours from now,
+  rounded up to the hour), *Tomorrow* (09:00), *Next week* (next Monday 09:00) and *Pick a date &
+  time*. *Later today* is not offered after 19:00, when it would fall after midnight.
 
 ### Working with tasks
 
@@ -393,6 +394,12 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** the Android app sets its own alarms for reminders. They go off on time, also
   without a connection.
 - **Decided:** a completed task gives no reminder.
+- **Decided:** a task with a reminder shows a bell in its row, with the reminder's day and time
+  ("Tomorrow 09:00"). A reminder that has passed stays there in the usual colour; red is for a
+  due date that has passed.
+- **Decided:** a reminder that is more than a day old when the server gets to it gives no
+  Nextcloud notification. Making a completed task active again thus does not bring up a
+  reminder that passed in the meantime.
 
 ### Activity in shared lists
 
@@ -418,7 +425,10 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** the setting *Also via Nextcloud notifications* (on by default) turns the
   Nextcloud notifications off. That is for people who also have the Nextcloud app on their phone
   and do not want everything twice.
-- **Proposed:** a Nextcloud notification for a reminder has a button *Mark as completed*.
+- **Decided:** a Nextcloud notification for a reminder has a button *Mark as completed*. For a
+  repeating task the server then creates the next task, as a device would.
+- **Decided:** a Nextcloud notification opens the task in the web client, and that counts as
+  opening it: the notification disappears.
 - **Proposed:** activity by one person in one list within ten minutes is combined into one
   notification ("Anna added 3 tasks to 🛒 Groceries").
 

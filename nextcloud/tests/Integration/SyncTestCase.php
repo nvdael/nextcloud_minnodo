@@ -16,6 +16,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IUserManager;
+use OCP\Notification\IManager;
 use OCP\Server;
 use PHPUnit\Framework\TestCase;
 
@@ -224,5 +225,9 @@ abstract class SyncTestCase extends TestCase {
 		$qb->delete(AccessStore::TABLE)
 			->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
 		$qb->executeStatement();
+		$notifications = Server::get(IManager::class);
+		foreach ($users as $userId) {
+			$notifications->markProcessed($notifications->createNotification()->setApp('minnodo')->setUser($userId));
+		}
 	}
 }

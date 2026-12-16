@@ -14,12 +14,14 @@ use OCA\Minnodo\Sync\Rejected;
 
 /**
  * Mutations of type setting: the caller's own settings. The ID is the setting's key. Settings are
- * never deleted: a client sets their value (docs/sync.md#sending-changes).
+ * never deleted: a client sets their value (docs/sync.md#sending-changes). Turning reminders or
+ * Nextcloud notifications off withdraws the user's reminders.
  */
 final class SettingMutations implements MutationHandler {
 	public function __construct(
 		private readonly RowStore $rows,
 		private readonly ChangeCounter $counter,
+		private readonly ReminderService $reminders,
 	) {
 	}
 
@@ -42,6 +44,7 @@ final class SettingMutations implements MutationHandler {
 				FieldClocks::none()->with(array_keys($changes), $mutation->clock),
 				$userId,
 			);
+			$this->turnedOff($userId, $mutation->id, $changes);
 			return true;
 		}
 		$winners = $row->clocks->winners($changes, $mutation->clock);
@@ -49,11 +52,23 @@ final class SettingMutations implements MutationHandler {
 			return false;
 		}
 		$this->rows->update($settings, $row, $winners, $mutation->clock, $this->counter->next());
+		$this->turnedOff($userId, $mutation->id, $winners);
 		return true;
 	}
 
 	#[\Override]
 	public function delete(string $userId, Mutation $mutation): bool {
 		throw Rejected::invalid('Settings are not deleted: set their value');
+	}
+
+	/**
+	 * Withdraws the user's reminders when they turned off reminders or Nextcloud notifications.
+	 *
+	 * @param array<string, string|int|bool|null> $values the values written
+	 */
+	private function turnedOff(string $userId, string $key, array $values): void {
+		if (in_array($key, ReminderService::SETTINGS, true) && ($values['value'] ?? null) === 'false') {
+			$this->reminders->withdrawUser($userId);
+		}
 	}
 }

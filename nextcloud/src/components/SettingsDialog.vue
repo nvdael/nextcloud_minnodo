@@ -28,6 +28,14 @@ const general: { key: SwitchSettingKey, label: string }[] = [
 	{ key: 'dueTodayInMyDay', label: t('minnodo', 'Show “Due today” tasks in My Day') },
 	{ key: 'rightClickMenus', label: t('minnodo', 'Show right-click menus') },
 ]
+const notifications: { key: SwitchSettingKey, label: string, description: string }[] = [
+	{ key: 'remindersEnabled', label: t('minnodo', 'Reminders'), description: t('minnodo', 'Be reminded of tasks at the time you chose.') },
+	{
+		key: 'nextcloudNotifications',
+		label: t('minnodo', 'Also via Nextcloud notifications'),
+		description: t('minnodo', 'Show reminders in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.'),
+	},
+]
 const smartLists = SMART_LISTS.flatMap((smartList) => {
 	const key = SMART_LIST_SETTINGS[smartList]
 	return key === undefined ? [] : [{ key, label: smartListName(smartList) }]
@@ -60,6 +68,17 @@ const smartLists = SMART_LISTS.flatMap((smartList) => {
 					:modelValue="store.settings.autoHideEmptySmartLists"
 					:label="t('minnodo', 'Auto-hide empty smart lists')"
 					@update:modelValue="(value: boolean) => store.setSetting('autoHideEmptySmartLists', value)" />
+			</NcFormBox>
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="notifications" :name="t('minnodo', 'Notifications')">
+			<NcFormBox>
+				<NcFormBoxSwitch
+					v-for="setting in notifications"
+					:key="setting.key"
+					:modelValue="store.settings[setting.key]"
+					:label="setting.label"
+					:description="setting.description"
+					@update:modelValue="(value: boolean) => store.setSetting(setting.key, value)" />
 			</NcFormBox>
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="categories" :name="t('minnodo', 'Categories')">

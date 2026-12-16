@@ -7,8 +7,9 @@ x-nextcloud: &nextcloud
   image: nextcloud:${NEXTCLOUD_VERSION:-35}-apache
   volumes:
     - nextcloud:/var/www/html
-    # The app, live from this repository.
+    # The app, live from this repository, with the shared test cases for its PHP tests.
     - ../nextcloud:/var/www/html/custom_apps/minnodo
+    - ../testdata:/var/www/html/custom_apps/minnodo/testdata:ro
     # Browsers load a new build of the app after a normal reload.
     - ./apache/minnodo-dev.conf:/etc/apache2/conf-enabled/minnodo-dev.conf:ro
     # After the first start has installed Nextcloud: debug mode on and Minnodo enabled.

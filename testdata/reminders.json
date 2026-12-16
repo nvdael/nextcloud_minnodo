@@ -1,0 +1,26 @@
+{
+  "description": "Reminders (docs/spec.md#adding-a-task, docs/sync.md#repeating-tasks). move: a reminder moved by a number of days in the time zone it was set in (UTC when it has none), keeping its time of day; a time that does not exist on the new day, in the hour skipped in spring, moves on by that hour, and a time that exists twice, in autumn, is the first of the two; milliseconds are kept. choices: To Do's choices for a reminder at a moment in a time zone: laterToday is four hours later, rounded up to the hour, or null when that is no longer today (after 19:00); tomorrow is 09:00 tomorrow; nextWeek is 09:00 on the Monday after today, a week later from a Monday.",
+  "move": [
+    {"at": "2026-12-15T08:00:00.000Z", "timeZone": "Europe/Amsterdam", "days": 1, "moved": "2026-12-16T08:00:00.000Z"},
+    {"at": "2027-03-27T08:00:00.000Z", "timeZone": "Europe/Amsterdam", "days": 1, "moved": "2027-03-28T07:00:00.000Z"},
+    {"at": "2027-10-30T07:00:00.000Z", "timeZone": "Europe/Amsterdam", "days": 1, "moved": "2027-10-31T08:00:00.000Z"},
+    {"at": "2027-03-27T01:30:00.000Z", "timeZone": "Europe/Amsterdam", "days": 1, "moved": "2027-03-28T01:30:00.000Z"},
+    {"at": "2027-10-30T00:30:00.000Z", "timeZone": "Europe/Amsterdam", "days": 1, "moved": "2027-10-31T00:30:00.000Z"},
+    {"at": "2027-03-29T00:30:00.000Z", "timeZone": "Europe/Amsterdam", "days": -1, "moved": "2027-03-28T01:30:00.000Z"},
+    {"at": "2026-03-01T14:00:00.000Z", "timeZone": "America/New_York", "days": 14, "moved": "2026-03-15T13:00:00.000Z"},
+    {"at": "2026-12-15T08:00:00.123Z", "timeZone": null, "days": 7, "moved": "2026-12-22T08:00:00.123Z"},
+    {"at": "2026-12-15T03:30:00.000Z", "timeZone": "Asia/Kolkata", "days": 3, "moved": "2026-12-18T03:30:00.000Z"},
+    {"at": "2027-01-31T08:00:00.000Z", "timeZone": "Europe/Amsterdam", "days": 28, "moved": "2027-02-28T08:00:00.000Z"}
+  ],
+  "choices": [
+    {"now": "2026-12-16T11:20:00.000Z", "timeZone": "Europe/Amsterdam", "laterToday": "2026-12-16T16:00:00.000Z", "tomorrow": "2026-12-17T08:00:00.000Z", "nextWeek": "2026-12-21T08:00:00.000Z"},
+    {"now": "2026-12-16T12:00:00.000Z", "timeZone": "Europe/Amsterdam", "laterToday": "2026-12-16T16:00:00.000Z", "tomorrow": "2026-12-17T08:00:00.000Z", "nextWeek": "2026-12-21T08:00:00.000Z"},
+    {"now": "2026-12-16T18:00:00.000Z", "timeZone": "Europe/Amsterdam", "laterToday": "2026-12-16T22:00:00.000Z", "tomorrow": "2026-12-17T08:00:00.000Z", "nextWeek": "2026-12-21T08:00:00.000Z"},
+    {"now": "2026-12-16T18:01:00.000Z", "timeZone": "Europe/Amsterdam", "laterToday": null, "tomorrow": "2026-12-17T08:00:00.000Z", "nextWeek": "2026-12-21T08:00:00.000Z"},
+    {"now": "2026-12-16T23:30:00.000Z", "timeZone": "Europe/Amsterdam", "laterToday": "2026-12-17T04:00:00.000Z", "tomorrow": "2026-12-18T08:00:00.000Z", "nextWeek": "2026-12-21T08:00:00.000Z"},
+    {"now": "2026-12-21T07:00:00.000Z", "timeZone": "Europe/Amsterdam", "laterToday": "2026-12-21T11:00:00.000Z", "tomorrow": "2026-12-22T08:00:00.000Z", "nextWeek": "2026-12-28T08:00:00.000Z"},
+    {"now": "2026-12-20T14:30:00.000Z", "timeZone": "Asia/Tokyo", "laterToday": null, "tomorrow": "2026-12-21T00:00:00.000Z", "nextWeek": "2026-12-21T00:00:00.000Z"},
+    {"now": "2027-03-27T11:00:00.000Z", "timeZone": "Europe/Amsterdam", "laterToday": "2027-03-27T15:00:00.000Z", "tomorrow": "2027-03-28T07:00:00.000Z", "nextWeek": "2027-03-29T07:00:00.000Z"},
+    {"now": "2026-12-16T04:15:00.000Z", "timeZone": "Asia/Kolkata", "laterToday": "2026-12-16T08:30:00.000Z", "tomorrow": "2026-12-17T03:30:00.000Z", "nextWeek": "2026-12-21T03:30:00.000Z"}
+  ]
+}

@@ -93,13 +93,16 @@ final class Tables {
 	}
 
 	/**
-	 * A user's own settings for a task, keyed by the task's ID and the user. The reminder's fields
-	 * come with reminders.
+	 * A user's own settings for a task, keyed by the task's ID and the user: My Day and the
+	 * reminder. The table also has reminder_handled_at, which clients never see: when the server
+	 * dealt with the reminder (ReminderStore).
 	 */
 	public static function taskPrefs(): Table {
 		return self::$taskPrefs ??= new Table('taskPref', 'minnodo_task_prefs', idColumn: 'task_id', userColumn: 'user_id', fields: [
 			new Field('myDayDate', 'my_day_date', Kind::Date, nullable: true),
 			new Field('myDayPosition', 'my_day_position', Kind::Position, nullable: true),
+			new Field('reminderAt', 'reminder_at', Kind::Timestamp, nullable: true),
+			new Field('reminderTimeZone', 'reminder_time_zone', Kind::TimeZone, nullable: true),
 		]);
 	}
 

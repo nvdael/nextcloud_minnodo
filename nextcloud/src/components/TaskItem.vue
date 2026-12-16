@@ -2,7 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiCalendarOutline, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiBellOutline, mdiCalendarOutline, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -13,7 +13,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import CategoryLabel from './CategoryLabel.vue'
 import TaskMenu from './TaskMenu.vue'
 import { useSyncStore } from '../store/sync.ts'
-import { dateLabel, isOverdue } from './dates.ts'
+import { dateLabel, isOverdue, reminderLabel } from './dates.ts'
 import { dragged, endDrag, startDrag } from './drag.ts'
 import { listName } from './listName.ts'
 
@@ -49,8 +49,9 @@ const listText = computed(() => {
 	return list === null ? null : listName(list).text
 })
 const steps = computed(() => store.stepCount(props.task.id))
+const reminderAt = computed(() => store.reminderAt(props.task.id))
 const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null || props.task.assigneeId !== null || steps.value !== null
-	|| props.task.dueDate !== null || props.task.repeat !== null || props.task.note !== '' || props.task.categories.length > 0)
+	|| props.task.dueDate !== null || reminderAt.value !== null || props.task.repeat !== null || props.task.note !== '' || props.task.categories.length > 0)
 
 /** Where the task was right-clicked, while its menu is open there. */
 const contextAt = ref<{ x: number, y: number } | null>(null)
@@ -110,6 +111,10 @@ function openMenuAt(event: MouseEvent): void {
 				<span v-if="task.dueDate !== null" class="task__due" :class="{ 'task__due--overdue': overdue }">
 					<NcIconSvgWrapper :path="mdiCalendarOutline" :size="16" />
 					{{ dateLabel(task.dueDate) }}
+				</span>
+				<span v-if="reminderAt !== null" class="task__label" :title="t('minnodo', 'Reminder')">
+					<NcIconSvgWrapper :path="mdiBellOutline" :size="16" />
+					{{ reminderLabel(reminderAt) }}
 				</span>
 				<NcIconSvgWrapper
 					v-if="task.repeat !== null"

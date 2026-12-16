@@ -10,6 +10,7 @@ use OCA\Minnodo\Db\Row;
 use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Db\TaskMoveStore;
+use OCA\Minnodo\Sync\Clock;
 use OCA\Minnodo\Sync\FieldClocks;
 use OCA\Minnodo\Sync\Mutation;
 use OCA\Minnodo\Sync\Rejected;
@@ -22,7 +23,12 @@ use OCA\Minnodo\Sync\Rejected;
  *   steps new change numbers, so that the members of that list receive them; a task move row tells
  *   the members of the old list that the task is gone;
  * - an assignee must have access to the task's list, otherwise that field is rejected;
- * - completing or reopening a task records who did it in completedBy.
+ * - completing or reopening a task records who did it in completedBy;
+ * - the first creation of the next task of a repeating task moves the reminders of the others who
+ *   had one on the task before it; when the server creates it, everyone's
+ *   (docs/sync.md#repeating-tasks);
+ * - completing or deleting a task withdraws the Nextcloud notifications of its reminders, and
+ *   moving it those of the users who do not have the new list.
  */
 final class TaskMutations implements MutationHandler {
 	public function __construct(
@@ -30,6 +36,8 @@ final class TaskMutations implements MutationHandler {
 		private readonly AccessStore $access,
 		private readonly ChangeCounter $counter,
 		private readonly TaskMoveStore $moves,
+		private readonly RepeatService $repeats,
+		private readonly ReminderService $reminders,
 	) {
 	}
 
@@ -60,6 +68,7 @@ final class TaskMutations implements MutationHandler {
 			throw Rejected::forbidden('No access to the list of this task');
 		}
 		$this->rows->markDeleted($tasks, $row->id, $userId, $mutation->clock->millis, $this->counter->next());
+		$this->reminders->withdrawTask($row->id);
 		return true;
 	}
 
@@ -99,6 +108,10 @@ final class TaskMutations implements MutationHandler {
 			$this->counter->next(),
 			FieldClocks::none()->with($clocked, $mutation->clock),
 		);
+		$previousId = $changes['previousId'] ?? null;
+		if (is_string($previousId)) {
+			$this->repeats->moveReminders($previousId, $mutation->id, $mutation->clock->device === Clock::SERVER_DEVICE ? null : $userId);
+		}
 	}
 
 	/**
@@ -143,12 +156,16 @@ final class TaskMutations implements MutationHandler {
 			return false;
 		}
 		$this->rows->update(Tables::tasks(), $row, $winners, $clock, $this->counter->next());
-		if ($newList !== $currentList) {
+		if (is_string($newList) && $newList !== $currentList) {
 			$this->moves->record($row->id, $currentList, $this->counter->next());
 			$steps = Tables::steps();
 			foreach ($this->rows->liveIdsOfTask($steps, $row->id) as $stepId) {
 				$this->rows->renumber($steps, $stepId, $this->counter->next());
 			}
+			$this->reminders->withdrawWithoutAccess($row->id, $newList);
+		}
+		if (($winners['completedAt'] ?? null) !== null) {
+			$this->reminders->withdrawTask($row->id);
 		}
 		return true;
 	}

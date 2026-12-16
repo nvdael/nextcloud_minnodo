@@ -42,6 +42,8 @@ enum Kind {
 	case Json;
 	/** How a list is sorted: one of SORT_ORDERS. */
 	case SortBy;
+	/** An IANA time zone, such as Europe/Amsterdam. */
+	case TimeZone;
 
 	public const MAX_POSITION_LENGTH = 255;
 
@@ -94,6 +96,9 @@ enum Kind {
 			self::SortBy => is_string($value) && in_array($value, self::SORT_ORDERS, true)
 				? $value
 				: throw Rejected::invalid($field->name . ' must be one of ' . implode(', ', self::SORT_ORDERS)),
+			self::TimeZone => is_string($value) && self::isTimeZone($value)
+				? $value
+				: throw Rejected::invalid($field->name . ' must be an IANA time zone'),
 		};
 	}
 
@@ -127,6 +132,19 @@ enum Kind {
 			'createdAt' => 'createdAt',
 			default => 'manual',
 		};
+	}
+
+	/**
+	 * Whether a value names a time zone of the IANA database, also an older name of one, such as
+	 * Europe/Kiev, which a browser may still give.
+	 *
+	 * @psalm-assert-if-true non-empty-string $value
+	 */
+	public static function isTimeZone(string $value): bool {
+		/** @var ?array<string, int> $zones */
+		static $zones = null;
+		$zones ??= array_flip(\DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC));
+		return isset($zones[$value]);
 	}
 
 	/**

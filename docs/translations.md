@@ -33,7 +33,7 @@ Nextcloud's translation system: the English text itself is the key.
   `IFactory`:
 
   ```php
-  $l->t('Reminder: %s', [$title]);
+  $l->t('Reminder: {task}');
   $l->n('%n task', '%n tasks', $count);
   ```
 

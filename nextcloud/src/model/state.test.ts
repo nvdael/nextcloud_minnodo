@@ -59,10 +59,10 @@ describe('withChanges', () => {
 	})
 
 	it('keeps the user\'s task preferences by task, the newest copy only', () => {
-		let state = withChanges(emptyState(), changes({ taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-14', myDayPosition: 'a0', seq: 5 }] }))
-		state = withChanges(state, changes({ taskPrefs: [{ taskId: 't1', myDayDate: null, myDayPosition: 'a0', seq: 4 }] }))
+		let state = withChanges(emptyState(), changes({ taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-14', myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 5 }] }))
+		state = withChanges(state, changes({ taskPrefs: [{ taskId: 't1', myDayDate: null, myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 4 }] }))
 		expect(state.taskPrefs.get('t1')?.myDayDate).toBe('2026-12-14')
-		state = withChanges(state, changes({ taskPrefs: [{ taskId: 't1', myDayDate: null, myDayPosition: 'a0', seq: 6 }] }))
+		state = withChanges(state, changes({ taskPrefs: [{ taskId: 't1', myDayDate: null, myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 6 }] }))
 		expect(state.taskPrefs.get('t1')?.myDayDate).toBeNull()
 	})
 
@@ -184,7 +184,7 @@ describe('withSnapshot', () => {
 		listPrefs: [],
 		tasks: [aTask({ id: 't1', listId: 'l2', seq: 2 })],
 		steps: [aStep({ id: 's1', taskId: 't1', seq: 2 })],
-		taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-14', myDayPosition: 'a0', seq: 3 }],
+		taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-14', myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 3 }],
 		people: [{ id: 'carl', displayName: 'Carl' }],
 	}
 
@@ -249,7 +249,7 @@ describe('applyMutations', () => {
 			{ type: 'taskPref', op: 'upsert', id: 't1', clock: 1797240600123, fields: { myDayDate: '2026-12-14', myDayPosition: 'a0' } },
 			{ type: 'taskPref', op: 'upsert', id: 't1', clock: 1797240600124, fields: { myDayDate: null } },
 		], 'anna')
-		expect(view.taskPrefs.get('t1')).toEqual({ taskId: 't1', myDayDate: null, myDayPosition: 'a0', seq: 0 })
+		expect(view.taskPrefs.get('t1')).toEqual({ taskId: 't1', myDayDate: null, myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 0 })
 		expect(base.taskPrefs.size).toBe(0)
 	})
 

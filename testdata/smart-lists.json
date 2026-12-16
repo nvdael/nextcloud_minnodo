@@ -1,5 +1,5 @@
 {
-  "description": "Which tasks the smart lists and the My Day suggestions show, and in which order (docs/spec.md#smart-lists, docs/spec.md#my-day). Each case gives today's date, the moment now, the user, the user's first day of the week (0 for Sunday to 6 for Saturday), the user's settings that differ from their defaults {\"starredToTop\": true, \"dueTodayInMyDay\": false}, the lists in the order of the navigation, the tasks and the user's task preferences; fields a task leaves out have these values: {\"important\": false, \"dueDate\": null, \"assigneeId\": null, \"position\": \"a0\", \"completedAt\": null, \"createdAt\": \"2026-01-01T00:00:00.000Z\", \"createdBy\": \"anna\"}. \"expect\" holds the results to check: task IDs in order, per group for planned and suggestions (empty groups included), and per list for all and completed (empty lists left out).",
+  "description": "Which tasks the smart lists and the My Day suggestions show, and in which order (docs/spec.md#smart-lists, docs/spec.md#my-day). Each case gives today's date, the moment now, the user, the user's first day of the week (0 for Sunday to 6 for Saturday), the user's time zone (\"UTC\" when left out), the user's settings that differ from their defaults {\"starredToTop\": true, \"dueTodayInMyDay\": false}, the lists in the order of the navigation, the tasks and the user's task preferences, whose reminderAt and reminderTimeZone are null when left out; fields a task leaves out have these values: {\"important\": false, \"dueDate\": null, \"assigneeId\": null, \"position\": \"a0\", \"completedAt\": null, \"createdAt\": \"2026-01-01T00:00:00.000Z\", \"createdBy\": \"anna\"}. \"expect\" holds the results to check: task IDs in order, per group for planned and suggestions (empty groups included), and per list for all and completed (empty lists left out).",
   "taskDefaults": {"important": false, "dueDate": null, "assigneeId": null, "position": "a0", "completedAt": null, "createdAt": "2026-01-01T00:00:00.000Z", "createdBy": "anna"},
   "cases": [
     {
@@ -180,6 +180,37 @@
       "expect": {
         "planned": {"earlier": [], "today": [], "tomorrow": ["t1"], "laterThisWeek": [], "nextWeek": ["t2", "t3"], "later": ["t4"]},
         "plannedFilters": {"overdue": [], "today": [], "tomorrow": ["t1"], "thisWeek": ["t1"]}
+      }
+    },
+    {
+      "name": "Planned also holds the open tasks with only a reminder of the user's, by the reminder's date in the user's time zone; a due date goes before a reminder",
+      "today": "2026-12-15",
+      "now": "2026-12-15T12:00:00.000Z",
+      "userId": "anna",
+      "firstDayOfWeek": 1,
+      "timeZone": "Europe/Amsterdam",
+      "lists": [{"id": "l1", "isDefault": true}, {"id": "l2"}, {"id": "l3"}],
+      "tasks": [
+        {"id": "t1", "listId": "l1"},
+        {"id": "t2", "listId": "l1", "dueDate": "2026-12-17"},
+        {"id": "t3", "listId": "l1"},
+        {"id": "t4", "listId": "l2"},
+        {"id": "t5", "listId": "l1", "completedAt": "2026-12-15T08:00:00.000Z"},
+        {"id": "t6", "listId": "l1"},
+        {"id": "t7", "listId": "l2", "dueDate": "2026-12-15"},
+        {"id": "t8", "listId": "l1"}
+      ],
+      "taskPrefs": [
+        {"taskId": "t1", "myDayDate": null, "myDayPosition": null, "reminderAt": "2026-12-15T23:30:00.000Z", "reminderTimeZone": "Europe/Amsterdam"},
+        {"taskId": "t2", "myDayDate": null, "myDayPosition": null, "reminderAt": "2026-12-15T08:00:00.000Z", "reminderTimeZone": "Europe/Amsterdam"},
+        {"taskId": "t4", "myDayDate": null, "myDayPosition": null, "reminderAt": "2026-12-14T08:00:00.000Z", "reminderTimeZone": "Europe/Amsterdam"},
+        {"taskId": "t5", "myDayDate": null, "myDayPosition": null, "reminderAt": "2026-12-15T10:00:00.000Z", "reminderTimeZone": "Europe/Amsterdam"},
+        {"taskId": "t6", "myDayDate": "2026-12-15", "myDayPosition": "a0"},
+        {"taskId": "t8", "myDayDate": null, "myDayPosition": null, "reminderAt": "2026-12-15T10:00:00.000Z", "reminderTimeZone": "America/New_York"}
+      ],
+      "expect": {
+        "planned": {"earlier": ["t4"], "today": ["t8", "t7"], "tomorrow": ["t1"], "laterThisWeek": ["t2"], "nextWeek": [], "later": []},
+        "plannedFilters": {"overdue": ["t4"], "today": ["t8", "t7"], "tomorrow": ["t1"], "thisWeek": ["t8", "t7", "t1", "t2"]}
       }
     },
     {

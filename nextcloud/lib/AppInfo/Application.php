@@ -7,6 +7,7 @@ namespace OCA\Minnodo\AppInfo;
 use OCA\Minnodo\Capabilities;
 use OCA\Minnodo\Listener\GroupListener;
 use OCA\Minnodo\Listener\UserDeletedListener;
+use OCA\Minnodo\Notification\Notifier;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -31,6 +32,7 @@ final class Application extends App implements IBootstrap {
 		$context->registerEventListener(UserRemovedEvent::class, GroupListener::class);
 		$context->registerEventListener(GroupDeletedEvent::class, GroupListener::class);
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
+		$context->registerNotifierService(Notifier::class);
 	}
 
 	#[\Override]

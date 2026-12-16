@@ -105,7 +105,8 @@ docker compose -f dev/docker-compose.yml exec -u www-data nextcloud \
 
 `tests/Unit/` tests classes on their own, with Nextcloud's services replaced by stubs;
 `tests/Integration/` tests the app inside the running Nextcloud, with its real services and
-database.
+database. Some tests run the [shared test cases](#shared-test-cases), which the compose file mounts
+as `custom_apps/minnodo/testdata`; CI copies them there.
 
 ## Android
 
@@ -140,10 +141,12 @@ Check performance on a low-spec emulator (little memory, a slow CPU), not only o
 | `themes.json` | The palette, the fallback theme, and each background's accent and layers. |
 | `categories.json` | The colour a category name shows in, giving a task a category, renaming one on a task, and the colour of a new category. |
 | `search.json` | Which tasks a search finds: every word, without regard to capitals and accents, in the title, the note or a step. |
+| `reminders.json` | Moving a reminder by whole days in its time zone, and To Do's choices for a reminder: *Later today*, *Tomorrow* and *Next week*. |
 
 Each case has an input and the expected result. The TypeScript tests (`nextcloud/src/model/`) and
 the Kotlin tests (`android/model/`) both run every case. To change a rule, change the cases first,
-then both implementations; the server's PHP tests use the cases for merging too.
+then both implementations. The server's PHP tests run the cases of repeating tasks and of moving
+reminders too, because the server completes tasks from a reminder's button.
 
 ## Working agreements
 

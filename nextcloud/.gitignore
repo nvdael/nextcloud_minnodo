@@ -7,6 +7,9 @@
 /js/
 /css/
 
+# The shared test cases, which dev/docker-compose.yml mounts here for the PHP tests
+/testdata/
+
 # Tool caches
 /tests/.phpunit.cache/
 /.php-cs-fixer.cache

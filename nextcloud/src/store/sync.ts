@@ -13,10 +13,11 @@ import * as shareApi from '../api/share.ts'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { categoryColor as colorOfCategory, findCategory, nextColor, renamed, sameName, withCategory } from '../model/categories.ts'
 import { Clock } from '../model/clock.ts'
-import { today } from '../model/dates.ts'
+import { daysBetween, today } from '../model/dates.ts'
 import { completedTasks, LIST_NAME_LENGTH, openTasks, positionAtEnd, positionAtStart, sortSteps, stepCounts } from '../model/lists.ts'
 import { between, listsInOrder, navigation, placeAt, placedEntry } from '../model/navigation.ts'
 import { keyBetween } from '../model/positions.ts'
+import { browserTimeZone, moveReminder } from '../model/reminders.ts'
 import { nextStepId, nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
 import { isFound, searchWords } from '../model/search.ts'
 import { settingsOf } from '../model/settings.ts'
@@ -46,6 +47,8 @@ export interface NewTaskExtras {
 	assigneeId?: string
 	/** Whether to add it to My Day. */
 	myDay?: boolean
+	/** The user's reminder, in ISO 8601. */
+	reminderAt?: string
 }
 
 /** A deletion held back while the user can still undo it (docs/spec.md#working-with-tasks). */
@@ -157,6 +160,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		tasks: [...view.value.tasks.values()],
 		taskPrefs: view.value.taskPrefs,
 		today: day.value,
+		timeZone: browserTimeZone(),
 		// Nextcloud's own setting, or else its locale's: Minnodo has none (docs/spec.md#smart-lists).
 		firstDayOfWeek: getFirstDay(),
 		userId,
@@ -266,6 +270,15 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 */
 	function stepCount(taskId: string): { done: number, total: number } | null {
 		return stepCountsByTask.value.get(taskId) ?? null
+	}
+
+	/**
+	 * The user's reminder on a task, in ISO 8601.
+	 *
+	 * @param taskId the task
+	 */
+	function reminderAt(taskId: string): string | null {
+		return view.value.taskPrefs.get(taskId)?.reminderAt ?? null
 	}
 
 	/**
@@ -931,7 +944,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * @return the new task's ID
 	 */
 	function addTask(listId: string, title: string, extras: NewTaskExtras = {}, atEnd = false): string {
-		const { myDay: toMyDay = false, repeat, ...fields } = extras
+		const { myDay: toMyDay = false, repeat, reminderAt, ...fields } = extras
 		const id = uuidV7()
 		const onTop = settings.value.addToTop && !atEnd
 		const position = onTop ? positionAtStart(tasksOf(listId)) : positionAtEnd(tasksOf(listId))
@@ -940,6 +953,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		mutate({ type: 'task', op: 'upsert', id, fields: { listId, title, position, ...fields, ...repeating } })
 		if (toMyDay) {
 			addToMyDay(id, onTop)
+		}
+		if (reminderAt !== undefined) {
+			setReminder(id, reminderAt)
 		}
 		return id
 	}
@@ -1001,9 +1017,21 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * Sets or removes the user's reminder on a task. It keeps the browser's time zone, so that a
+	 * repeat moves it at the same time of day (docs/sync.md#repeating-tasks).
+	 *
+	 * @param taskId the task
+	 * @param reminderAt the moment in ISO 8601, or null
+	 */
+	function setReminder(taskId: string, reminderAt: string | null): void {
+		const reminderTimeZone = reminderAt === null ? null : browserTimeZone()
+		mutate({ type: 'taskPref', op: 'upsert', id: taskId, fields: { reminderAt, reminderTimeZone } })
+	}
+
+	/**
 	 * Completes a task, or makes it active again. Completing plays the completion sound when the
-	 * setting is on. Completing a repeating task creates the next one, unless it is there already
-	 * (docs/sync.md#repeating-tasks).
+	 * setting is on. Completing a repeating task creates the next one, unless it is there already,
+	 * and moves the user's reminder to it (docs/sync.md#repeating-tasks).
 	 *
 	 * @param taskId the task
 	 * @param completed whether it is completed
@@ -1018,13 +1046,24 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		if (completed && current !== null && current.completedAt === null && current.repeat !== null) {
 			const nextId = nextTaskId(taskId)
 			if (task(nextId) === null) {
-				mutate({ type: 'task', op: 'upsert', id: nextId, fields: nextTaskFields({ ...current, repeat: current.repeat }) })
+				const fields = nextTaskFields({ ...current, repeat: current.repeat })
+				mutate({ type: 'task', op: 'upsert', id: nextId, fields })
 				for (const step of stepsOf(taskId)) {
 					mutate({
 						type: 'step',
 						op: 'upsert',
 						id: nextStepId(nextId, step.id),
 						fields: { taskId: nextId, title: step.title, position: step.position },
+					})
+				}
+				const pref = view.value.taskPrefs.get(taskId)
+				if (pref?.reminderAt) {
+					const days = current.dueDate && fields.dueDate ? daysBetween(current.dueDate, fields.dueDate) : 0
+					mutate({
+						type: 'taskPref',
+						op: 'upsert',
+						id: nextId,
+						fields: { reminderAt: moveReminder(pref.reminderAt, pref.reminderTimeZone, days), reminderTimeZone: pref.reminderTimeZone },
 					})
 				}
 			}
@@ -1430,6 +1469,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		task,
 		stepsOf,
 		stepCount,
+		reminderAt,
 		isInMyDay,
 		isOwner,
 		membersOf,
@@ -1470,6 +1510,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		addTaskInSmartList,
 		addToMyDay,
 		removeFromMyDay,
+		setReminder,
 		setCompleted,
 		setImportant,
 		renameTask,

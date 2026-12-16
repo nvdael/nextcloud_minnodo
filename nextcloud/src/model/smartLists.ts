@@ -3,6 +3,7 @@ import type { Settings, SortSettingKey, SwitchSettingKey } from './settings.ts'
 
 import { addDays } from './dates.ts'
 import { comparePositions } from './positions.ts'
+import { reminderDate } from './reminders.ts'
 
 /**
  * Which tasks the smart lists and the My Day suggestions show, and in which order. See
@@ -19,6 +20,8 @@ export interface SmartListData {
 	taskPrefs: ReadonlyMap<string, TaskPref>
 	/** Today's date, YYYY-MM-DD. */
 	today: string
+	/** The user's time zone, which gives the date of a reminder. */
+	timeZone: string
 	/**
 	 * The user's first day of the week, 0 for Sunday to 6 for Saturday: the one they chose in
 	 * Nextcloud, or else the one of their Nextcloud locale.
@@ -151,9 +154,10 @@ export function assignedToMe(data: SmartListData): Task[] {
 }
 
 /**
- * Planned: the open tasks with a due date, in groups by that date, and in each group by due date
- * and then in the order of the lists. Weeks start on the user's first day of the week. Only groups
- * with tasks.
+ * Planned: the open tasks with a due date or with a reminder of the user's, in groups by their
+ * date, and in each group by that date and then in the order of the lists. The date of a task is
+ * its due date, or else the date of the reminder in the user's time zone. Weeks start on the
+ * user's first day of the week. Only groups with tasks.
  *
  * @param data the data
  * @param filter which tasks to show
@@ -185,11 +189,18 @@ export function planned(data: SmartListData, filter: PlannedFilter = 'all'): { g
 		return due <= nextWeekEnd ? 'nextWeek' : 'later'
 	}
 	const byList = listOrder(data)
-	const tasks = openTasks(data)
-		.filter((task) => task.dueDate !== null && fits[filter](task.dueDate))
-		.sort((a, b) => a.dueDate !== b.dueDate ? ((a.dueDate ?? '') < (b.dueDate ?? '') ? -1 : 1) : byList(a, b))
+	const dates = new Map<Task, string>()
+	for (const task of openTasks(data)) {
+		const reminderAt = data.taskPrefs.get(task.id)?.reminderAt ?? null
+		const date = task.dueDate ?? (reminderAt === null ? null : reminderDate(reminderAt, data.timeZone))
+		if (date !== null && fits[filter](date)) {
+			dates.set(task, date)
+		}
+	}
+	const dateOf = (task: Task): string => dates.get(task) ?? ''
+	const tasks = [...dates.keys()].sort((a, b) => dateOf(a) !== dateOf(b) ? (dateOf(a) < dateOf(b) ? -1 : 1) : byList(a, b))
 	return PLANNED_GROUPS
-		.map((group) => ({ group, tasks: tasks.filter((task) => groupOf(task.dueDate ?? '') === group) }))
+		.map((group) => ({ group, tasks: tasks.filter((task) => groupOf(dateOf(task)) === group) }))
 		.filter(({ tasks }) => tasks.length > 0)
 }
 

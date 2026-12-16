@@ -180,7 +180,8 @@ attachment quota gets `quotaExceeded` (see [Errors](#errors)). Clients do not re
 
 | Request | Does |
 |---|---|
-| `POST /tasks/{taskId}/complete` | Marks the task completed, with the server's clock. Used by the *Mark as completed* button of a Nextcloud notification. |
+| `POST /tasks/{taskId}/complete` | Marks the task completed, with the server's clock. For a repeating task the server then creates the next task, as a device would (see [sync.md](sync.md#repeating-tasks)). Used by the *Mark as completed* button of a Nextcloud notification. Completing a completed task changes nothing. 404 `notFound` when the task does not exist, 403 `forbidden` without access to its list. |
+| `DELETE /tasks/{taskId}/notifications` | Withdraws the caller's Nextcloud notifications about the task. The web client calls it when the user opens the task from one. |
 
 ## Administration
 

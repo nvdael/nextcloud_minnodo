@@ -153,7 +153,9 @@ there and then, and have their own endpoints (see [api.md](api.md)).
   - a user's preferences for a task (`taskPref`) are never deleted: a `delete` is `invalid`, and
     a client clears them by setting their fields to null. They can be set only for a task in a
     list the caller has (`notFound` when the task does not exist, `forbidden` without access); for
-    a deleted task the mutation is ignored. A new row with no fields set is ignored too;
+    a deleted task the mutation is ignored. A new row with no fields set is ignored too.
+    `reminderTimeZone` must be a time zone the server knows by its IANA name (`invalid`
+    otherwise);
   - steps can be added, changed and deleted only for a task in a list the caller has (`notFound`
     when the task does not exist, `forbidden` without access); for a deleted task the mutation is
     ignored. A step stays with its task: a mutation that names another `taskId` is `invalid`. A
@@ -212,7 +214,14 @@ Completing a repeating task creates the next one on the device that completes it
 
 Two devices that complete the same task offline create the same IDs, so the server ends up with
 one next task. When the server receives the first creation of a task with `previousId`, it also
-moves the reminders of the *other* users who had one on the previous task.
+moves the reminders of the *other* users who had one on the previous task, and who have the next
+task's list. A user's reminder moves in the time zone it was set in, so it keeps its time of day
+across a change to or from summer time (the cases are in `testdata/reminders.json`).
+
+The *Mark as completed* button of a Nextcloud notification completes a task on the server
+(`POST /tasks/{taskId}/complete`). For a repeating task the server then does what a device does:
+it creates the next task with the same derived IDs, and moves the reminders of *everyone* who had
+one.
 
 ## Attachments
 

@@ -111,6 +111,10 @@ export interface TaskPref {
 	myDayDate: string | null
 	/** The task's place in My Day. */
 	myDayPosition: string | null
+	/** The user's reminder, in ISO 8601. */
+	reminderAt: string | null
+	/** The time zone the reminder was set in, to move it along with a repeat. */
+	reminderTimeZone: string | null
 	seq: number
 }
 

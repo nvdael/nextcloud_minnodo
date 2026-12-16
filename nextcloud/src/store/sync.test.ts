@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchSnapshot } from '../api/share.ts'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { today } from '../model/dates.ts'
+import { browserTimeZone } from '../model/reminders.ts'
 import { nextStepId, nextTaskId } from '../model/repeat.ts'
 import { aCategory, aList, aListGroup, aListPref, aMember, aStep, aTask } from '../model/testRows.ts'
 import { useSyncStore } from './sync.ts'
@@ -329,6 +330,44 @@ describe('the sync store', () => {
 		expect(store.stepCount(nextId)).toEqual({ done: 0, total: 2 })
 	})
 
+	it('sets and removes a reminder in the browser\'s time zone, and moves it to the next task of a repeating task', async () => {
+		const repeat = { frequency: 'weekly', interval: 1 } as const
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1', dueDate: '2027-03-23', repeat }), aTask({ id: 't2', listId: 'l1' })],
+			taskPrefs: [{ taskId: 't1', myDayDate: null, myDayPosition: null, reminderAt: '2027-03-23T08:00:00.000Z', reminderTimeZone: 'Europe/Amsterdam', seq: 1 }],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.setReminder('t2', '2027-01-04T08:00:00.000Z')
+		expect(store.reminderAt('t2')).toBe('2027-01-04T08:00:00.000Z')
+		expect(sendMock.mock.calls[0]?.[1][0]).toMatchObject({
+			type: 'taskPref',
+			id: 't2',
+			fields: { reminderAt: '2027-01-04T08:00:00.000Z', reminderTimeZone: browserTimeZone() },
+		})
+		store.setReminder('t2', null)
+		expect(store.reminderAt('t2')).toBeNull()
+		expect(store.plannedTasks('all').flatMap(({ tasks }) => tasks.map((task) => task.id))).toEqual(['t1'])
+
+		// 09:00 in Amsterdam stays 09:00 after the change to summer time on 28 March.
+		store.setCompleted('t1', true)
+		expect(store.reminderAt(nextTaskId('t1'))).toBe('2027-03-30T07:00:00.000Z')
+	})
+
+	it('adds a task with a reminder', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		const id = store.addTask('l1', 'Call Bram', { reminderAt: '2027-01-04T08:00:00.000Z' })
+		expect(store.reminderAt(id)).toBe('2027-01-04T08:00:00.000Z')
+		expect(store.plannedTasks('all').flatMap(({ tasks }) => tasks.map((task) => task.id))).toEqual([id])
+	})
+
 	it('adds steps at the bottom, ticks, renames and deletes them', async () => {
 		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
 		const store = useSyncStore()
@@ -385,7 +424,7 @@ describe('the sync store', () => {
 		fetchMock.mockResolvedValueOnce(changes({
 			lists: [defaultList],
 			tasks: [aTask({ id: 't1', listId: 'l1' }), aTask({ id: 't2', listId: 'l1' })],
-			taskPrefs: [{ taskId: 't1', myDayDate: today(), myDayPosition: 'a5', seq: 1 }],
+			taskPrefs: [{ taskId: 't1', myDayDate: today(), myDayPosition: 'a5', reminderAt: null, reminderTimeZone: null, seq: 1 }],
 		}))
 		const store = useSyncStore()
 		await store.pull()
@@ -411,7 +450,7 @@ describe('the sync store', () => {
 			fetchMock.mockResolvedValueOnce(changes({
 				lists: [defaultList],
 				tasks: [aTask({ id: 't1', listId: 'l1' })],
-				taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-15', myDayPosition: 'a0', seq: 1 }],
+				taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-15', myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 1 }],
 			}))
 			const store = useSyncStore()
 			await store.pull()
@@ -469,7 +508,7 @@ describe('the sync store', () => {
 		fetchMock.mockResolvedValueOnce(changes({
 			lists: [defaultList],
 			tasks: [aTask({ id: 't1', listId: 'l1', position: 'a1' }), aTask({ id: 't2', listId: 'l1', position: 'a2', important: true })],
-			taskPrefs: [{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', seq: 2 }],
+			taskPrefs: [{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', reminderAt: null, reminderTimeZone: null, seq: 2 }],
 			settings: [{ key: 'addToTop', value: true, seq: 3 }, { key: 'starredToTop', value: false, seq: 4 }],
 		}))
 		const store = useSyncStore()
@@ -525,8 +564,8 @@ describe('the sync store', () => {
 				aTask({ id: 't3', listId: 'l1', position: 'a3', title: 'Banana' }),
 			],
 			taskPrefs: [
-				{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', seq: 2 },
-				{ taskId: 't3', myDayDate: today_, myDayPosition: 'a2', seq: 2 },
+				{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', reminderAt: null, reminderTimeZone: null, seq: 2 },
+				{ taskId: 't3', myDayDate: today_, myDayPosition: 'a2', reminderAt: null, reminderTimeZone: null, seq: 2 },
 			],
 			listPrefs: [aListPref({ listId: 'l1', sortBy: 'title' })],
 		}))
@@ -559,8 +598,8 @@ describe('the sync store', () => {
 				aTask({ id: 't5', listId: 'l1', position: 'a4', dueDate: today_ }),
 			],
 			taskPrefs: [
-				{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', seq: 2 },
-				{ taskId: 't2', myDayDate: today_, myDayPosition: 'a2', seq: 2 },
+				{ taskId: 't1', myDayDate: today_, myDayPosition: 'a1', reminderAt: null, reminderTimeZone: null, seq: 2 },
+				{ taskId: 't2', myDayDate: today_, myDayPosition: 'a2', reminderAt: null, reminderTimeZone: null, seq: 2 },
 			],
 			settings: [{ key: 'dueTodayInMyDay', value: true, seq: 3 }],
 		}))
@@ -714,7 +753,7 @@ describe('the sync store', () => {
 				aTask({ id: 't2', listId: 'l2', position: 'a3' }),
 			],
 			steps: [aStep({ id: 's1', taskId: 't1', title: 'Book a hotel', done: true, position: 'a0' }), aStep({ id: 's2', taskId: 't1', title: 'Pack', position: 'a1' })],
-			taskPrefs: [{ taskId: 't1', myDayDate: today(), myDayPosition: 'a0', seq: 3 }],
+			taskPrefs: [{ taskId: 't1', myDayDate: today(), myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 3 }],
 		}))
 		const store = useSyncStore()
 		await store.pull()

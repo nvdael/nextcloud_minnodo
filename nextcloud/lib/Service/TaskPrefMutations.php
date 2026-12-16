@@ -14,14 +14,16 @@ use OCA\Minnodo\Sync\Rejected;
 
 /**
  * Mutations of type taskPref: the caller's own settings for a task, such as whether it is in their
- * My Day. The ID is the task's. The caller needs access to the task's list. Preferences are never
- * deleted: a client sets their fields to null (docs/sync.md#sending-changes).
+ * My Day and their reminder. The ID is the task's. The caller needs access to the task's list.
+ * Preferences are never deleted: a client sets their fields to null (docs/sync.md#sending-changes).
+ * A changed reminder is posted anew when it comes due, and its old notification is withdrawn.
  */
 final class TaskPrefMutations implements MutationHandler {
 	public function __construct(
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
 		private readonly ChangeCounter $counter,
+		private readonly ReminderService $reminders,
 	) {
 	}
 
@@ -61,6 +63,9 @@ final class TaskPrefMutations implements MutationHandler {
 			return false;
 		}
 		$this->rows->update($prefs, $row, $winners, $mutation->clock, $this->counter->next());
+		if (array_key_exists('reminderAt', $winners) && $winners['reminderAt'] !== $row->nullableInt('reminderAt')) {
+			$this->reminders->reminderChanged($row->id, $userId);
+		}
 		return true;
 	}
 

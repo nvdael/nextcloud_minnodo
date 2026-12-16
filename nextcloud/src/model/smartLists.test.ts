@@ -16,7 +16,8 @@ interface Case {
 	settings?: { starredToTop?: boolean, dueTodayInMyDay?: boolean }
 	lists: { id: string, isDefault?: boolean }[]
 	tasks: (Partial<Task> & { id: string, listId: string })[]
-	taskPrefs: Omit<TaskPref, 'seq'>[]
+	timeZone?: string
+	taskPrefs: (Omit<TaskPref, 'seq' | 'reminderAt' | 'reminderTimeZone'> & Partial<Pick<TaskPref, 'reminderAt' | 'reminderTimeZone'>>)[]
 	expect: {
 		myDay?: string[]
 		myDayCompleted?: string[]
@@ -41,8 +42,9 @@ function dataOf(c: Case): SmartListData {
 	return {
 		lists: c.lists.map((list): TaskList => aList({ id: list.id, isDefault: list.isDefault ?? false })),
 		tasks: c.tasks.map((task) => aTask({ ...testdata.taskDefaults, ...task })),
-		taskPrefs: new Map(c.taskPrefs.map((pref) => [pref.taskId, { ...pref, seq: 1 }])),
+		taskPrefs: new Map(c.taskPrefs.map((pref) => [pref.taskId, { reminderAt: null, reminderTimeZone: null, ...pref, seq: 1 }])),
 		today: c.today,
+		timeZone: c.timeZone ?? 'UTC',
 		firstDayOfWeek: c.firstDayOfWeek,
 		userId: c.userId,
 		starredToTop: c.settings?.starredToTop ?? SETTING_DEFAULTS.starredToTop,

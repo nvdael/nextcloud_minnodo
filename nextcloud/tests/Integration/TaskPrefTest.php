@@ -24,7 +24,13 @@ final class TaskPrefTest extends SyncTestCase {
 		$this->assertSame([], $changes['tasks']);
 		$this->assertCount(1, $changes['taskPrefs']);
 		$pref = $changes['taskPrefs'][0];
-		$this->assertSame(['taskId' => $taskId, 'myDayDate' => '2025-12-14', 'myDayPosition' => 'a0'], array_diff_key($pref, ['seq' => true]));
+		$this->assertSame([
+			'taskId' => $taskId,
+			'myDayDate' => '2025-12-14',
+			'myDayPosition' => 'a0',
+			'reminderAt' => null,
+			'reminderTimeZone' => null,
+		], array_diff_key($pref, ['seq' => true]));
 		$this->assertGreaterThan(Cursor::decode($cursor), $pref['seq']);
 
 		$this->assertSame([], $this->syncAs(self::BRAM)['taskPrefs']);
@@ -64,7 +70,7 @@ final class TaskPrefTest extends SyncTestCase {
 
 		$this->assertRejected('invalid', $this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 10, ['myDayDate' => '2025-02-30']));
 		$this->assertRejected('invalid', $this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 10, ['myDayPosition' => 'a-0']));
-		$this->assertRejected('invalid', $this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 10, ['reminderAt' => '2025-12-14T09:00:00Z']));
+		$this->assertRejected('invalid', $this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 10, ['title' => 'Milk']));
 		$this->assertRejected('invalid', $this->send(self::ANNA, 'taskPref', 'delete', $taskId, self::T + 10));
 		$this->assertIgnored($this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 10));
 		$this->assertSame([], $this->syncAs(self::ANNA)['taskPrefs']);

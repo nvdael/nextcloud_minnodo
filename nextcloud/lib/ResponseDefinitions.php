@@ -105,6 +105,8 @@ namespace OCA\Minnodo;
  *     taskId: string,
  *     myDayDate: ?string,
  *     myDayPosition: ?string,
+ *     reminderAt: ?string,
+ *     reminderTimeZone: ?string,
  *     seq: int,
  * }
  *

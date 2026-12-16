@@ -22,6 +22,15 @@ final class Mutation {
 	}
 
 	/**
+	 * An upsert the server makes itself, such as completing a task from the button of a reminder.
+	 *
+	 * @param array<string, mixed> $fields the fields, in the API's shape
+	 */
+	public static function server(string $type, string $id, Clock $clock, array $fields): self {
+		return new self($type, 'upsert', $id, $clock, $fields);
+	}
+
+	/**
 	 * @throws Rejected when the mutation is not well-formed
 	 */
 	public static function parse(mixed $raw, string $deviceId): self {

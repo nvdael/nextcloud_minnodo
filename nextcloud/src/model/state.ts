@@ -244,7 +244,7 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 		const fields = mutation.fields ?? {}
 		const at = new Date(mutation.clock).toISOString()
 		if (mutation.type === 'taskPref') {
-			const pref = view.taskPrefs.get(mutation.id) ?? { taskId: mutation.id, myDayDate: null, myDayPosition: null, seq: 0 }
+			const pref = view.taskPrefs.get(mutation.id) ?? newTaskPref(mutation.id)
 			view.taskPrefs.set(mutation.id, { ...pref, ...fields })
 		} else if (mutation.type === 'listPref') {
 			view.listPrefs.set(mutation.id, { ...(view.listPrefs.get(mutation.id) ?? newListPref(mutation.id)), ...fields })
@@ -368,6 +368,15 @@ function newList(id: string, userId: string, createdAt: string): TaskList {
 		seq: 0,
 		deletedAt: null,
 	}
+}
+
+/**
+ * A user's settings for a task before they set any.
+ *
+ * @param taskId the task
+ */
+export function newTaskPref(taskId: string): TaskPref {
+	return { taskId, myDayDate: null, myDayPosition: null, reminderAt: null, reminderTimeZone: null, seq: 0 }
 }
 
 /**

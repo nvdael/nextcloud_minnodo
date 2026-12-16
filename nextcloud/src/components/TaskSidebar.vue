@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Repeat } from '../api/types.ts'
 
-import { mdiAccountRemoveOutline, mdiCalendarRemove, mdiDelete, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiAccountRemoveOutline, mdiBellOffOutline, mdiCalendarRemove, mdiDelete, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -16,11 +16,12 @@ import CategoryLabel from './CategoryLabel.vue'
 import CategoryMenu from './CategoryMenu.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DueDateMenu from './DueDateMenu.vue'
+import ReminderMenu from './ReminderMenu.vue'
 import RepeatMenu from './RepeatMenu.vue'
 import StepList from './StepList.vue'
 import { NOTE_LENGTH } from '../model/lists.ts'
 import { useSyncStore } from '../store/sync.ts'
-import { dateLabel, isOverdue, momentLabel } from './dates.ts'
+import { dateLabel, isOverdue, momentLabel, reminderLabel } from './dates.ts'
 import { deleteTaskWithUndo } from './deleteTask.ts'
 import { listName } from './listName.ts'
 import { repeatLabel } from './repeat.ts'
@@ -120,6 +121,17 @@ function setDue(date: string | null): void {
 }
 
 /**
+ * Sets the user's reminder.
+ *
+ * @param reminderAt the moment in ISO 8601, or null to remove it
+ */
+function setReminder(reminderAt: string | null): void {
+	if (task.value !== null) {
+		store.setReminder(task.value.id, reminderAt)
+	}
+}
+
+/**
  * Sets or removes the repeat.
  *
  * @param repeat the rule, or null to stop repeating
@@ -156,6 +168,10 @@ const dueText = computed(() => {
 	const due = task.value?.dueDate
 	return due ? t('minnodo', 'Due {date}', { date: dateLabel(due) }, undefined, { escape: false, sanitize: false }) : t('minnodo', 'Add due date')
 })
+const reminderAt = computed(() => task.value === null ? null : store.reminderAt(task.value.id))
+const reminderText = computed(() => reminderAt.value === null
+	? t('minnodo', 'Remind me')
+	: t('minnodo', 'Remind me: {when}', { when: reminderLabel(reminderAt.value) }, undefined, { escape: false, sanitize: false }))
 const repeatText = computed(() => task.value?.repeat ? repeatLabel(task.value.repeat) : t('minnodo', 'Repeat'))
 const createdText = computed(() => {
 	if (task.value === null) {
@@ -246,6 +262,24 @@ function byWhom(userId: string): boolean {
 						</template>
 					</NcButton>
 				</template>
+			</div>
+
+			<div class="task-details__row">
+				<ReminderMenu
+					:reminderAt="reminderAt"
+					:label="reminderText"
+					showLabel
+					@change="setReminder" />
+				<NcButton
+					v-if="reminderAt !== null"
+					variant="tertiary"
+					:aria-label="t('minnodo', 'Remove reminder')"
+					:title="t('minnodo', 'Remove reminder')"
+					@click="setReminder(null)">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiBellOffOutline" />
+					</template>
+				</NcButton>
 			</div>
 
 			<div class="task-details__row">

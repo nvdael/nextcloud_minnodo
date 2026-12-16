@@ -300,6 +300,8 @@ final class SyncService {
 			'taskId' => $row->id,
 			'myDayDate' => $row->nullableString('myDayDate'),
 			'myDayPosition' => $row->nullableString('myDayPosition'),
+			'reminderAt' => self::isoOrNull($row->nullableInt('reminderAt')),
+			'reminderTimeZone' => $row->nullableString('reminderTimeZone'),
 			'seq' => $row->seq,
 		];
 	}

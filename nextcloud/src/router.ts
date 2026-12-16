@@ -9,6 +9,7 @@ import InviteView from './views/InviteView.vue'
 import ListView from './views/ListView.vue'
 import SearchView from './views/SearchView.vue'
 import SmartListView from './views/SmartListView.vue'
+import { withdrawNotifications } from './api/tasks.ts'
 import { SMART_LISTS } from './model/smartLists.ts'
 
 declare module 'vue-router' {
@@ -97,4 +98,18 @@ export const router = createRouter({
 		{ path: '/invite/:token', name: 'invite', component: InviteView, props: true },
 		{ path: '/:pathMatch(.*)*', redirect: { name: 'myDay' } },
 	],
+})
+
+// A Nextcloud notification links to its task with ?from=notification: opening it there withdraws
+// the notification (docs/spec.md#where-they-appear). The address then goes on without it.
+router.beforeEach((to) => {
+	if (to.query.from !== 'notification') {
+		return true
+	}
+	if (typeof to.params.taskId === 'string') {
+		withdrawNotifications(to.params.taskId).catch(() => {})
+	}
+	const query = { ...to.query }
+	delete query.from
+	return { path: to.path, query, hash: to.hash, replace: true }
 })
