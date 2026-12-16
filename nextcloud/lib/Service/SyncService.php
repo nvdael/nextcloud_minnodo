@@ -13,11 +13,11 @@ use OCA\Minnodo\Db\Row;
 use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Settings;
 use OCA\Minnodo\Db\Tables;
+use OCA\Minnodo\Db\TaskMoveStore;
 use OCA\Minnodo\Sync\Cursor;
 use OCA\Minnodo\Sync\Timestamp;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
-use OCP\IUserManager;
 
 /**
  * Reads the changes for GET /sync. See docs/sync.md#reading-changes.
@@ -32,6 +32,7 @@ use OCP\IUserManager;
  * @psalm-import-type MinnodoCategory from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoSetting from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoPerson from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoSnapshot from \OCA\Minnodo\ResponseDefinitions
  */
 final class SyncService {
 	public const DEFAULT_LIMIT = 1000;
@@ -41,8 +42,9 @@ final class SyncService {
 		private readonly ChangeCounter $counter,
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
+		private readonly TaskMoveStore $moves,
 		private readonly NewUserService $newUser,
-		private readonly IUserManager $users,
+		private readonly People $people,
 		private readonly ITimeFactory $time,
 		private readonly IUserConfig $userConfig,
 		private readonly UserL10n $l10n,
@@ -69,6 +71,7 @@ final class SyncService {
 				'serverTime' => $serverTime,
 				'firstDayOfWeek' => $this->firstDayOfWeek($userId),
 				'lists' => [],
+				'members' => [],
 				'access' => [],
 				'listPrefs' => [],
 				'listGroups' => [],
@@ -77,12 +80,14 @@ final class SyncService {
 				'taskPrefs' => [],
 				'categories' => [],
 				'settings' => [],
+				'taskMoves' => [],
 				'people' => [],
 			];
 		}
 
 		// Each table gives at most limit + 1 rows; together they tell whether there is more.
 		$lists = $this->rows->changedForUser(Tables::lists(), $userId, $after, $upTo, $limit + 1);
+		$members = $this->rows->changedForUser(Tables::members(), $userId, $after, $upTo, $limit + 1);
 		$access = $this->access->changedForUser($userId, $after, $upTo, $limit + 1);
 		$listPrefs = $this->rows->changedForUser(Tables::listPrefs(), $userId, $after, $upTo, $limit + 1);
 		$listGroups = $this->rows->changedForUser(Tables::listGroups(), $userId, $after, $upTo, $limit + 1);
@@ -91,9 +96,11 @@ final class SyncService {
 		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
 		$categories = $this->rows->changedForUser(Tables::categories(), $userId, $after, $upTo, $limit + 1);
 		$settings = $this->rows->changedForUser(Tables::settings(), $userId, $after, $upTo, $limit + 1);
+		$taskMoves = $this->moves->changedForUser($userId, $after, $upTo, $limit + 1);
 
 		$seqs = array_merge(
 			array_map(fn (Row $row): int => $row->seq, $lists),
+			array_map(fn (Row $row): int => $row->seq, $members),
 			array_column($access, 'seq'),
 			array_map(fn (Row $row): int => $row->seq, $listPrefs),
 			array_map(fn (Row $row): int => $row->seq, $listGroups),
@@ -102,12 +109,14 @@ final class SyncService {
 			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
 			array_map(fn (Row $row): int => $row->seq, $categories),
 			array_map(fn (Row $row): int => $row->seq, $settings),
+			array_column($taskMoves, 'seq'),
 		);
 		sort($seqs);
 		$hasMore = count($seqs) > $limit;
 		$last = $hasMore ? $seqs[$limit - 1] : $upTo;
 		if ($hasMore) {
 			$lists = array_values(array_filter($lists, fn (Row $row): bool => $row->seq <= $last));
+			$members = array_values(array_filter($members, fn (Row $row): bool => $row->seq <= $last));
 			$access = array_values(array_filter($access, fn (array $row): bool => $row['seq'] <= $last));
 			$listPrefs = array_values(array_filter($listPrefs, fn (Row $row): bool => $row->seq <= $last));
 			$listGroups = array_values(array_filter($listGroups, fn (Row $row): bool => $row->seq <= $last));
@@ -116,6 +125,7 @@ final class SyncService {
 			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
 			$categories = array_values(array_filter($categories, fn (Row $row): bool => $row->seq <= $last));
 			$settings = array_values(array_filter($settings, fn (Row $row): bool => $row->seq <= $last));
+			$taskMoves = array_values(array_filter($taskMoves, fn (array $row): bool => $row['seq'] <= $last));
 		}
 
 		return [
@@ -125,6 +135,7 @@ final class SyncService {
 			'serverTime' => $serverTime,
 			'firstDayOfWeek' => $this->firstDayOfWeek($userId),
 			'lists' => array_map(fn (Row $row): array => $this->listToApi($row, $userId), $lists),
+			'members' => array_map(fn (Row $row): array => $this->people->memberToApi($row, $userId), $members),
 			'access' => $access,
 			'listPrefs' => array_map(fn (Row $row): array => $this->listPrefToApi($row), $listPrefs),
 			'listGroups' => array_map(fn (Row $row): array => $this->listGroupToApi($row), $listGroups),
@@ -133,7 +144,42 @@ final class SyncService {
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
 			'categories' => array_map(fn (Row $row): array => $this->categoryToApi($row), $categories),
 			'settings' => array_map(fn (Row $row): array => $this->settingToApi($row), $settings),
-			'people' => $this->people($lists, $tasks),
+			'taskMoves' => $taskMoves,
+			'people' => $this->people($lists, $members, $tasks, $userId),
+		];
+	}
+
+	/**
+	 * Everything of one list the user may see, for a list they were just given (docs/sync.md#access-that-changes):
+	 * the list, its members, tasks and steps, the user's preferences for it and its tasks, and the
+	 * people. Deleted rows are left out.
+	 *
+	 * @return ?MinnodoSnapshot null when the user has no access to the list
+	 */
+	public function snapshot(string $userId, string $listId): ?array {
+		$list = $this->access->role($listId, $userId) === null ? null : $this->rows->find(Tables::lists(), $listId);
+		if ($list === null) {
+			return null;
+		}
+		$members = $this->rows->liveRowsInList(Tables::members(), $listId);
+		$tasks = $this->rows->liveRowsInList(Tables::tasks(), $listId);
+		$taskIds = array_map(fn (Row $row): string => $row->id, $tasks);
+		$steps = [];
+		$taskPrefs = [];
+		foreach (array_chunk($taskIds, 500) as $chunk) {
+			$steps = array_merge($steps, $this->rows->liveRowsWhere(Tables::steps(), ['task_id' => $chunk]));
+			$taskPrefs = array_merge($taskPrefs, $this->rows->rowsWhere(Tables::taskPrefs(), ['task_id' => $chunk, 'user_id' => $userId]));
+		}
+		$listPref = $this->rows->find(Tables::listPrefs(), $listId, $userId);
+		return [
+			'serverTime' => Timestamp::toIso(Timestamp::now($this->time)),
+			'lists' => [$this->listToApi($list, $userId)],
+			'members' => array_map(fn (Row $row): array => $this->people->memberToApi($row, $userId), $members),
+			'listPrefs' => $listPref === null ? [] : [$this->listPrefToApi($listPref)],
+			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
+			'steps' => array_map(fn (Row $row): array => $this->stepToApi($row), $steps),
+			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
+			'people' => $this->people([$list], $members, $tasks, $userId),
 		];
 	}
 
@@ -283,28 +329,31 @@ final class SyncService {
 	}
 
 	/**
-	 * The display names of the users the rows mention. A user that no longer exists keeps their
-	 * user ID as name.
+	 * The display names of the users the rows mention. A user that no longer exists is "Deleted
+	 * user", in the language of the user who asks.
 	 *
 	 * @param list<Row> $lists
+	 * @param list<Row> $members
 	 * @param list<Row> $tasks
 	 * @return list<MinnodoPerson>
 	 */
-	private function people(array $lists, array $tasks): array {
+	private function people(array $lists, array $members, array $tasks, string $userId): array {
 		$ids = [];
 		foreach ($lists as $row) {
 			$ids[] = $row->string('ownerId');
+		}
+		foreach ($members as $row) {
+			$ids[] = $row->string('addedBy');
+			if ($row->string('type') === 'user') {
+				$ids[] = $row->string('principal');
+			}
 		}
 		foreach ($tasks as $row) {
 			$ids[] = $row->string('createdBy');
 			$ids[] = $row->nullableString('completedBy');
 			$ids[] = $row->nullableString('assigneeId');
 		}
-		$people = [];
-		foreach (array_unique(array_filter($ids, 'is_string')) as $id) {
-			$people[] = ['id' => $id, 'displayName' => $this->users->getDisplayName($id) ?? $id];
-		}
-		return $people;
+		return $this->people->people($ids, $userId);
 	}
 
 	private static function isoOrNull(?int $millis): ?string {

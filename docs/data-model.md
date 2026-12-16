@@ -52,6 +52,10 @@ Who the owner gave access to. The owner is not a member row.
 | `addedBy` | user ID | |
 | `createdAt` | timestamp | Used to pick the new owner when the owner is deleted. |
 
+Only the server writes member rows, through the [sharing endpoints](api.md#sharing). A row never
+changes: removing a member deletes it, and adding them again makes a new one. The API adds the
+member's `displayName`, which is not stored.
+
 ### Access (`minnodo_access`)
 
 Derived, never sent by clients: which users can see which list, worked out from the owner, the

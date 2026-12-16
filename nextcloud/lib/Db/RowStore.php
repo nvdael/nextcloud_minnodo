@@ -161,6 +161,70 @@ final class RowStore {
 	}
 
 	/**
+	 * The rows of a list that are not deleted, such as its members, in order of their change number.
+	 *
+	 * @return list<Row>
+	 */
+	public function liveRowsInList(Table $table, string $listId): array {
+		return $this->liveRowsWhere($table, [$table->listColumn ?? throw new \LogicException("$table->name has no list column") => $listId]);
+	}
+
+	/**
+	 * The rows that are not deleted and have these values in these columns, in order of their
+	 * change number.
+	 *
+	 * @param array<string, string|list<string>> $where a value, or one of several, per column
+	 * @return list<Row>
+	 */
+	public function liveRowsWhere(Table $table, array $where): array {
+		return $this->rowsWhere($table, $where, true);
+	}
+
+	/**
+	 * The rows that have these values in these columns, in order of their change number: also the
+	 * deleted ones, unless asked otherwise. For tables whose rows are never deleted.
+	 *
+	 * @param array<string, string|list<string>> $where a value, or one of several, per column
+	 * @return list<Row>
+	 */
+	public function rowsWhere(Table $table, array $where, bool $liveOnly = false): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($table->name);
+		if ($liveOnly) {
+			$qb->where($qb->expr()->isNull('deleted_at'));
+		}
+		foreach ($where as $column => $value) {
+			if (is_array($value)) {
+				if ($value === []) {
+					return [];
+				}
+				$qb->andWhere($qb->expr()->in($column, $qb->createNamedParameter($value, IQueryBuilder::PARAM_STR_ARRAY)));
+			} else {
+				$qb->andWhere($qb->expr()->eq($column, $qb->createNamedParameter($value)));
+			}
+		}
+		$qb->orderBy('seq');
+		$result = $qb->executeQuery();
+		$rows = [];
+		foreach ($result->fetchAll() as $raw) {
+			$rows[] = $this->toRow($table, $raw);
+		}
+		$result->closeCursor();
+		return $rows;
+	}
+
+	/**
+	 * Removes every row of a personal table that belongs to the user, once the user no longer
+	 * exists. Nobody else sees those rows, so no tombstones are needed.
+	 */
+	public function removeRowsOfUser(Table $table, string $userId): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete($table->name)
+			->where($qb->expr()->eq($table->userColumn ?? throw new \LogicException("$table->name is not personal"), $qb->createNamedParameter($userId)));
+		$qb->executeStatement();
+	}
+
+	/**
 	 * @return list<string>
 	 */
 	private function liveIdsWhere(Table $table, string $column, string $value): array {

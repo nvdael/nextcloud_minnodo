@@ -5,20 +5,23 @@ declare(strict_types=1);
 namespace OCA\Minnodo\Tests\Integration;
 
 use OCA\Minnodo\Db\AccessStore;
-use OCA\Minnodo\Db\ChangeCounter;
+use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Tables;
+use OCA\Minnodo\Db\TaskMoveStore;
 use OCA\Minnodo\Service\MutationService;
+use OCA\Minnodo\Service\ShareService;
 use OCA\Minnodo\Service\SyncService;
 use OCA\Minnodo\Sync\Uuid;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
+use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\Server;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Runs the sync services against the real database, with two test users. Each test starts and
- * ends without Minnodo data of those users.
+ * Runs the sync services against the real database, with three test users and a test group that
+ * has Bram and Carl. Each test starts and ends without Minnodo data of those users.
  *
  * @psalm-import-type MinnodoChanges from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoMutationResult from \OCA\Minnodo\ResponseDefinitions
@@ -26,6 +29,12 @@ use PHPUnit\Framework\TestCase;
 abstract class SyncTestCase extends TestCase {
 	protected const ANNA = 'minnodo-test-anna';
 	protected const BRAM = 'minnodo-test-bram';
+	protected const CARL = 'minnodo-test-carl';
+	protected const USERS = [self::ANNA, self::BRAM, self::CARL];
+	/** A group with Bram and Carl. */
+	protected const GROUP = 'minnodo-test-group';
+	/** A user that a test makes and deletes. */
+	protected const DORA = 'minnodo-test-dora';
 	protected const DEVICE_A = '00000000-0000-4000-8000-00000000000a';
 	protected const DEVICE_B = '00000000-0000-4000-8000-00000000000b';
 	/** 14 December 2025, 09:30:00 UTC: a base for the clocks of the tests. */
@@ -36,16 +45,23 @@ abstract class SyncTestCase extends TestCase {
 
 	public static function setUpBeforeClass(): void {
 		$users = Server::get(IUserManager::class);
-		foreach ([self::ANNA, self::BRAM] as $userId) {
+		foreach (self::USERS as $userId) {
 			if (!$users->userExists($userId)) {
 				$users->createUser($userId, 'minnodo-test-password-' . $userId);
 			}
 		}
+		$groups = Server::get(IGroupManager::class);
+		$groups->get(self::GROUP)?->delete();
+		$group = $groups->createGroup(self::GROUP) ?? throw new \RuntimeException('The test group could not be made');
+		foreach ([self::BRAM, self::CARL] as $userId) {
+			$group->addUser($users->get($userId) ?? throw new \RuntimeException("No test user $userId"));
+		}
 	}
 
 	public static function tearDownAfterClass(): void {
+		Server::get(IGroupManager::class)->get(self::GROUP)?->delete();
 		$users = Server::get(IUserManager::class);
-		foreach ([self::ANNA, self::BRAM] as $userId) {
+		foreach ([...self::USERS, self::DORA] as $userId) {
 			$users->get($userId)?->delete();
 		}
 	}
@@ -138,18 +154,11 @@ abstract class SyncTestCase extends TestCase {
 	}
 
 	/**
-	 * Gives a user access to a list as a member. Until sharing is built, the tests do it directly.
+	 * The list's owner adds a user as a member of it, and returns the ID of the member row.
 	 */
-	protected function share(string $listId, string $userId): void {
-		$db = Server::get(IDBConnection::class);
-		$db->beginTransaction();
-		try {
-			Server::get(AccessStore::class)->grant($listId, $userId, 'member', Server::get(ChangeCounter::class)->next());
-			$db->commit();
-		} catch (\Throwable $e) {
-			$db->rollBack();
-			throw $e;
-		}
+	protected function share(string $listId, string $userId): string {
+		$list = Server::get(RowStore::class)->find(Tables::lists(), $listId) ?? throw new \RuntimeException("No list $listId");
+		return Server::get(ShareService::class)->addMember($list->string('ownerId'), $listId, 'user', $userId)['id'];
 	}
 
 	/**
@@ -170,7 +179,7 @@ abstract class SyncTestCase extends TestCase {
 
 	private function removeTestData(): void {
 		$db = Server::get(IDBConnection::class);
-		$users = [self::ANNA, self::BRAM];
+		$users = [...self::USERS, self::DORA];
 
 		$qb = $db->getQueryBuilder();
 		$qb->select('id')->from(Tables::lists()->name)
@@ -178,6 +187,13 @@ abstract class SyncTestCase extends TestCase {
 		$listIds = $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN);
 
 		if ($listIds !== []) {
+			foreach ([[Tables::members()->name, 'list_id'], [AccessStore::TABLE, 'list_id'], [TaskMoveStore::TABLE, 'from_list_id']] as [$table, $column]) {
+				$qb = $db->getQueryBuilder();
+				$qb->delete($table)
+					->where($qb->expr()->in($column, $qb->createNamedParameter($listIds, IQueryBuilder::PARAM_STR_ARRAY)));
+				$qb->executeStatement();
+			}
+
 			$qb = $db->getQueryBuilder();
 			$qb->select('id')->from(Tables::tasks()->name)
 				->where($qb->expr()->in('list_id', $qb->createNamedParameter($listIds, IQueryBuilder::PARAM_STR_ARRAY)));

@@ -44,16 +44,16 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | Folder | Holds |
 |---|---|
 | `AppInfo/` | `Application`, which registers everything with Nextcloud (`IBootstrap`): capabilities, notifier, dashboard widget, search provider and event listeners. |
-| `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController`, `InviteController`, `AttachmentController`, `TaskController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
+| `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
 | `Service/` | The logic, see below. |
-| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
+| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
 | `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, and the reasons a mutation is rejected. |
 | `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
 | `Dashboard/` | `MyDayWidget`. |
 | `Search/` | `TaskSearchProvider`. |
 | `Settings/` | The administration section and page. |
 | `BackgroundJob/` | `ReminderJob`, `CleanupJob`. |
-| `Listener/` | Listeners for user and group events. |
+| `Listener/` | `GroupListener` and `UserDeletedListener`, which pass Nextcloud's group and user events on to `DirectoryService` (see [Reacting to Nextcloud](#reacting-to-nextcloud)). |
 | `Migration/` | Database migrations. |
 | `Capabilities.php` | The `minnodo` capabilities. |
 | `ResponseDefinitions.php` | The shapes of the API's data, as Psalm types; `openapi-extractor` turns them into `openapi.json`. |
@@ -64,13 +64,14 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 |---|---|
 | `SyncService` | Reads changes for `GET /sync` and snapshots: queries each table above the cursor, filtered by access, merged by `seq`. |
 | `MutationService` | Applies `POST /sync`, each mutation in a transaction of its own, and triggers the follow-up work below. It hands each mutation to the handler for its type (`ListMutations`, `TaskMutations`, …), which checks it, checks the permissions, merges it per field and applies the server's own rules (see [sync.md](sync.md#merging-changes)). |
-| `AccessService` | Rebuilds the rows of `minnodo_access` when members or groups change. Who may see or change a list is read from those rows by `Db/AccessStore`. |
-| `ShareService` | Members, invite links, joining, leaving, stopping sharing; searching sharees with Nextcloud's collaborator search, which follows the server's sharing settings. |
+| `AccessService` | Rebuilds the rows of `minnodo_access` when members or groups change, and clears the assignments of whoever loses access. Who may see or change a list is read from those rows by `Db/AccessStore`. |
+| `ShareService` | Members, invite links, joining, leaving, stopping sharing, the users of a list; searching sharees with Nextcloud's collaborator search. Every step follows the server's sharing settings (`OCP\Share\IManager`), as Nextcloud's own shares do. |
+| `People` | The display names in responses: users, groups, and "Deleted user" for a user who no longer exists. |
 | `EventService` | Writes activity events for the other members, and the Nextcloud notifications that go with them. |
 | `ReminderService` | Posts and withdraws reminder notifications. |
 | `RepeatService` | When a next repeating task arrives: moves the other users' reminders along. |
 | `AttachmentService` | Stores, serves and deletes files in the app's data folder (`IAppData`, folder `attachments`), and checks the largest attachment and the user's attachment quota. |
-| `OwnershipService` | Hands over or deletes the lists of a deleted user, and removes the rest of their data. |
+| `DirectoryService` | Follows Nextcloud's users and groups: rebuilds access when someone joins or leaves a group, removes a deleted group's member rows, and hands over or deletes the lists of a deleted user and removes the rest of their data. |
 | `NewUserService` | Creates what a user starts with the first time they sync: the default list *Tasks* and To Do's six categories, named in the user's language. |
 | `SettingsService` | The administrator's settings (`IAppConfig`) and the users' settings. |
 
@@ -88,7 +89,9 @@ same transaction as the change.
 - Every synced table has an index on `seq`. Tables with a list in them also have one on
   (`list_id`, `seq`); tables with a task, one on (`task_id`, `seq`); tables with a user, one on
   (`user_id`, `seq`). `minnodo_access` has one on
-  (`user_id`, `granted`).
+  (`user_id`, `granted`); `minnodo_members` one on (`type`, `principal`), for the lists of a
+  group or a user; `minnodo_lists` one on `invite_token`; `minnodo_task_moves` one on
+  (`from_list_id`, `seq`).
 - There are no entities or mappers. `Db/Tables` declares the fields of each synced table once;
   checking a mutation, writing a row and turning it into the API's shape all follow from that.
 - How values are stored:
@@ -139,7 +142,7 @@ With AJAX or webcron, reminders on the web arrive late or not at all; Android is
 
 | Event | Minnodo |
 |---|---|
-| `UserDeletedEvent` | `OwnershipService` hands over or deletes the user's lists and removes their data (see the [specification](spec.md#users-that-are-deleted)). |
+| `UserDeletedEvent` | `DirectoryService` hands over or deletes the user's lists and removes their data (see the [specification](spec.md#users-that-are-deleted)). |
 | A user is added to a group (`UserAddedEvent`) | Grants access to the lists shared with that group, and notifies the user. |
 | A user is removed from a group (`UserRemovedEvent`) | Takes away access that came only through that group, and clears assignments that are no longer valid. |
 | `GroupDeletedEvent` | Removes the group's member rows and the access that came through it. |

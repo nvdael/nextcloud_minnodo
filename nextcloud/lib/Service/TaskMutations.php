@@ -9,6 +9,7 @@ use OCA\Minnodo\Db\ChangeCounter;
 use OCA\Minnodo\Db\Row;
 use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Tables;
+use OCA\Minnodo\Db\TaskMoveStore;
 use OCA\Minnodo\Sync\FieldClocks;
 use OCA\Minnodo\Sync\Mutation;
 use OCA\Minnodo\Sync\Rejected;
@@ -18,7 +19,8 @@ use OCA\Minnodo\Sync\Rejected;
  * rules (docs/sync.md#merging-changes):
  *
  * - moving a task to another list clears its assignment, with the mutation's clock, and gives its
- *   steps new change numbers, so that the members of that list receive them;
+ *   steps new change numbers, so that the members of that list receive them; a task move row tells
+ *   the members of the old list that the task is gone;
  * - an assignee must have access to the task's list, otherwise that field is rejected;
  * - completing or reopening a task records who did it in completedBy.
  */
@@ -27,6 +29,7 @@ final class TaskMutations implements MutationHandler {
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
 		private readonly ChangeCounter $counter,
+		private readonly TaskMoveStore $moves,
 	) {
 	}
 
@@ -141,6 +144,7 @@ final class TaskMutations implements MutationHandler {
 		}
 		$this->rows->update(Tables::tasks(), $row, $winners, $clock, $this->counter->next());
 		if ($newList !== $currentList) {
+			$this->moves->record($row->id, $currentList, $this->counter->next());
 			$steps = Tables::steps();
 			foreach ($this->rows->liveIdsOfTask($steps, $row->id) as $stepId) {
 				$this->rows->renumber($steps, $stepId, $this->counter->next());

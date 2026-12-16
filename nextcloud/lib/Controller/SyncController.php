@@ -25,6 +25,7 @@ use OCP\IRequest;
  * @psalm-import-type MinnodoError from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoMutation from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoMutationResults from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoSnapshot from \OCA\Minnodo\ResponseDefinitions
  * @psalm-suppress UnusedClass Nextcloud creates the controller for its routes.
  */
 final class SyncController extends OCSController {
@@ -91,6 +92,29 @@ final class SyncController extends OCSController {
 			'serverTime' => Timestamp::toIso(Timestamp::now($this->time)),
 			'results' => $results,
 		]);
+	}
+
+	/**
+	 * Get everything of one list
+	 *
+	 * For a list the user was just given: its rows may have change numbers below the client's
+	 * cursor. The list, its members, tasks and steps, the user's preferences for it and its tasks,
+	 * and the people; deleted rows are left out.
+	 *
+	 * @param string $listId The list
+	 * @return DataResponse<Http::STATUS_OK, MinnodoSnapshot, array{}>|DataResponse<Http::STATUS_NOT_FOUND, MinnodoError, array{}>
+	 *
+	 * 200: The list and everything in it
+	 * 404: The list does not exist, or the user has no access to it
+	 */
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'GET', url: '/api/v1/lists/{listId}/snapshot')]
+	public function snapshot(string $listId): DataResponse {
+		$snapshot = $this->sync->snapshot($this->user(), $listId);
+		if ($snapshot === null) {
+			return new DataResponse(['error' => 'notFound', 'message' => 'The list does not exist'], Http::STATUS_NOT_FOUND);
+		}
+		return new DataResponse($snapshot);
 	}
 
 	private function user(): string {

@@ -340,20 +340,25 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   - anyone with an account on the same Nextcloud who opens the list's **invite link**.
 - **Decided:** no sharing with people on other servers (federation) and no public links.
 - **Decided:** the default list *Tasks* cannot be shared.
-- **Proposed:** sharing follows the sharing settings of the Nextcloud server, such as "allow
-  sharing only with users in your own groups" and "exclude groups from sharing".
+- **Decided:** sharing follows the sharing settings of the Nextcloud server, such as "allow
+  sharing only with users in your own groups", "allow sharing with groups" and "exclude groups
+  from sharing". Users and groups are found with Nextcloud's own search for sharing. When the
+  server no longer lets the owner share, they cannot add members or make a link, and their invite
+  links stop working; members keep the list.
+- **Decided:** a shared list has a people icon in the navigation. The list's header has a
+  *Share list* button and the avatars of its members.
 
 ### What members can do
 
 - **Decided:** members can add, edit, complete, move and delete tasks and steps, add and remove
   attachments, and assign tasks.
-- **Proposed:** only the owner can rename the list, change its theme, delete it and manage who
-  has access. This is what To Do does.
+- **Decided:** only the owner can rename the list, change its theme, delete it and manage who
+  has access. This is what To Do does. Members see *Leave list* in the list's menu instead.
 - **Decided:** the owner can remove members, turn the invite link off (*Limit access to current
   members*), and *Stop sharing*, which removes all members and the link.
 - **Decided:** a member can leave a list. A member of a group share can leave too; the list is
   then gone for them alone.
-- **Proposed:** the owner can make a new invite link; the old one then stops working.
+- **Decided:** the owner can make a new invite link; the old one then stops working.
 
 ### Joining with a link
 
@@ -366,13 +371,16 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 - **Decided:** a task in a shared list can be assigned to one member. The assignee gets a
   notification, and the task shows up in their *Assigned to me*.
-- **Decided:** when the assignee leaves or is removed, the task is no longer assigned.
+- **Decided:** when the assignee leaves or is removed, the task is no longer assigned. That also
+  holds when they lose the list because they left a group that has it.
+- **Decided:** an assigned task shows the assignee's avatar and name in its row. The task's
+  details have *Assign to*, with everyone who has the list.
 
 ### Users that are deleted
 
 - **Decided:** when a user is deleted from Nextcloud, Minnodo removes their data. Lists they
   owned are handed over or deleted.
-- **Proposed:** a list goes to the member who was added to it first as a user (not through a
+- **Decided:** a list goes to the member who was added to it first as a user (not through a
   group). When there is none, the list is deleted. Tasks created or completed by the deleted user
   keep showing that, as "Deleted user".
 

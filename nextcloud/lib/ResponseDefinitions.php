@@ -8,7 +8,7 @@ namespace OCA\Minnodo;
  * The shapes of the API, for Psalm and for openapi.json. See docs/api.md.
  *
  * @psalm-type MinnodoError = array{
- *     error: 'invalid',
+ *     error: 'invalid'|'defaultList'|'forbidden'|'notFound',
  *     message: string,
  * }
  *
@@ -19,6 +19,19 @@ namespace OCA\Minnodo;
  *     theme: string,
  *     isDefault: bool,
  *     inviteToken: ?string,
+ *     createdAt: string,
+ *     seq: int,
+ *     deletedAt: ?string,
+ * }
+ *
+ * @psalm-type MinnodoMember = array{
+ *     id: string,
+ *     listId: string,
+ *     type: 'user'|'group',
+ *     principal: string,
+ *     displayName: string,
+ *     state: 'member'|'left',
+ *     addedBy: string,
  *     createdAt: string,
  *     seq: int,
  *     deletedAt: ?string,
@@ -114,6 +127,12 @@ namespace OCA\Minnodo;
  *     displayName: string,
  * }
  *
+ * @psalm-type MinnodoTaskMove = array{
+ *     taskId: string,
+ *     fromListId: string,
+ *     seq: int,
+ * }
+ *
  * @psalm-type MinnodoChanges = array{
  *     cursor: string,
  *     hasMore: bool,
@@ -121,6 +140,7 @@ namespace OCA\Minnodo;
  *     serverTime: string,
  *     firstDayOfWeek: int<0, 6>,
  *     lists: list<MinnodoList>,
+ *     members: list<MinnodoMember>,
  *     access: list<MinnodoAccess>,
  *     listPrefs: list<MinnodoListPref>,
  *     listGroups: list<MinnodoListGroup>,
@@ -129,7 +149,49 @@ namespace OCA\Minnodo;
  *     taskPrefs: list<MinnodoTaskPref>,
  *     categories: list<MinnodoCategory>,
  *     settings: list<MinnodoSetting>,
+ *     taskMoves: list<MinnodoTaskMove>,
  *     people: list<MinnodoPerson>,
+ * }
+ *
+ * @psalm-type MinnodoSnapshot = array{
+ *     serverTime: string,
+ *     lists: list<MinnodoList>,
+ *     members: list<MinnodoMember>,
+ *     listPrefs: list<MinnodoListPref>,
+ *     tasks: list<MinnodoTask>,
+ *     steps: list<MinnodoStep>,
+ *     taskPrefs: list<MinnodoTaskPref>,
+ *     people: list<MinnodoPerson>,
+ * }
+ *
+ * @psalm-type MinnodoSharee = array{
+ *     type: 'user'|'group',
+ *     id: string,
+ *     displayName: string,
+ * }
+ *
+ * @psalm-type MinnodoListUser = array{
+ *     id: string,
+ *     displayName: string,
+ *     role: 'owner'|'member',
+ * }
+ *
+ * @psalm-type MinnodoInviteLink = array{
+ *     token: string,
+ *     url: string,
+ * }
+ *
+ * @psalm-type MinnodoInvite = array{
+ *     listId: string,
+ *     name: string,
+ *     ownerId: string,
+ *     ownerName: string,
+ *     memberCount: int,
+ *     isMember: bool,
+ * }
+ *
+ * @psalm-type MinnodoJoined = array{
+ *     listId: string,
  * }
  *
  * @psalm-type MinnodoMutation = array{

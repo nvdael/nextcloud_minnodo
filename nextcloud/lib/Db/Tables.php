@@ -24,6 +24,7 @@ final class Tables {
 	private static ?Table $taskPrefs = null;
 	private static ?Table $settings = null;
 	private static ?Table $categories = null;
+	private static ?Table $members = null;
 
 	public static function lists(): Table {
 		return self::$lists ??= new Table('list', 'minnodo_lists', listColumn: 'id', fields: [
@@ -114,6 +115,22 @@ final class Tables {
 	}
 
 	/**
+	 * Who the owner gave access to a list: a user or a group (docs/data-model.md#member-minnodo_members).
+	 * Only the server writes these rows, through the sharing endpoints; clients never send them. A
+	 * row of a user with the state left records that they left a list they had through a group.
+	 */
+	public static function members(): Table {
+		return self::$members ??= new Table('member', 'minnodo_members', listColumn: 'list_id', fields: [
+			new Field('listId', 'list_id', Kind::Uuid, writable: false),
+			new Field('type', 'type', Kind::Text, writable: false),
+			new Field('principal', 'principal', Kind::Text, writable: false),
+			new Field('state', 'state', Kind::Text, writable: false, default: 'member'),
+			new Field('addedBy', 'added_by', Kind::UserId, writable: false),
+			new Field('createdAt', 'created_at', Kind::Timestamp, writable: false),
+		]);
+	}
+
+	/**
 	 * A user's settings, keyed by the setting's key and the user. Settings checks the values.
 	 */
 	public static function settings(): Table {
@@ -128,6 +145,6 @@ final class Tables {
 	 * @return list<Table>
 	 */
 	public static function withOwnIds(): array {
-		return [self::lists(), self::listGroups(), self::tasks(), self::steps(), self::categories()];
+		return [self::lists(), self::listGroups(), self::tasks(), self::steps(), self::categories(), self::members()];
 	}
 }

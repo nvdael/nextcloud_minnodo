@@ -130,6 +130,7 @@ The same words in the web client, the notifications and the Android app.
 | Assign to | Toewijzen aan | Zuweisen an |
 | Leave list | Lijst verlaten | Liste verlassen |
 | Stop sharing | Delen stoppen | Teilen beenden |
+| Deleted user (a user who no longer exists) | Verwijderde gebruiker | Gelöschter Benutzer |
 | Earlier, Today, Tomorrow, Later this week, Next week, Later | Eerder, Vandaag, Morgen, Later deze week, Volgende week, Later | Früher, Heute, Morgen, Später diese Woche, Nächste Woche, Später |
 | Overdue | Te laat | Überfällig |
 | theme / Change theme | thema / Thema wijzigen | Design / Design ändern |

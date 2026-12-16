@@ -200,7 +200,8 @@ OC.L10N.register(
         "T and D act on the task that has the focus, or else on the task that is open.": "T en D werken op de taak die de focus heeft, of anders op de taak die open is.",
         "Keyboard shortcuts are turned off in your personal settings:": "Sneltoetsen zijn uitgeschakeld in je persoonlijke instellingen:",
         "Keyboard shortcuts can be turned off for all apps in your personal settings:": "Sneltoetsen kun je voor alle apps uitschakelen in je persoonlijke instellingen:",
-        "Appearance and accessibility": "Weergave en toegankelijkheid"
+        "Appearance and accessibility": "Weergave en toegankelijkheid",
+        "Deleted user": "Verwijderde gebruiker"
     },
     "nplurals=2; plural=(n != 1);"
 );

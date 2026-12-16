@@ -93,12 +93,17 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   Nextcloud locale. Nextcloud offers it to its own pages only, so Minnodo passes it on for
   Android; it is in every response, so a change shows with the next sync.
 - `people` has the display names of the users the rows in this response mention. A user that no
-  longer exists has their user ID as display name.
+  longer exists is called "Deleted user", in the caller's language.
+- A member: `{ "id": "…", "listId": "…", "type": "user", "principal": "bram", "displayName":
+  "Bram", "state": "member", "addedBy": "anna", "createdAt": "…", "seq": 4818, "deletedAt": null
+  }`. `type` is `user` or `group`; `principal` is the user's or group's ID, and `displayName` its
+  name (not stored). `state` is `left` for a user who left a list they have through a group.
+- A list's `inviteToken` is only sent to its owner; others get null.
 - A step: `{ "id": "…", "taskId": "…", "title": "Oat milk", "done": false, "position": "a0",
   "seq": 4817, "deletedAt": null }`.
 - A client treats an array that is missing as empty. The server sends the arrays of the data it
-  has: so far `lists`, `access`, `listPrefs`, `listGroups`, `tasks`, `steps`, `taskPrefs`,
-  `categories`, `settings` and `people`.
+  has: so far `lists`, `members`, `access`, `listPrefs`, `listGroups`, `tasks`, `steps`,
+  `taskPrefs`, `categories`, `settings`, `taskMoves` and `people`.
   `settings` has only the settings the user changed; the others have their default.
 - 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
   1–5,000.
@@ -127,28 +132,36 @@ when `deviceId` is not a UUID in lower case, or the batch has more than 500 muta
 Everything of one list the caller may see, in the same shape as `GET /sync`: the list, its
 members, tasks, steps and attachments, the caller's preferences for the list and its tasks, and
 the people. Used when access to a list is granted (see [sync.md](sync.md#access-that-changes)).
-Deleted rows are left out.
+Deleted rows are left out. The arrays so far: `lists`, `members`, `listPrefs`, `tasks`, `steps`,
+`taskPrefs` and `people`, with `serverTime`. 404 `notFound` when the caller does not have the
+list.
 
 ## Sharing
 
 These need the server there and then, so they are endpoints of their own and not mutations.
 Their effects reach every client through `/sync`. Only the owner may add or remove members and
-manage the link.
+manage the link; anyone else gets 403 `forbidden`, or 404 `notFound` without access to the list.
 
 | Request | Does |
 |---|---|
-| `GET /sharees?search=<text>` | Finds users and groups to share with, following the server's sharing settings. Returns `[{ "type": "user", "id": "bram", "displayName": "Bram" }, …]`. |
-| `POST /lists/{listId}/members` | Body `{ "type": "user" \| "group", "principal": "<id>" }`. Adds a member and notifies whoever gains access. |
-| `DELETE /lists/{listId}/members/{memberId}` | Removes a member. |
-| `POST /lists/{listId}/leave` | The caller leaves the list (also when they have it through a group). Not for the owner. |
+| `GET /sharees?search=<text>` | Finds users and groups to share with, with Nextcloud's search for sharing, which follows the server's sharing settings. Returns `[{ "type": "user", "id": "bram", "displayName": "Bram" }, …]`, without the caller; empty when the caller may not share. |
+| `POST /lists/{listId}/members` | Body `{ "type": "user" \| "group", "principal": "<id>" }`. Adds a member and returns its row. Adding one that is a member already returns that row. |
+| `DELETE /lists/{listId}/members/{memberId}` | Removes a member. Removing one that is gone changes nothing. |
+| `POST /lists/{listId}/leave` | The caller leaves the list (also when they have it through a group). Not for the owner (400 `invalid`). |
 | `POST /lists/{listId}/stop-sharing` | Removes all members and turns the link off. |
 | `POST /lists/{listId}/invite` | Turns the link on, or makes a new one (the old one stops working). Returns `{ "token": "…", "url": "https://<server>/apps/minnodo/invite/<token>" }`. |
 | `DELETE /lists/{listId}/invite` | Turns the link off. |
 | `GET /invites/{token}` | What the link is for: `{ "listId", "name", "ownerId", "ownerName", "memberCount", "isMember" }`. |
-| `POST /invites/{token}/join` | The caller joins the list. |
+| `POST /invites/{token}/join` | The caller joins the list, and gets `{ "listId": "…" }`. Joining a list they have changes nothing. |
+| `GET /lists/{listId}/users` | Everyone who has the list, the owner first: whom a task can be assigned to. Returns `[{ "id": "anna", "displayName": "Anna de Vries", "role": "owner" }, …]`. For anyone who has the list. |
 
-The default list cannot be shared: adding a member to it, or making a link for it, returns 400.
-`GET` and `POST /invites/{token}…` are protected by Nextcloud's brute-force protection.
+- The default list cannot be shared: adding a member to it, or making a link for it, returns 400
+  `defaultList`.
+- A member must be a user or group that exists, and not the owner: otherwise 400 `invalid`.
+  Sharing that the server's sharing settings do not allow gets 403 `forbidden`.
+- An invite link works while it is on and the server still lets its owner share; otherwise
+  404 `notFound`. `GET` and `POST /invites/{token}…` are protected by Nextcloud's brute-force
+  protection: every wrong token counts.
 
 ## Attachments
 

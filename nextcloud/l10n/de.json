@@ -199,7 +199,8 @@
         "T and D act on the task that has the focus, or else on the task that is open.": "T und D wirken auf die Aufgabe, die den Fokus hat, sonst auf die geöffnete Aufgabe.",
         "Keyboard shortcuts are turned off in your personal settings:": "Tastaturkürzel sind in deinen persönlichen Einstellungen deaktiviert:",
         "Keyboard shortcuts can be turned off for all apps in your personal settings:": "Tastaturkürzel kannst du in deinen persönlichen Einstellungen für alle Apps deaktivieren:",
-        "Appearance and accessibility": "Aussehen und Barrierefreiheit"
+        "Appearance and accessibility": "Aussehen und Barrierefreiheit",
+        "Deleted user": "Gelöschter Benutzer"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

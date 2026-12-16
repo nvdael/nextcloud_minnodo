@@ -72,7 +72,8 @@ The `access` rows tell a client which lists it may have.
 
 The server writes access rows when the owner adds or removes members, when someone joins with the
 link or leaves, when Nextcloud adds a user to a group or removes one, when a group is deleted,
-and when ownership is handed over.
+and when ownership is handed over. Whoever loses access is no longer assigned the list's tasks:
+the server clears those assignments in the same transaction.
 
 ### Tasks that leave your sight
 
@@ -186,9 +187,9 @@ A clock is a moment in milliseconds since 1970, made by the device, plus the dev
   `now + offset`. A phone with a wrong clock thus still stamps its changes in server time.
 - **Never backwards.** A device uses `max(now + offset, last clock + 1)`.
 - **Ties** (the same millisecond) are won by the higher device ID.
-- **Changes the server makes itself** (handing over a list, clearing assignments when a member
-  leaves, copying reminders to a repeating task) use the server's own time and the device ID
-  `server`.
+- **Changes the server makes itself** (handing over a list, turning its invite link on or off,
+  clearing assignments when a member leaves, copying reminders to a repeating task) use the
+  server's own time and the device ID `server`.
 
 ## Local state on Android
 
