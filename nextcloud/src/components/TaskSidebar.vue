@@ -70,10 +70,11 @@ watch([() => store.loaded, task], ([loaded, current]) => {
 }, { immediate: true })
 
 /**
- * Closes the sidebar, back to the list it was opened from: the address without the task.
+ * Closes the sidebar, back to the list it was opened from: the address without the task, with
+ * what was searched for, if anything.
  */
 function close(): void {
-	void router.push(route.path.replace(/\/tasks\/[^/]+$/, '') || '/')
+	void router.push({ path: route.path.replace(/\/tasks\/[^/]+$/, '') || '/', query: route.query })
 }
 
 /**

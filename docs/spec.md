@@ -419,6 +419,13 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** search finds tasks in all your lists by title, note and steps.
 - **Proposed:** results are grouped by list; completed tasks are hidden unless you choose to show
   them.
+- **Proposed:** the search field is at the top of the navigation, and the results show while you
+  type. A task is found when every word you type is in its title, its note or one of its steps.
+  Capitals and accents do not matter: "creme" finds "Crème brûlée".
+- **Proposed:** the lists come in the order of the navigation, the tasks of each list in that
+  list's own order. Opening a task shows it next to the results.
+- **Proposed:** emptying the field goes back to where you were; opening a list or a smart list
+  ends the search. The results have their own address, so Back and Forward work.
 - **Decided:** on Android search works without a connection.
 
 ## Settings

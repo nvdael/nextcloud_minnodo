@@ -185,9 +185,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
 | `src/sound.ts` | The completion sound. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
-| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes and the categories. The rules shared with Android are tested against `testdata/`. |
+| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes, the categories and search. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings; `drag.ts`, the dragging they share. |
+| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings; `drag.ts`, the dragging they share. |
 
 ### Addresses
 
@@ -289,6 +289,13 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   `CategoryLabel.vue` shows a name as a label: a tint of its colour with its colour mixed into the
   text colour, so it is readable in light and dark mode. Renaming a category sends a mutation for
   every task that has it, one after another.
+- Search works in the browser on the synced rows, with the rules in `src/model/search.ts` (the
+  cases are in `testdata/search.json`): words and texts are compared in lower case, after Unicode
+  decomposition without the combining marks. `NavigationSearch.vue`, in the navigation's search
+  slot, opens `/search?q=…` with the first letter and then follows the field with
+  `router.replace`, so one Back leaves the search. A task opened from the results keeps `q` in its
+  address, and so does closing the sidebar. On a phone, Enter closes the navigation, which covers
+  the results (`toggle-navigation` on `@nextcloud/event-bus`).
 - *Print list* uses the browser's printing. `PrintList.vue` puts a plain view of the list at the
   end of the page and marks the page with a class; its print style sheet then prints that view
   and nothing else. The view goes again after printing (`afterprint`).

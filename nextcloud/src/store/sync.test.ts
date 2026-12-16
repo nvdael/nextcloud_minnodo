@@ -759,6 +759,29 @@ describe('the sync store', () => {
 		expect(sendMock.mock.calls[0]![1]).toMatchObject([{ type: 'list', op: 'upsert', id: 'l2', fields: { theme: 'background:forest' } }])
 	})
 
+	it('finds tasks by title, note and steps, by list in the order of the navigation', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList, aList({ id: 'l2', name: 'Groceries' })],
+			listPrefs: [aListPref({ listId: 'l2', position: 'a0' })],
+			tasks: [
+				aTask({ id: 't1', listId: 'l1', title: 'Call the bakery', position: 'a0' }),
+				aTask({ id: 't2', listId: 'l2', title: 'Shop', note: 'Bread and milk', position: 'a1' }),
+				aTask({ id: 't3', listId: 'l2', title: 'Bake', position: 'a0' }),
+				aTask({ id: 't4', listId: 'l2', title: 'Old bread', completedAt: '2026-12-14T09:30:00.000Z' }),
+				aTask({ id: 't5', listId: 'l1', title: 'Milk' }),
+			],
+			steps: [aStep({ id: 's1', taskId: 't3', title: 'Bread dough' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+
+		const results = store.search('BREAD')
+		expect(results.map((result) => [result.list.id, result.open.map((task) => task.id), result.completed.map((task) => task.id)]))
+			.toEqual([['l2', ['t3', 't2'], ['t4']]])
+		expect(store.search('ba').map((result) => result.list.id)).toEqual(['l1', 'l2'])
+		expect(store.search('  ')).toEqual([])
+	})
+
 	it('lists the categories by name and shows a name without a category in gray', async () => {
 		fetchMock.mockResolvedValueOnce(changes({
 			lists: [defaultList],

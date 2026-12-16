@@ -17,6 +17,7 @@ import { completedTasks, LIST_NAME_LENGTH, openTasks, positionAtEnd, positionAtS
 import { between, listsInOrder, navigation, placeAt, placedEntry } from '../model/navigation.ts'
 import { keyBetween } from '../model/positions.ts'
 import { nextStepId, nextTaskFields, nextTaskId, weekStartOf } from '../model/repeat.ts'
+import { isFound, searchWords } from '../model/search.ts'
 import { settingsOf } from '../model/settings.ts'
 import * as smartLists from '../model/smartLists.ts'
 import { sortTasks } from '../model/sorting.ts'
@@ -52,6 +53,15 @@ export interface HeldDeletion {
 	send(): void
 	/** Brings the task back, unless the deletion was sent. */
 	undo(): void
+}
+
+/** What search found in one list (docs/spec.md#search). */
+export interface SearchResult {
+	list: TaskList
+	/** Its open tasks that were found, in the order the list shows them. */
+	open: Task[]
+	/** Its completed tasks that were found, the last completed first. */
+	completed: Task[]
 }
 
 /** The most mutations in one POST /sync. */
@@ -1004,6 +1014,33 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * The tasks search finds, by list, in the order of the navigation (docs/spec.md#search).
+	 *
+	 * @param query what the user typed
+	 */
+	function search(query: string): SearchResult[] {
+		const words = searchWords(query)
+		if (words.length === 0) {
+			return []
+		}
+		const byList = new Map<string, Task[]>()
+		for (const current of view.value.tasks.values()) {
+			if (isFound(current, stepsOf(current.id).map((step) => step.title), words)) {
+				byList.set(current.listId, [...(byList.get(current.listId) ?? []), current])
+			}
+		}
+		return lists.value.flatMap((current) => {
+			const found = byList.get(current.id)
+			if (found === undefined) {
+				return []
+			}
+			const { sortBy, sortReversed } = listPref(current.id)
+			const open = sortTasks(openTasks(found, settings.value.starredToTop && sortBy === 'manual'), sortBy, sortReversed, sortContext)
+			return [{ list: current, open, completed: completedTasks(found) }]
+		})
+	}
+
+	/**
 	 * The colour a category name shows in: that of the user's own category with the name, or gray.
 	 *
 	 * @param name the name on a task
@@ -1279,6 +1316,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		deleteStep,
 		moveStep,
 		promoteStep,
+		search,
 		categories,
 		categoryColor,
 		isCategoryNameFree,

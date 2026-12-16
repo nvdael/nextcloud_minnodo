@@ -139,6 +139,7 @@ Check performance on a low-spec emulator (little memory, a slow CPU), not only o
 | `merge.json` | Merging mutations per field, with clocks and deletions. |
 | `themes.json` | The palette, the fallback theme, and each background's accent and layers. |
 | `categories.json` | The colour a category name shows in, giving a task a category, renaming one on a task, and the colour of a new category. |
+| `search.json` | Which tasks a search finds: every word, without regard to capitals and accents, in the title, the note or a step. |
 
 Each case has an input and the expected result. The TypeScript tests (`nextcloud/src/model/`) and
 the Kotlin tests (`android/model/`) both run every case. To change a rule, change the cases first,

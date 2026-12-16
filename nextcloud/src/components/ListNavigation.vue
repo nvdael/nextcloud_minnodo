@@ -15,6 +15,7 @@ import NcCounterBubble from '@nextcloud/vue/components/NcCounterBubble'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ConfirmDialog from './ConfirmDialog.vue'
 import NavigationListItem from './NavigationListItem.vue'
+import NavigationSearch from './NavigationSearch.vue'
 import RenameDialog from './RenameDialog.vue'
 import SettingsDialog from './SettingsDialog.vue'
 import { shownSmartLists } from '../model/smartLists.ts'
@@ -310,6 +311,9 @@ function hintClass(id: string): Record<string, boolean> {
 
 <template>
 	<NcAppNavigation :aria-label="t('minnodo', 'Lists')">
+		<template #search>
+			<NavigationSearch />
+		</template>
 		<template #list>
 			<NcAppNavigationItem
 				v-for="smartList in shown"

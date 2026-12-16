@@ -6,6 +6,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import SuggestionsPanel from './components/SuggestionsPanel.vue'
 import TaskSidebar from './components/TaskSidebar.vue'
 import ListView from './views/ListView.vue'
+import SearchView from './views/SearchView.vue'
 import SmartListView from './views/SmartListView.vue'
 import { SMART_LISTS } from './model/smartLists.ts'
 
@@ -33,6 +34,15 @@ const PATHS: Record<SmartListId, string> = {
  */
 function taskProps(route: RouteLocationNormalized): { taskId: string } {
 	return { taskId: String(route.params.taskId) }
+}
+
+/**
+ * What is searched for in an address.
+ *
+ * @param route the address
+ */
+function searchProps(route: RouteLocationNormalized): { query: string } {
+	return { query: typeof route.query.q === 'string' ? route.query.q : '' }
 }
 
 /**
@@ -75,6 +85,13 @@ export const router = createRouter({
 			name: 'list-task',
 			components: { default: ListView, sidebar: TaskSidebar },
 			props: { default: true, sidebar: taskProps },
+		},
+		{ path: '/search', name: 'search', component: SearchView, props: searchProps },
+		{
+			path: '/search/tasks/:taskId',
+			name: 'search-task',
+			components: { default: SearchView, sidebar: TaskSidebar },
+			props: { default: (route) => ({ ...searchProps(route), ...taskProps(route) }), sidebar: taskProps },
 		},
 		{ path: '/:pathMatch(.*)*', redirect: { name: 'myDay' } },
 	],

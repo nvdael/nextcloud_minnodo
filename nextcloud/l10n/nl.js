@@ -182,7 +182,14 @@ OC.L10N.register(
         "Category name": "Naam van de categorie",
         "You already have a category with this name": "Je hebt al een categorie met deze naam",
         "Delete category {name}": "Categorie {name} verwijderen",
-        "You have no categories yet.": "Je hebt nog geen categorieën."
+        "You have no categories yet.": "Je hebt nog geen categorieën.",
+        "Search": "Zoeken",
+        "Searching for “{query}”": "Zoeken naar “{query}”",
+        "No tasks found": "Geen taken gevonden",
+        "Search your tasks": "Zoek in je taken",
+        "Only completed tasks match. Show them, or try other words.": "Alleen voltooide taken komen overeen. Toon ze, of probeer andere woorden.",
+        "Try other words.": "Probeer andere woorden.",
+        "Search finds tasks by their title, note and steps.": "Zoeken vindt taken op hun titel, notitie en stappen."
     },
     "nplurals=2; plural=(n != 1);"
 );

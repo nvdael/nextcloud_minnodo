@@ -1,0 +1,19 @@
+{
+  "description": "Which tasks search finds (docs/spec.md#search), shared by the TypeScript and Kotlin tests. The query is split into words at white space. A task is found when every word is part of its title, its note or the title of one of its steps; the words may be in different ones. Text is compared without case and without accents: decomposed (Unicode NFD), without combining marks, in Unicode's default lower case. A query without words finds nothing.",
+  "cases": [
+    { "query": "milk", "title": "Buy milk", "note": "", "steps": [], "found": true },
+    { "query": "MILK", "title": "Buy milk", "note": "", "steps": [], "found": true },
+    { "query": "il", "title": "Buy milk", "note": "", "steps": [], "found": true },
+    { "query": "creme", "title": "Crème brûlée", "note": "", "steps": [], "found": true },
+    { "query": "brûlée", "title": "Creme brulee", "note": "", "steps": [], "found": true },
+    { "query": "oat", "title": "Groceries", "note": "Oat milk, not cow's", "steps": [], "found": true },
+    { "query": "bread", "title": "Groceries", "note": "", "steps": ["Butter", "Bread"], "found": true },
+    { "query": "milk bread", "title": "Buy milk", "note": "", "steps": ["Bread"], "found": true },
+    { "query": "  buy\tmilk  ", "title": "Buy milk", "note": "", "steps": [], "found": true },
+    { "query": "milk cheese", "title": "Buy milk", "note": "", "steps": [], "found": false },
+    { "query": "tea", "title": "Buy milk", "note": "Not tea", "steps": [], "found": true },
+    { "query": "coffee", "title": "Buy milk", "note": "", "steps": ["Tea"], "found": false },
+    { "query": "   ", "title": "Buy milk", "note": "", "steps": [], "found": false },
+    { "query": "", "title": "Buy milk", "note": "", "steps": [], "found": false }
+  ]
+}

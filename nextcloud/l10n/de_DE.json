@@ -181,7 +181,14 @@
         "Category name": "Name der Kategorie",
         "You already have a category with this name": "Du hast schon eine Kategorie mit diesem Namen",
         "Delete category {name}": "Kategorie {name} löschen",
-        "You have no categories yet.": "Du hast noch keine Kategorien."
+        "You have no categories yet.": "Du hast noch keine Kategorien.",
+        "Search": "Suchen",
+        "Searching for “{query}”": "Suche nach „{query}“",
+        "No tasks found": "Keine Aufgaben gefunden",
+        "Search your tasks": "Durchsuche deine Aufgaben",
+        "Only completed tasks match. Show them, or try other words.": "Nur erledigte Aufgaben passen. Zeig sie an, oder versuch es mit anderen Wörtern.",
+        "Try other words.": "Versuch es mit anderen Wörtern.",
+        "Search finds tasks by their title, note and steps.": "Die Suche findet Aufgaben über ihren Titel, ihre Notiz und ihre Schritte."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
