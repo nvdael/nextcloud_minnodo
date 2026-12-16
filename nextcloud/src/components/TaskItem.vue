@@ -9,6 +9,7 @@ import { RouterLink } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import CategoryLabel from './CategoryLabel.vue'
 import TaskMenu from './TaskMenu.vue'
 import { useSyncStore } from '../store/sync.ts'
 import { dateLabel, isOverdue } from './dates.ts'
@@ -20,7 +21,7 @@ import { listName } from './listName.ts'
  * another place in the list, to another list or to My Day in the navigation. With the setting Show
  * right-click menus, right-clicking it opens its menu where the pointer is. Under the title:
  * whether it is in My Day, its list in a smart list, how many of its steps are done, the due date,
- * whether it repeats and whether it has a note.
+ * whether it repeats, whether it has a note, and its categories.
  */
 const props = defineProps<{
 	task: Task
@@ -48,7 +49,7 @@ const listText = computed(() => {
 })
 const steps = computed(() => store.stepCount(props.task.id))
 const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null || steps.value !== null
-	|| props.task.dueDate !== null || props.task.repeat !== null || props.task.note !== '')
+	|| props.task.dueDate !== null || props.task.repeat !== null || props.task.note !== '' || props.task.categories.length > 0)
 
 /** Where the task was right-clicked, while its menu is open there. */
 const contextAt = ref<{ x: number, y: number } | null>(null)
@@ -108,6 +109,7 @@ function openMenuAt(event: MouseEvent): void {
 					:path="mdiNoteTextOutline"
 					:size="16"
 					:name="t('minnodo', 'Note')" />
+				<CategoryLabel v-for="name in task.categories" :key="name" :name="name" />
 			</span>
 		</RouterLink>
 		<NcButton
@@ -196,8 +198,9 @@ function openMenuAt(event: MouseEvent): void {
 
 .task__meta {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: calc(var(--default-grid-baseline) * 2);
+	gap: var(--default-grid-baseline) calc(var(--default-grid-baseline) * 2);
 	color: var(--color-text-maxcontrast);
 	font-size: var(--font-size-small, 13px);
 }

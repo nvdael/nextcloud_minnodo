@@ -30,6 +30,8 @@ enum Kind {
 	case Position;
 	/** color:<name> or background:<name>; see docs/data-model.md#themes. */
 	case Theme;
+	/** A colour name of the palette, such as a category's; see docs/data-model.md#themes. */
+	case Color;
 	/** A repeat rule, stored as JSON. */
 	case Repeat;
 	/** A list of category names, stored as JSON. */
@@ -78,6 +80,9 @@ enum Kind {
 			self::Theme => is_string($value) && preg_match('/^(color|background):[a-z][a-z0-9-]{0,49}$/', $value) === 1
 				? $value
 				: throw Rejected::invalid($field->name . ' must be color:<name> or background:<name>'),
+			self::Color => is_string($value) && preg_match('/^[a-z][a-z0-9-]{0,49}$/', $value) === 1
+				? $value
+				: throw Rejected::invalid($field->name . ' must be a colour name'),
 			self::Repeat => is_array($value)
 				? RepeatRule::toJson($value)
 				: throw Rejected::invalid($field->name . ' must be an object'),

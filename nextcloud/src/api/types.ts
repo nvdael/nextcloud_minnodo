@@ -96,6 +96,17 @@ export interface TaskPref {
 	seq: number
 }
 
+/** One of the user's own categories (docs/spec.md#categories). */
+export interface Category {
+	id: string
+	/** Unique among the user's categories, ignoring case; tasks hold this name. */
+	name: string
+	/** A colour of the palette (docs/data-model.md#themes). */
+	color: string
+	seq: number
+	deletedAt: string | null
+}
+
 /** One of the user's settings (docs/data-model.md). */
 export interface Setting {
 	key: string
@@ -126,6 +137,7 @@ export interface Changes {
 	tasks?: Task[]
 	steps?: Step[]
 	taskPrefs?: TaskPref[]
+	categories?: Category[]
 	settings?: Setting[]
 	people?: Person[]
 }
@@ -134,7 +146,7 @@ export interface Changes {
  * A change sent with POST /sync. See docs/sync.md#sending-changes. The ID of a setting is its key.
  */
 export interface Mutation {
-	type: 'list' | 'listPref' | 'listGroup' | 'task' | 'step' | 'taskPref' | 'setting'
+	type: 'list' | 'listPref' | 'listGroup' | 'task' | 'step' | 'taskPref' | 'category' | 'setting'
 	op: 'upsert' | 'delete'
 	id: string
 	clock: number

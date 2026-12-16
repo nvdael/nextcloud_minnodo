@@ -167,6 +167,11 @@ there and then, and have their own endpoints (see [api.md](api.md)).
     the caller does not have is ignored. The server leaves the lists in it as they are: a list
     whose group is deleted is at the top level, and clients move the lists out first to keep their
     place;
+  - a category is the caller's own, like a list group: a new category's ID must not be in use by
+    any other row (`invalid`). Two of the caller's categories that are not deleted never have the
+    same name, ignoring case: a new category or a new name that another one has is `invalid`. The
+    name of a deleted category is free again. Deleting a category leaves the tasks as they are:
+    they hold names, not IDs;
   - settings are never deleted either: a `delete` is `invalid`, and a client changes a setting by
     setting its `value`. Only the keys in [data-model.md](data-model.md#setting-minnodo_settings-personal)
     are settings, each with a value of its kind; anything else is `invalid`. A sort setting takes

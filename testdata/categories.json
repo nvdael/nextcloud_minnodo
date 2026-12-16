@@ -1,0 +1,40 @@
+{
+  "description": "The rules for categories (docs/spec.md#categories), shared by the TypeScript and Kotlin tests. A task holds category names; names are compared ignoring case, with Unicode's default lower case. colors: the colour a name shows in, given the user's categories: the colour of the user's category with that name, or gray when there is none or its colour is not in the palette. toggle: a task's names after giving it a category (on) or taking it away; a task has each name once and at most maxPerTask. rename: a task's names after the user renames one of their categories; a name the task already has is not added twice. nextColor: the colour a new category gets, given the colours of the user's categories: the first colour of the palette not in use, or else the palette again from the start, by the number of categories.",
+  "maxPerTask": 25,
+  "maxNameLength": 100,
+  "colors": [
+    { "categories": [{ "name": "Work", "color": "teal" }], "name": "Work", "color": "teal" },
+    { "categories": [{ "name": "Work", "color": "teal" }], "name": "WORK", "color": "teal" },
+    { "categories": [{ "name": "Été", "color": "orange" }], "name": "éTÉ", "color": "orange" },
+    { "categories": [{ "name": "Work", "color": "teal" }], "name": "Home", "color": "gray" },
+    { "categories": [{ "name": "Work", "color": "mauve" }], "name": "Work", "color": "gray" },
+    { "categories": [], "name": "Work", "color": "gray" }
+  ],
+  "toggle": [
+    { "names": [], "name": "Work", "on": true, "result": ["Work"] },
+    { "names": ["Home"], "name": "Work", "on": true, "result": ["Home", "Work"] },
+    { "names": ["Work"], "name": "work", "on": true, "result": ["Work"] },
+    { "names": ["Home", "Work"], "name": "WORK", "on": false, "result": ["Home"] },
+    { "names": ["Home"], "name": "Work", "on": false, "result": ["Home"] },
+    {
+      "names": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20", "C21", "C22", "C23", "C24", "C25"],
+      "name": "Work",
+      "on": true,
+      "result": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20", "C21", "C22", "C23", "C24", "C25"]
+    }
+  ],
+  "rename": [
+    { "names": ["Home", "Work", "Errands"], "from": "Work", "to": "Job", "result": ["Home", "Job", "Errands"] },
+    { "names": ["work"], "from": "Work", "to": "Job", "result": ["Job"] },
+    { "names": ["Work", "Job"], "from": "Work", "to": "Job", "result": ["Job"] },
+    { "names": ["Home"], "from": "Work", "to": "Job", "result": ["Home"] },
+    { "names": ["Work"], "from": "Work", "to": "WORK", "result": ["WORK"] }
+  ],
+  "nextColor": [
+    { "used": [], "color": "blue" },
+    { "used": ["blue", "green", "orange", "purple", "red", "yellow"], "color": "pink" },
+    { "used": ["blue", "blue"], "color": "purple" },
+    { "used": ["blue", "purple", "pink", "red", "orange", "yellow", "green", "teal", "gray", "brown"], "color": "blue" },
+    { "used": ["blue", "purple", "pink", "red", "orange", "yellow", "green", "teal", "gray", "brown", "blue"], "color": "purple" }
+  ]
+}

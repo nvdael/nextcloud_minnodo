@@ -95,6 +95,14 @@ namespace OCA\Minnodo;
  *     seq: int,
  * }
  *
+ * @psalm-type MinnodoCategory = array{
+ *     id: string,
+ *     name: string,
+ *     color: string,
+ *     seq: int,
+ *     deletedAt: ?string,
+ * }
+ *
  * @psalm-type MinnodoSetting = array{
  *     key: string,
  *     value: bool|MinnodoSortBy,
@@ -119,6 +127,7 @@ namespace OCA\Minnodo;
  *     tasks: list<MinnodoTask>,
  *     steps: list<MinnodoStep>,
  *     taskPrefs: list<MinnodoTaskPref>,
+ *     categories: list<MinnodoCategory>,
  *     settings: list<MinnodoSetting>,
  *     people: list<MinnodoPerson>,
  * }

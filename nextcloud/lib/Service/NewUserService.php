@@ -16,12 +16,15 @@ use OCP\AppFramework\Db\TTransactional;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
+use OCP\IL10N;
 
 /**
- * Creates the default list Tasks the first time a user syncs (docs/spec.md#the-default-list).
- * Clients show its name in the user's language; the stored name is the English one.
+ * Gives a user what they start with, the first time they sync: the default list Tasks
+ * (docs/spec.md#the-default-list) and To Do's six categories (docs/spec.md#categories). Clients
+ * show the default list's name in the user's language; the stored name is the English one. The
+ * categories are named in the user's language of that moment, because tasks hold their names.
  */
-final class DefaultListService {
+final class NewUserService {
 	use TTransactional;
 
 	public const NAME = 'Tasks';
@@ -32,6 +35,7 @@ final class DefaultListService {
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
 		private readonly ITimeFactory $time,
+		private readonly UserL10n $l10n,
 	) {
 	}
 
@@ -56,7 +60,35 @@ final class DefaultListService {
 				'createdAt' => $now,
 			], []), $seq, FieldClocks::none());
 			$this->access->grant($id, $userId, 'owner', $this->counter->next());
+
+			$categories = Tables::categories();
+			foreach (self::categories($this->l10n->get($userId)) as $color => $name) {
+				$this->rows->insert(
+					$categories,
+					Uuid::v7($now),
+					$categories->newRow([], ['name' => $name, 'color' => $color]),
+					$this->counter->next(),
+					FieldClocks::none(),
+					$userId,
+				);
+			}
 		}, $this->db);
+	}
+
+	/**
+	 * To Do's six categories, by colour, as Outlook names them.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function categories(IL10N $l): array {
+		return [
+			'blue' => $l->t('Blue category'),
+			'green' => $l->t('Green category'),
+			'orange' => $l->t('Orange category'),
+			'purple' => $l->t('Purple category'),
+			'red' => $l->t('Red category'),
+			'yellow' => $l->t('Yellow category'),
+		];
 	}
 
 	private function exists(string $userId): bool {

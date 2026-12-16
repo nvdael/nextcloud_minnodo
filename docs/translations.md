@@ -118,7 +118,8 @@ The same words in the web client, the notifications and the Android app.
 | due date | vervaldatum | Fälligkeitsdatum |
 | Repeat | Herhalen | Wiederholen |
 | Daily, Weekdays, Weekly, Monthly, Yearly | Dagelijks, Werkdagen, Wekelijks, Maandelijks, Jaarlijks | Täglich, Wochentags, Wöchentlich, Monatlich, Jährlich |
-| category | categorie | Kategorie |
+| category / Pick a category / New category | categorie / Categorie kiezen / Nieuwe categorie | Kategorie / Kategorie auswählen / Neue Kategorie |
+| Blue, Green, Orange, Purple, Red, Yellow category (To Do's six) | Blauwe, Groene, Oranje, Paarse, Rode, Gele categorie | Blaue, Grüne, Orange, Lila, Rote, Gelbe Kategorie |
 | attachment / Add file | bijlage / Bestand toevoegen | Anhang / Datei hinzufügen |
 | note | notitie | Notiz |
 | Mark as important | Markeren als belangrijk | Als wichtig markieren |

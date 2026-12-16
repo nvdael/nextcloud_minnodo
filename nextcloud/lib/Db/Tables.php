@@ -14,6 +14,7 @@ final class Tables {
 	public const NOTE_LENGTH = 50000;
 	public const STEP_TITLE_LENGTH = 1000;
 	public const STEPS_PER_TASK = 100;
+	public const CATEGORY_NAME_LENGTH = Categories::MAX_NAME_LENGTH;
 
 	private static ?Table $lists = null;
 	private static ?Table $listPrefs = null;
@@ -22,6 +23,7 @@ final class Tables {
 	private static ?Table $steps = null;
 	private static ?Table $taskPrefs = null;
 	private static ?Table $settings = null;
+	private static ?Table $categories = null;
 
 	public static function lists(): Table {
 		return self::$lists ??= new Table('list', 'minnodo_lists', listColumn: 'id', fields: [
@@ -101,6 +103,17 @@ final class Tables {
 	}
 
 	/**
+	 * A user's own categories, each with a colour. Tasks hold category names, not IDs
+	 * (docs/spec.md#categories); CategoryMutations keeps the names unique per user.
+	 */
+	public static function categories(): Table {
+		return self::$categories ??= new Table('category', 'minnodo_categories', userColumn: 'user_id', fields: [
+			new Field('name', 'name', Kind::Text, required: true, maxLength: self::CATEGORY_NAME_LENGTH),
+			new Field('color', 'color', Kind::Color, default: 'blue'),
+		]);
+	}
+
+	/**
 	 * A user's settings, keyed by the setting's key and the user. Settings checks the values.
 	 */
 	public static function settings(): Table {
@@ -115,6 +128,6 @@ final class Tables {
 	 * @return list<Table>
 	 */
 	public static function withOwnIds(): array {
-		return [self::lists(), self::listGroups(), self::tasks(), self::steps()];
+		return [self::lists(), self::listGroups(), self::tasks(), self::steps(), self::categories()];
 	}
 }

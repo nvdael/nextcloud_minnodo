@@ -167,7 +167,22 @@ OC.L10N.register(
         "Backgrounds": "Hintergründe",
         "Duplicate list": "Liste duplizieren",
         "Print list": "Liste drucken",
-        "{name} (copy)": "{name} (Kopie)"
+        "{name} (copy)": "{name} (Kopie)",
+        "Blue category": "Blaue Kategorie",
+        "Green category": "Grüne Kategorie",
+        "Orange category": "Orange Kategorie",
+        "Purple category": "Lila Kategorie",
+        "Red category": "Rote Kategorie",
+        "Yellow category": "Gelbe Kategorie",
+        "Categories": "Kategorien",
+        "Pick a category": "Kategorie auswählen",
+        "New category": "Neue Kategorie",
+        "Remove category {name}": "Kategorie {name} entfernen",
+        "Color of {name}": "Farbe von {name}",
+        "Category name": "Name der Kategorie",
+        "You already have a category with this name": "Du hast schon eine Kategorie mit diesem Namen",
+        "Delete category {name}": "Kategorie {name} löschen",
+        "You have no categories yet.": "Du hast noch keine Kategorien."
     },
     "nplurals=2; plural=(n != 1);"
 );

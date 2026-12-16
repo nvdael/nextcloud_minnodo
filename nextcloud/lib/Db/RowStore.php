@@ -140,6 +140,27 @@ final class RowStore {
 	}
 
 	/**
+	 * The rows of a personal table that belong to the user and are not deleted.
+	 *
+	 * @return list<Row>
+	 */
+	public function liveRowsOfUser(Table $table, string $userId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($table->name)
+			->where($qb->expr()->eq($table->userColumn ?? throw new \LogicException("$table->name is not personal"), $qb->createNamedParameter($userId)))
+			->andWhere($qb->expr()->isNull('deleted_at'))
+			->orderBy('seq');
+		$result = $qb->executeQuery();
+		$rows = [];
+		foreach ($result->fetchAll() as $raw) {
+			$rows[] = $this->toRow($table, $raw);
+		}
+		$result->closeCursor();
+		return $rows;
+	}
+
+	/**
 	 * @return list<string>
 	 */
 	private function liveIdsWhere(Table $table, string $column, string $value): array {

@@ -71,7 +71,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `RepeatService` | When a next repeating task arrives: moves the other users' reminders along. |
 | `AttachmentService` | Stores, serves and deletes files in the app's data folder (`IAppData`, folder `attachments`), and checks the largest attachment and the user's attachment quota. |
 | `OwnershipService` | Hands over or deletes the lists of a deleted user, and removes the rest of their data. |
-| `DefaultListService` | Creates the default list *Tasks* the first time a user syncs. |
+| `NewUserService` | Creates what a user starts with the first time they sync: the default list *Tasks* and To Do's six categories, named in the user's language. |
 | `SettingsService` | The administrator's settings (`IAppConfig`) and the users' settings. |
 
 After merging a mutation, `MutationService` triggers what follows from it: events and
@@ -185,9 +185,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
 | `src/sound.ts` | The completion sound. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
-| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions and the themes. The rules shared with Android are tested against `testdata/`. |
+| `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes and the categories. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus; `drag.ts`, the dragging they share. |
+| `src/components/` | Navigation, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings; `drag.ts`, the dragging they share. |
 
 ### Addresses
 
@@ -282,6 +282,13 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   `NcDialog` with the colours and small pictures of the backgrounds.
 - *Duplicate list* creates the copy, its tasks and their steps as mutations, one after another,
   and opens it.
+- Categories follow `src/model/categories.ts` (the cases are in `testdata/categories.json`). The
+  settings list them with `Intl.Collator` in the user's locale; a name is saved with Enter or when
+  its field loses focus, and a name another category has is not saved. *Pick a category*
+  (`CategoryMenu.vue`) is a menu of checkable buttons with a field for a new category.
+  `CategoryLabel.vue` shows a name as a label: a tint of its colour with its colour mixed into the
+  text colour, so it is readable in light and dark mode. Renaming a category sends a mutation for
+  every task that has it, one after another.
 - *Print list* uses the browser's printing. `PrintList.vue` puts a plain view of the list at the
   end of the page and marks the page with a class; its print style sheet then prints that view
   and nothing else. The view goes again after printing (`afterprint`).

@@ -1,4 +1,4 @@
-import type { ListGroup, ListPref, Step, Task, TaskList } from '../api/types.ts'
+import type { Category, ListGroup, ListPref, Step, Task, TaskList } from '../api/types.ts'
 
 /**
  * Rows for the tests, as the server sends them.
@@ -81,4 +81,13 @@ export function aListPref(fields: Partial<ListPref> & { listId: string }): ListP
  */
 export function aListGroup(fields: Partial<ListGroup> & { id: string, position: string }): ListGroup {
 	return { name: 'Home', seq: 1, deletedAt: null, ...fields }
+}
+
+/**
+ * A category of the user.
+ *
+ * @param fields the fields that differ from a plain category
+ */
+export function aCategory(fields: Partial<Category> & { id: string, name: string }): Category {
+	return { color: 'blue', seq: 1, deletedAt: null, ...fields }
 }

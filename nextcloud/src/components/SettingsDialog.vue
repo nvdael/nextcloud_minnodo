@@ -6,6 +6,7 @@ import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
 import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection'
 import NcFormBox from '@nextcloud/vue/components/NcFormBox'
 import NcFormBoxSwitch from '@nextcloud/vue/components/NcFormBoxSwitch'
+import CategorySettings from './CategorySettings.vue'
 import { SMART_LIST_SETTINGS, SMART_LISTS } from '../model/smartLists.ts'
 import { useSyncStore } from '../store/sync.ts'
 import { smartListName } from './smartLists.ts'
@@ -59,6 +60,9 @@ const smartLists = SMART_LISTS.flatMap((smartList) => {
 					:label="t('minnodo', 'Auto-hide empty smart lists')"
 					@update:modelValue="(value: boolean) => store.setSetting('autoHideEmptySmartLists', value)" />
 			</NcFormBox>
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="categories" :name="t('minnodo', 'Categories')">
+			<CategorySettings />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>

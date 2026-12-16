@@ -1,4 +1,4 @@
-import type { Access, Changes, ListGroup, ListPref, Mutation, Setting, Step, Task, TaskList, TaskPref } from '../api/types.ts'
+import type { Access, Category, Changes, ListGroup, ListPref, Mutation, Setting, Step, Task, TaskList, TaskPref } from '../api/types.ts'
 
 /**
  * The data as the server last sent it, and the same data with this tab's own changes on top.
@@ -17,6 +17,8 @@ export interface ServerState {
 	steps: Map<string, Step>
 	/** The user's own settings for tasks, by task ID. */
 	taskPrefs: Map<string, TaskPref>
+	/** The user's own categories. */
+	categories: Map<string, Category>
 	/** The user's settings, by key. */
 	settings: Map<string, Setting>
 	/** Display names, by user ID. */
@@ -33,6 +35,7 @@ export interface View {
 	tasks: Map<string, Task>
 	steps: Map<string, Step>
 	taskPrefs: Map<string, TaskPref>
+	categories: Map<string, Category>
 	settings: Map<string, Setting>
 }
 
@@ -48,6 +51,7 @@ export function emptyState(): ServerState {
 		tasks: new Map(),
 		steps: new Map(),
 		taskPrefs: new Map(),
+		categories: new Map(),
 		settings: new Map(),
 		people: new Map(),
 	}
@@ -70,9 +74,10 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 	const tasks = changes.tasks ?? []
 	const steps = changes.steps ?? []
 	const taskPrefs = changes.taskPrefs ?? []
+	const categories = changes.categories ?? []
 	const settings = changes.settings ?? []
 	const people = changes.people ?? []
-	if ([lists, access, listPrefs, listGroups, tasks, steps, taskPrefs, settings, people].every((rows) => rows.length === 0)) {
+	if ([lists, access, listPrefs, listGroups, tasks, steps, taskPrefs, categories, settings, people].every((rows) => rows.length === 0)) {
 		return state
 	}
 	const next: ServerState = {
@@ -83,6 +88,7 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 		tasks: new Map(state.tasks),
 		steps: new Map(state.steps),
 		taskPrefs: new Map(state.taskPrefs),
+		categories: new Map(state.categories),
 		settings: new Map(state.settings),
 		people: new Map(state.people),
 	}
@@ -147,6 +153,15 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 			next.taskPrefs.set(pref.taskId, pref)
 		}
 	}
+	for (const category of categories) {
+		if (isNewer(category, next.categories.get(category.id))) {
+			if (category.deletedAt === null) {
+				next.categories.set(category.id, category)
+			} else {
+				next.categories.delete(category.id)
+			}
+		}
+	}
 	for (const setting of settings) {
 		if (isNewer(setting, next.settings.get(setting.key))) {
 			next.settings.set(setting.key, setting)
@@ -176,6 +191,7 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 			tasks: state.tasks,
 			steps: state.steps,
 			taskPrefs: state.taskPrefs,
+			categories: state.categories,
 			settings: state.settings,
 		}
 	}
@@ -186,6 +202,7 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 		tasks: new Map(state.tasks),
 		steps: new Map(state.steps),
 		taskPrefs: new Map(state.taskPrefs),
+		categories: new Map(state.categories),
 		settings: new Map(state.settings),
 	}
 	for (const mutation of mutations) {
@@ -203,6 +220,13 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 			}
 			const group = view.listGroups.get(mutation.id) ?? { id: mutation.id, name: '', position: '', seq: 0, deletedAt: null }
 			view.listGroups.set(mutation.id, { ...group, ...fields })
+		} else if (mutation.type === 'category') {
+			if (mutation.op === 'delete') {
+				view.categories.delete(mutation.id)
+				continue
+			}
+			const category = view.categories.get(mutation.id) ?? { id: mutation.id, name: '', color: 'blue', seq: 0, deletedAt: null }
+			view.categories.set(mutation.id, { ...category, ...fields })
 		} else if (mutation.type === 'setting') {
 			const setting = view.settings.get(mutation.id) ?? { key: mutation.id, value: false, seq: 0 }
 			view.settings.set(mutation.id, { ...setting, ...fields })

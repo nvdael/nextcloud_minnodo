@@ -1,14 +1,16 @@
-import type { ListPref, Mutation, Repeat, SortBy, Step, Task, TaskList } from '../api/types.ts'
+import type { Category, ListPref, Mutation, Repeat, SortBy, Step, Task, TaskList } from '../api/types.ts'
 import type { NavigationEntry, Placed } from '../model/navigation.ts'
 import type { SettingKey, Settings } from '../model/settings.ts'
 import type { PlannedFilter, SmartListData, SmartListId } from '../model/smartLists.ts'
 import type { ServerState } from '../model/state.ts'
+import type { ColorName } from '../model/themes.ts'
 
 import { getCurrentUser } from '@nextcloud/auth'
 import { getCanonicalLocale, getFirstDay } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
+import { categoryColor as colorOfCategory, findCategory, nextColor, renamed, sameName, withCategory } from '../model/categories.ts'
 import { Clock } from '../model/clock.ts'
 import { today } from '../model/dates.ts'
 import { completedTasks, LIST_NAME_LENGTH, openTasks, positionAtEnd, positionAtStart, sortSteps, stepCounts } from '../model/lists.ts'
@@ -98,6 +100,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		isInMyDay: (task: Task) => isInMyDay(task.id),
 		compareTitles: collator.compare,
 	}
+	/** The user's categories, by name (docs/spec.md#categories). */
+	const categories = computed<Category[]>(() => [...view.value.categories.values()].sort((a, b) => collator.compare(a.name, b.name)))
 	const openCounts = computed(() => {
 		const counts = new Map<string, number>()
 		for (const task of view.value.tasks.values()) {
@@ -1000,6 +1004,103 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * The colour a category name shows in: that of the user's own category with the name, or gray.
+	 *
+	 * @param name the name on a task
+	 */
+	function categoryColor(name: string): ColorName {
+		return colorOfCategory(view.value.categories.values(), name)
+	}
+
+	/**
+	 * Whether no other category of the user has this name, ignoring case.
+	 *
+	 * @param name the name
+	 * @param categoryId the category that would get it, if it exists already
+	 */
+	function isCategoryNameFree(name: string, categoryId?: string): boolean {
+		const found = findCategory(view.value.categories.values(), name)
+		return found === null || found.id === categoryId
+	}
+
+	/**
+	 * Creates a category. It gets the first colour of the palette not in use.
+	 *
+	 * @param name its name, not empty and not another category's
+	 * @return the new category's ID, or null when another category has the name
+	 */
+	function createCategory(name: string): string | null {
+		if (!isCategoryNameFree(name)) {
+			return null
+		}
+		const id = uuidV7()
+		mutate({ type: 'category', op: 'upsert', id, fields: { name, color: nextColor(categories.value.map((category) => category.color)) } })
+		return id
+	}
+
+	/**
+	 * Renames a category, and the name on every task in the user's lists that has it, shared lists
+	 * included (docs/spec.md#categories).
+	 *
+	 * @param categoryId the category
+	 * @param name the new name, not empty
+	 * @return false when another category has the name
+	 */
+	function renameCategory(categoryId: string, name: string): boolean {
+		const category = view.value.categories.get(categoryId)
+		if (category === undefined || !isCategoryNameFree(name, categoryId)) {
+			return false
+		}
+		if (category.name === name) {
+			return true
+		}
+		mutate({ type: 'category', op: 'upsert', id: categoryId, fields: { name } })
+		for (const current of view.value.tasks.values()) {
+			if (current.categories.some((other) => sameName(other, category.name))) {
+				mutate({ type: 'task', op: 'upsert', id: current.id, fields: { categories: renamed(current.categories, category.name, name) } })
+			}
+		}
+		return true
+	}
+
+	/**
+	 * Changes the colour of a category.
+	 *
+	 * @param categoryId the category
+	 * @param color a colour of the palette
+	 */
+	function setCategoryColor(categoryId: string, color: ColorName): void {
+		mutate({ type: 'category', op: 'upsert', id: categoryId, fields: { color } })
+	}
+
+	/**
+	 * Deletes a category. Tasks keep the name, which then shows in gray (docs/spec.md#categories).
+	 *
+	 * @param categoryId the category
+	 */
+	function deleteCategory(categoryId: string): void {
+		mutate({ type: 'category', op: 'delete', id: categoryId })
+	}
+
+	/**
+	 * Gives a task a category, or takes it away. A task that has the most categories gets no more.
+	 *
+	 * @param taskId the task
+	 * @param name the category's name
+	 * @param on whether the task gets it
+	 */
+	function setTaskCategory(taskId: string, name: string, on: boolean): void {
+		const current = task(taskId)
+		if (current === null) {
+			return
+		}
+		const next = withCategory(current.categories, name, on)
+		if (next.length !== current.categories.length || next.some((other, index) => other !== current.categories[index])) {
+			mutate({ type: 'task', op: 'upsert', id: taskId, fields: { categories: next } })
+		}
+	}
+
+	/**
 	 * Makes an open copy of a task with its steps, as Copy task to… and Duplicate list do.
 	 *
 	 * @param original the task
@@ -1178,5 +1279,13 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		deleteStep,
 		moveStep,
 		promoteStep,
+		categories,
+		categoryColor,
+		isCategoryNameFree,
+		createCategory,
+		renameCategory,
+		setCategoryColor,
+		deleteCategory,
+		setTaskCategory,
 	}
 })

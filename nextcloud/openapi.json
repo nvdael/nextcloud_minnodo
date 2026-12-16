@@ -59,6 +59,35 @@
                     }
                 }
             },
+            "Category": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "name",
+                    "color",
+                    "seq",
+                    "deletedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "type": "string"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "deletedAt": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
             "Changes": {
                 "type": "object",
                 "required": [
@@ -74,6 +103,7 @@
                     "tasks",
                     "steps",
                     "taskPrefs",
+                    "categories",
                     "settings",
                     "people"
                 ],
@@ -136,6 +166,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/TaskPref"
+                        }
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Category"
                         }
                     },
                     "settings": {

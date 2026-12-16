@@ -87,6 +87,7 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   "a2", "sortBy": "manual", "sortReversed": false, "showCompleted": true, "seq": 4812 }`. A list
   without a row has the defaults (see [data-model.md](data-model.md#list-preferences-minnodo_list_prefs-personal)).
 - A list group: `{ "id": "…", "name": "Home", "position": "a1", "seq": 4813, "deletedAt": null }`.
+- A category: `{ "id": "…", "name": "Work", "color": "teal", "seq": 4814, "deletedAt": null }`.
 - `firstDayOfWeek` is the user's first day of the week in Nextcloud, 0 for Sunday to 6 for
   Saturday: the day they chose in Nextcloud's personal settings, or else the one of their
   Nextcloud locale. Nextcloud offers it to its own pages only, so Minnodo passes it on for
@@ -97,7 +98,7 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   "seq": 4817, "deletedAt": null }`.
 - A client treats an array that is missing as empty. The server sends the arrays of the data it
   has: so far `lists`, `access`, `listPrefs`, `listGroups`, `tasks`, `steps`, `taskPrefs`,
-  `settings` and `people`.
+  `categories`, `settings` and `people`.
   `settings` has only the settings the user changed; the others have their default.
 - 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
   1–5,000.

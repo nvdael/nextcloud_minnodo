@@ -166,7 +166,22 @@
         "Backgrounds": "Achtergronden",
         "Duplicate list": "Lijst dupliceren",
         "Print list": "Lijst afdrukken",
-        "{name} (copy)": "{name} (kopie)"
+        "{name} (copy)": "{name} (kopie)",
+        "Blue category": "Blauwe categorie",
+        "Green category": "Groene categorie",
+        "Orange category": "Oranje categorie",
+        "Purple category": "Paarse categorie",
+        "Red category": "Rode categorie",
+        "Yellow category": "Gele categorie",
+        "Categories": "Categorieën",
+        "Pick a category": "Categorie kiezen",
+        "New category": "Nieuwe categorie",
+        "Remove category {name}": "Categorie {name} weghalen",
+        "Color of {name}": "Kleur van {name}",
+        "Category name": "Naam van de categorie",
+        "You already have a category with this name": "Je hebt al een categorie met deze naam",
+        "Delete category {name}": "Categorie {name} verwijderen",
+        "You have no categories yet.": "Je hebt nog geen categorieën."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -41,6 +41,19 @@ export function accent(color: ColorName): string {
 }
 
 /**
+ * The colours of a category label: a light tint with dark text in light mode, and the other way
+ * round in dark mode, so the name stays readable in every colour.
+ *
+ * @param color the palette colour
+ */
+export function labelStyle(color: ColorName): { backgroundColor: string, color: string } {
+	return {
+		backgroundColor: tint(color, 25),
+		color: `color-mix(in srgb, ${HEX[color]} 45%, var(--color-main-text))`,
+	}
+}
+
+/**
  * The plain colour, for a swatch.
  *
  * @param color the palette colour

@@ -2,7 +2,7 @@ import type { Changes } from '../api/types.ts'
 
 import { describe, expect, it } from 'vitest'
 import { applyMutations, emptyState, withChanges } from './state.ts'
-import { aList, aListGroup, aListPref, aStep, aTask } from './testRows.ts'
+import { aCategory, aList, aListGroup, aListPref, aStep, aTask } from './testRows.ts'
 
 /**
  * A response of GET /sync.
@@ -25,6 +25,16 @@ describe('withChanges', () => {
 		}))
 		expect(state.listPrefs.get('l1')?.sortBy).toBe('title')
 		expect([...state.listGroups.keys()]).toEqual(['g2'])
+	})
+
+	it('keeps the newest version of each category, and removes deleted ones', () => {
+		let state = withChanges(emptyState(), changes({
+			categories: [aCategory({ id: 'c1', name: 'Work', seq: 3 }), aCategory({ id: 'c2', name: 'Home', seq: 3 })],
+		}))
+		state = withChanges(state, changes({
+			categories: [aCategory({ id: 'c1', name: 'Job', seq: 2 }), aCategory({ id: 'c2', name: 'Home', seq: 4, deletedAt: '2026-12-14T09:30:00.000Z' })],
+		}))
+		expect([...state.categories.values()].map((category) => category.name)).toEqual(['Work'])
 	})
 
 	it('adds the rows of a response', () => {
@@ -244,5 +254,14 @@ describe('applyMutations', () => {
 		expect(view.listPrefs.get('l1')).toEqual(aListPref({ listId: 'l1', sortBy: 'title', seq: 0 }))
 		expect([...view.listGroups.values()]).toEqual([aListGroup({ id: 'g1', name: 'Home', position: 'a0', seq: 0 })])
 		expect(base.listPrefs.size).toBe(0)
+	})
+
+	it('shows the categories the user just changed', () => {
+		const view = applyMutations(base, [
+			{ type: 'category', op: 'upsert', id: 'c1', clock: 2, fields: { name: 'Work', color: 'teal' } },
+			{ type: 'category', op: 'upsert', id: 'c2', clock: 3, fields: { name: 'Home' } },
+			{ type: 'category', op: 'delete', id: 'c2', clock: 4 },
+		], 'anna')
+		expect([...view.categories.values()]).toEqual([aCategory({ id: 'c1', name: 'Work', color: 'teal', seq: 0 })])
 	})
 })

@@ -143,8 +143,14 @@ notification for the reminder.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | UUID | |
-| `name` | string, 1–100 | Unique per user, ignoring case. |
-| `color` | string | One of the colour names of the palette; see [Themes](#themes). |
+| `name` | string, 1–100 | Unique among the user's categories that are not deleted, ignoring case. |
+| `color` | string | One of the colour names of the palette; see [Themes](#themes). `blue` when a new category has none. |
+
+A new user gets To Do's six categories with their first sync, named in their Nextcloud language
+then: *Blue category*, *Green category*, *Orange category*, *Purple category*, *Red category*
+and *Yellow category*, each in its colour. A client shows a colour it does not know in gray.
+`testdata/categories.json` holds the cases of the colour a name shows in, of giving a task a
+category or renaming one on it, and of the colour a new category gets.
 
 ### Attachment (`minnodo_attachments`)
 

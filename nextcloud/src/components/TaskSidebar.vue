@@ -11,6 +11,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
+import CategoryLabel from './CategoryLabel.vue'
+import CategoryMenu from './CategoryMenu.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DueDateMenu from './DueDateMenu.vue'
 import RepeatMenu from './RepeatMenu.vue'
@@ -253,6 +255,16 @@ const completedText = computed(() => task.value?.completedAt
 				</NcButton>
 			</div>
 
+			<div class="task-details__row task-details__categories">
+				<CategoryMenu :task="task" />
+				<CategoryLabel
+					v-for="name in task.categories"
+					:key="name"
+					:name="name"
+					removable
+					@remove="store.setTaskCategory(task.id, name, false)" />
+			</div>
+
 			<NcTextArea
 				v-model="note"
 				class="task-details__note"
@@ -301,6 +313,10 @@ const completedText = computed(() => task.value?.completedAt
 	display: flex;
 	align-items: center;
 	gap: var(--default-grid-baseline);
+}
+
+.task-details__categories {
+	flex-wrap: wrap;
 }
 
 .task-details__my-day {

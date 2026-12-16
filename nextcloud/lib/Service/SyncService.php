@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\Service;
 
-use OCA\Minnodo\AppInfo\Application;
 use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\Categories;
 use OCA\Minnodo\Db\ChangeCounter;
@@ -19,7 +18,6 @@ use OCA\Minnodo\Sync\Timestamp;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
 use OCP\IUserManager;
-use OCP\L10N\IFactory;
 
 /**
  * Reads the changes for GET /sync. See docs/sync.md#reading-changes.
@@ -31,6 +29,7 @@ use OCP\L10N\IFactory;
  * @psalm-import-type MinnodoTask from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoStep from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoTaskPref from \OCA\Minnodo\ResponseDefinitions
+ * @psalm-import-type MinnodoCategory from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoSetting from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoPerson from \OCA\Minnodo\ResponseDefinitions
  */
@@ -42,11 +41,11 @@ final class SyncService {
 		private readonly ChangeCounter $counter,
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
-		private readonly DefaultListService $defaultList,
+		private readonly NewUserService $newUser,
 		private readonly IUserManager $users,
 		private readonly ITimeFactory $time,
 		private readonly IUserConfig $userConfig,
-		private readonly IFactory $l10nFactory,
+		private readonly UserL10n $l10n,
 	) {
 	}
 
@@ -56,7 +55,7 @@ final class SyncService {
 	 */
 	public function changes(string $userId, string $cursor, int $limit): array {
 		$after = Cursor::decode($cursor);
-		$this->defaultList->ensure($userId);
+		$this->newUser->ensure($userId);
 
 		// Every change number up to the committed counter belongs to a committed write (see
 		// ChangeCounter), so reading up to it misses nothing, even while others write.
@@ -76,6 +75,7 @@ final class SyncService {
 				'tasks' => [],
 				'steps' => [],
 				'taskPrefs' => [],
+				'categories' => [],
 				'settings' => [],
 				'people' => [],
 			];
@@ -89,6 +89,7 @@ final class SyncService {
 		$tasks = $this->rows->changedForUser(Tables::tasks(), $userId, $after, $upTo, $limit + 1);
 		$steps = $this->rows->changedForUser(Tables::steps(), $userId, $after, $upTo, $limit + 1);
 		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
+		$categories = $this->rows->changedForUser(Tables::categories(), $userId, $after, $upTo, $limit + 1);
 		$settings = $this->rows->changedForUser(Tables::settings(), $userId, $after, $upTo, $limit + 1);
 
 		$seqs = array_merge(
@@ -99,6 +100,7 @@ final class SyncService {
 			array_map(fn (Row $row): int => $row->seq, $tasks),
 			array_map(fn (Row $row): int => $row->seq, $steps),
 			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
+			array_map(fn (Row $row): int => $row->seq, $categories),
 			array_map(fn (Row $row): int => $row->seq, $settings),
 		);
 		sort($seqs);
@@ -112,6 +114,7 @@ final class SyncService {
 			$tasks = array_values(array_filter($tasks, fn (Row $row): bool => $row->seq <= $last));
 			$steps = array_values(array_filter($steps, fn (Row $row): bool => $row->seq <= $last));
 			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
+			$categories = array_values(array_filter($categories, fn (Row $row): bool => $row->seq <= $last));
 			$settings = array_values(array_filter($settings, fn (Row $row): bool => $row->seq <= $last));
 		}
 
@@ -128,6 +131,7 @@ final class SyncService {
 			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
 			'steps' => array_map(fn (Row $row): array => $this->stepToApi($row), $steps),
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
+			'categories' => array_map(fn (Row $row): array => $this->categoryToApi($row), $categories),
 			'settings' => array_map(fn (Row $row): array => $this->settingToApi($row), $settings),
 			'people' => $this->people($lists, $tasks),
 		];
@@ -145,12 +149,7 @@ final class SyncService {
 		if (preg_match('/^[0-6]$/', $chosen) === 1) {
 			return self::weekday((int)$chosen);
 		}
-		// Nextcloud keeps one translation object per language and app, made with the locale of the
-		// first caller; in a request that is always the user's own.
-		$language = $this->l10nFactory->getUserLanguage($this->users->get($userId));
-		$locale = $this->userConfig->getValueString($userId, 'core', 'locale');
-		$l10n = $this->l10nFactory->get(Application::APP_ID, $language, $locale === '' ? null : $locale);
-		return self::weekday((int)$l10n->l('firstday', null));
+		return self::weekday((int)$this->l10n->get($userId)->l('firstday', null));
 	}
 
 	/**
@@ -256,6 +255,19 @@ final class SyncService {
 			'myDayDate' => $row->nullableString('myDayDate'),
 			'myDayPosition' => $row->nullableString('myDayPosition'),
 			'seq' => $row->seq,
+		];
+	}
+
+	/**
+	 * @return MinnodoCategory
+	 */
+	private function categoryToApi(Row $row): array {
+		return [
+			'id' => $row->id,
+			'name' => $row->string('name'),
+			'color' => $row->string('color'),
+			'seq' => $row->seq,
+			'deletedAt' => self::isoOrNull($row->deletedAt),
 		];
 	}
 

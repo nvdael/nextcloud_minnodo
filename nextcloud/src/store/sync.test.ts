@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { today } from '../model/dates.ts'
 import { nextStepId, nextTaskId } from '../model/repeat.ts'
-import { aList, aListGroup, aListPref, aStep, aTask } from '../model/testRows.ts'
+import { aCategory, aList, aListGroup, aListPref, aStep, aTask } from '../model/testRows.ts'
 import { useSyncStore } from './sync.ts'
 
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'anna' }) }))
@@ -757,5 +757,73 @@ describe('the sync store', () => {
 
 		expect(store.list('l2')?.theme).toBe('background:forest')
 		expect(sendMock.mock.calls[0]![1]).toMatchObject([{ type: 'list', op: 'upsert', id: 'l2', fields: { theme: 'background:forest' } }])
+	})
+
+	it('lists the categories by name and shows a name without a category in gray', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			categories: [aCategory({ id: 'c1', name: 'work', color: 'teal' }), aCategory({ id: 'c2', name: 'Errands', color: 'red' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+
+		expect(store.categories.map((category) => category.name)).toEqual(['Errands', 'work'])
+		expect(store.categoryColor('Work')).toBe('teal')
+		expect(store.categoryColor('Home')).toBe('gray')
+	})
+
+	it('creates a category in the first colour not in use, but not with a name in use', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], categories: [aCategory({ id: 'c1', name: 'Work', color: 'blue' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		expect(store.createCategory('WORK')).toBeNull()
+		const id = store.createCategory('Home')
+
+		expect(store.categories.find((category) => category.id === id)).toMatchObject({ name: 'Home', color: 'purple' })
+		expect(sendMock).toHaveBeenCalledTimes(1)
+	})
+
+	it('renames a category on every task that has it', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			categories: [aCategory({ id: 'c1', name: 'Work' }), aCategory({ id: 'c2', name: 'Home' })],
+			tasks: [
+				aTask({ id: 't1', listId: 'l1', categories: ['work', 'Errands'] }),
+				aTask({ id: 't2', listId: 'l1', categories: ['Errands'] }),
+			],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		expect(store.renameCategory('c1', 'home')).toBe(false)
+		expect(store.renameCategory('c1', 'Job')).toBe(true)
+
+		expect(store.categories.map((category) => category.name)).toEqual(['Home', 'Job'])
+		expect(store.task('t1')?.categories).toEqual(['Job', 'Errands'])
+		expect(store.task('t2')?.categories).toEqual(['Errands'])
+	})
+
+	it('gives a task a category and takes it away, and keeps the names when a category is deleted', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			categories: [aCategory({ id: 'c1', name: 'Work', color: 'green' })],
+			tasks: [aTask({ id: 't1', listId: 'l1' })],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+
+		store.setTaskCategory('t1', 'Work', true)
+		store.setTaskCategory('t1', 'Home', true)
+		store.setTaskCategory('t1', 'home', false)
+		expect(store.task('t1')?.categories).toEqual(['Work'])
+
+		store.deleteCategory('c1')
+		expect(store.categories).toEqual([])
+		expect(store.task('t1')?.categories).toEqual(['Work'])
+		expect(store.categoryColor('Work')).toBe('gray')
 	})
 })
