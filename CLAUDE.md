@@ -43,6 +43,10 @@ These are explained in [docs/architecture.md](docs/architecture.md#key-decisions
   [docs/development.md](docs/development.md).
 - Keep the docs in step with the code: a change that alters behaviour, the API, the data model or
   the sync protocol updates the matching document in `docs/` in the same commit.
+- The status in [README.md](README.md) says in at most two sentences what works and what is still
+  to come. A commit that adds a feature updates it in the same commit. At the first App Store
+  release it makes way for a link to the App Store (see
+  [docs/releasing.md](docs/releasing.md#the-nextcloud-app-store)).
 - Look up current stable versions of tools and libraries; don't guess them.
 - Translations: English, Dutch and German, in each part's own format; see
   [docs/translations.md](docs/translations.md). Every new text goes into all three. Every
