@@ -248,8 +248,9 @@ A sync with nothing new returns an empty response quickly.
 
 ## Tombstones and full resync
 
-- The server deletes tombstones older than **90 days**, and events older than **30 days**, in a
-  daily background job, and remembers the highest change number it removed.
+- The server deletes tombstones older than **90 days** in a daily background job, and remembers
+  the highest change number it removed. The same job deletes events older than **30 days**; clients
+  ignore older events themselves, so that deletion does not count towards the number.
 - A client whose cursor is older than that gets `resyncRequired: true`. It then throws away its
   server state (keeping the outbox), syncs from an empty cursor, and sends its outbox again.
 - A device that was offline for less than 90 days never needs this.

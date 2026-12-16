@@ -14,8 +14,8 @@ use OCA\Minnodo\Sync\Rejected;
 
 /**
  * Mutations of type list. Only the owner changes or deletes a list; the default list cannot be
- * renamed or deleted. Deleting a list deletes its tasks, and withdraws the Nextcloud notifications
- * of their reminders.
+ * renamed or deleted. Deleting a list deletes its tasks, and withdraws everyone's Nextcloud
+ * notifications about the list and its tasks.
  */
 final class ListMutations implements MutationHandler {
 	public function __construct(
@@ -23,6 +23,7 @@ final class ListMutations implements MutationHandler {
 		private readonly AccessStore $access,
 		private readonly ChangeCounter $counter,
 		private readonly ReminderService $reminders,
+		private readonly EventService $events,
 	) {
 	}
 
@@ -74,8 +75,10 @@ final class ListMutations implements MutationHandler {
 		foreach ($this->rows->liveIdsInList($tasks, $row->id) as $taskId) {
 			$this->rows->markDeleted($tasks, $taskId, $userId, $at, $this->counter->next());
 			$this->reminders->withdrawTask($taskId);
+			$this->events->withdrawTask($taskId);
 		}
 		$this->rows->markDeleted(Tables::lists(), $row->id, $userId, $at, $this->counter->next());
+		$this->events->withdrawList($row->id, null);
 		return true;
 	}
 

@@ -17,6 +17,7 @@
 	</dependencies>
 	<background-jobs>
 		<job>OCA\Minnodo\BackgroundJob\ReminderJob</job>
+		<job>OCA\Minnodo\BackgroundJob\CleanupJob</job>
 	</background-jobs>
 	<navigations>
 		<navigation>

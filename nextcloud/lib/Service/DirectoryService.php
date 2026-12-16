@@ -6,6 +6,7 @@ namespace OCA\Minnodo\Service;
 
 use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\ChangeCounter;
+use OCA\Minnodo\Db\EventStore;
 use OCA\Minnodo\Db\Row;
 use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Tables;
@@ -29,6 +30,7 @@ final class DirectoryService {
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
 		private readonly AccessService $accessService,
+		private readonly EventStore $events,
 		private readonly IUserManager $users,
 		private readonly ITimeFactory $time,
 	) {
@@ -98,6 +100,7 @@ final class DirectoryService {
 			foreach ([Tables::listPrefs(), Tables::listGroups(), Tables::taskPrefs(), Tables::categories(), Tables::settings()] as $personal) {
 				$this->rows->removeRowsOfUser($personal, $userId);
 			}
+			$this->events->removeUser($userId);
 		}, $this->db);
 	}
 

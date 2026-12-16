@@ -129,6 +129,17 @@ namespace OCA\Minnodo;
  *     displayName: string,
  * }
  *
+ * @psalm-type MinnodoEvent = array{
+ *     id: string,
+ *     type: 'memberJoined'|'listShared'|'taskAdded'|'taskCompleted'|'taskUncompleted'|'taskDeleted'|'taskAssigned',
+ *     listId: string,
+ *     taskId: ?string,
+ *     taskTitle: ?string,
+ *     actorId: string,
+ *     createdAt: string,
+ *     seq: int,
+ * }
+ *
  * @psalm-type MinnodoTaskMove = array{
  *     taskId: string,
  *     fromListId: string,
@@ -151,6 +162,7 @@ namespace OCA\Minnodo;
  *     taskPrefs: list<MinnodoTaskPref>,
  *     categories: list<MinnodoCategory>,
  *     settings: list<MinnodoSetting>,
+ *     events: list<MinnodoEvent>,
  *     taskMoves: list<MinnodoTaskMove>,
  *     people: list<MinnodoPerson>,
  * }

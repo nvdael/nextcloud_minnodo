@@ -103,8 +103,12 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
   "seq": 4817, "deletedAt": null }`.
 - A client treats an array that is missing as empty. The server sends the arrays of the data it
   has: so far `lists`, `members`, `access`, `listPrefs`, `listGroups`, `tasks`, `steps`,
-  `taskPrefs`, `categories`, `settings`, `taskMoves` and `people`.
+  `taskPrefs`, `categories`, `settings`, `events`, `taskMoves` and `people`.
   `settings` has only the settings the user changed; the others have their default.
+- An event: `{ "id": "…", "type": "taskAdded", "listId": "…", "taskId": "…",
+  "taskTitle": "Milk", "actorId": "anna", "createdAt": "…", "seq": 4819 }`. `taskId` and
+  `taskTitle` are null for `memberJoined` and `listShared`. Events have no `deletedAt`: the server
+  removes them after 30 days without a tombstone, and clients ignore events older than that.
 - 400 `invalid` when the cursor is not one the server handed out, or the limit is outside
   1–5,000.
 
@@ -176,12 +180,20 @@ must allow the administrator's limit; the administration page warns when they do
 An upload above the largest attachment gets `tooLarge`; one that does not fit in the user's
 attachment quota gets `quotaExceeded` (see [Errors](#errors)). Clients do not retry those.
 
+## Lists
+
+| Request | Does |
+|---|---|
+| `DELETE /lists/{listId}/notifications` | Withdraws the caller's Nextcloud notifications about the list: the activity in it and its sharing. The web client calls it when the user opens the list from one. |
+
+The other requests for a list are in [Sharing](#sharing); everything else goes through `/sync`.
+
 ## Tasks
 
 | Request | Does |
 |---|---|
 | `POST /tasks/{taskId}/complete` | Marks the task completed, with the server's clock. For a repeating task the server then creates the next task, as a device would (see [sync.md](sync.md#repeating-tasks)). Used by the *Mark as completed* button of a Nextcloud notification. Completing a completed task changes nothing. 404 `notFound` when the task does not exist, 403 `forbidden` without access to its list. |
-| `DELETE /tasks/{taskId}/notifications` | Withdraws the caller's Nextcloud notifications about the task. The web client calls it when the user opens the task from one. |
+| `DELETE /tasks/{taskId}/notifications` | Withdraws the caller's Nextcloud notifications about the task: its reminder and its assignment. The web client calls it when the user opens the task from one. |
 
 ## Administration
 

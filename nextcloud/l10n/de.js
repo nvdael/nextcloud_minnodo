@@ -15,6 +15,36 @@ OC.L10N.register(
         "Mark as not completed": "Als nicht erledigt markieren",
         "Mark as completed": "Als erledigt markieren",
         "Reminder: {task}": "Erinnerung: {task}",
+        "{actor} added “{task}” to {list}": "{actor} hat „{task}“ zu {list} hinzugefügt",
+        "{actor} completed “{task}” in {list}": "{actor} hat „{task}“ in {list} erledigt",
+        "{actor} marked “{task}” as not completed in {list}": "{actor} hat „{task}“ in {list} als nicht erledigt markiert",
+        "{actor} deleted “{task}” from {list}": "{actor} hat „{task}“ aus {list} gelöscht",
+        "{actor} joined {list}": "{actor} ist {list} beigetreten",
+        "{actor} assigned “{task}” to you": "{actor} hat dir „{task}“ zugewiesen",
+        "{actor} shared {list} with you": "{actor} hat {list} mit dir geteilt",
+        "Shared list activity": "Aktivität in geteilten Listen",
+        "Hear when others change a list you share, assign a task to you or share a list with you.": "Erfahre, wenn andere eine geteilte Liste ändern, dir eine Aufgabe zuweisen oder eine Liste mit dir teilen.",
+        "Show reminders and activity in shared lists in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.": "Zeige Erinnerungen und Aktivität in geteilten Listen auch in den Benachrichtigungen von Nextcloud, im Web und in den Apps von Nextcloud.",
+        "_{actor} added %n task to {list}_::_{actor} added %n tasks to {list}_": [
+            "{actor} hat %n Aufgabe zu {list} hinzugefügt",
+            "{actor} hat %n Aufgaben zu {list} hinzugefügt"
+        ],
+        "_{actor} completed %n task in {list}_::_{actor} completed %n tasks in {list}_": [
+            "{actor} hat %n Aufgabe in {list} erledigt",
+            "{actor} hat %n Aufgaben in {list} erledigt"
+        ],
+        "_{actor} marked %n task as not completed in {list}_::_{actor} marked %n tasks as not completed in {list}_": [
+            "{actor} hat %n Aufgabe in {list} als nicht erledigt markiert",
+            "{actor} hat %n Aufgaben in {list} als nicht erledigt markiert"
+        ],
+        "_{actor} deleted %n task from {list}_::_{actor} deleted %n tasks from {list}_": [
+            "{actor} hat %n Aufgabe aus {list} gelöscht",
+            "{actor} hat %n Aufgaben aus {list} gelöscht"
+        ],
+        "_{actor} made %n change in {list}_::_{actor} made %n changes in {list}_": [
+            "{actor} hat %n Änderung in {list} vorgenommen",
+            "{actor} hat %n Änderungen in {list} vorgenommen"
+        ],
         "Remind me": "Erinnere mich",
         "Remind me: {when}": "Erinnere mich: {when}",
         "Later today": "Später heute",
@@ -25,7 +55,6 @@ OC.L10N.register(
         "Reminders": "Erinnerungen",
         "Be reminded of tasks at the time you chose.": "Lass dich zur gewählten Zeit an deine Aufgaben erinnern.",
         "Also via Nextcloud notifications": "Auch über Nextcloud-Benachrichtigungen",
-        "Show reminders in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.": "Zeige Erinnerungen auch in den Benachrichtigungen von Nextcloud, im Web und in den Apps von Nextcloud.",
         "Remove importance": "Nicht mehr als wichtig markieren",
         "Mark as important": "Als wichtig markieren",
         "Delete task": "Aufgabe löschen",

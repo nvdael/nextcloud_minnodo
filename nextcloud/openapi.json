@@ -106,6 +106,7 @@
                     "taskPrefs",
                     "categories",
                     "settings",
+                    "events",
                     "taskMoves",
                     "people"
                 ],
@@ -188,6 +189,12 @@
                             "$ref": "#/components/schemas/Setting"
                         }
                     },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Event"
+                        }
+                    },
                     "taskMoves": {
                         "type": "array",
                         "items": {
@@ -220,6 +227,57 @@
                     },
                     "message": {
                         "type": "string"
+                    }
+                }
+            },
+            "Event": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "type",
+                    "listId",
+                    "taskId",
+                    "taskTitle",
+                    "actorId",
+                    "createdAt",
+                    "seq"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "memberJoined",
+                            "listShared",
+                            "taskAdded",
+                            "taskCompleted",
+                            "taskUncompleted",
+                            "taskDeleted",
+                            "taskAssigned"
+                        ]
+                    },
+                    "listId": {
+                        "type": "string"
+                    },
+                    "taskId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "taskTitle": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "actorId": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "format": "int64"
                     }
                 }
             },
@@ -946,6 +1004,105 @@
         }
     },
     "paths": {
+        "/ocs/v2.php/apps/minnodo/api/v1/lists/{listId}/notifications": {
+            "delete": {
+                "operationId": "list-withdraw-notifications",
+                "summary": "Withdraw the caller's notifications about a list",
+                "description": "The activity in the list and its sharing. The web client calls it when it opens a list from a notification, which counts as dealing with it: the notification goes from all of the caller's devices.",
+                "tags": [
+                    "list"
+                ],
+                "security": [
+                    {
+                        "bearer_auth": []
+                    },
+                    {
+                        "basic_auth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "listId",
+                        "in": "path",
+                        "description": "The list",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "OCS-APIRequest",
+                        "in": "header",
+                        "description": "Required to be true for the API request to pass",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The notifications are withdrawn, if there were any",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {
+                                                    "type": "object"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current user is not logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/ocs/v2.php/apps/minnodo/api/v1/sharees": {
             "get": {
                 "operationId": "share-sharees",
@@ -3451,8 +3608,8 @@
     },
     "tags": [
         {
-            "name": "page",
-            "description": "Serves the page that loads the web client."
+            "name": "list",
+            "description": "A list's requests outside POST /sync and sharing: those of its Nextcloud notifications. See docs/api.md#lists."
         },
         {
             "name": "share",
@@ -3465,6 +3622,10 @@
         {
             "name": "task",
             "description": "A task's requests outside POST /sync: those of its Nextcloud notifications. See docs/api.md#tasks."
+        },
+        {
+            "name": "page",
+            "description": "Serves the page that loads the web client."
         }
     ]
 }

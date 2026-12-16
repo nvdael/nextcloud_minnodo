@@ -14,7 +14,8 @@ This repository holds:
 
 **Status:** in development and not yet ready for use. The web client has lists and groups, My
 Day, the smart lists, steps, repeating tasks, reminders, themes, categories, search, keyboard
-shortcuts, sharing and settings; attachments and the Android app are still to come.
+shortcuts, sharing with notifications of what others do, and settings; attachments and the
+Android app are still to come.
 
 ## Documentation
 

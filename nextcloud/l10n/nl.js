@@ -15,6 +15,36 @@ OC.L10N.register(
         "Mark as not completed": "Markeren als niet voltooid",
         "Mark as completed": "Markeren als voltooid",
         "Reminder: {task}": "Herinnering: {task}",
+        "{actor} added “{task}” to {list}": "{actor} heeft “{task}” toegevoegd aan {list}",
+        "{actor} completed “{task}” in {list}": "{actor} heeft “{task}” voltooid in {list}",
+        "{actor} marked “{task}” as not completed in {list}": "{actor} heeft “{task}” als niet voltooid gemarkeerd in {list}",
+        "{actor} deleted “{task}” from {list}": "{actor} heeft “{task}” verwijderd uit {list}",
+        "{actor} joined {list}": "{actor} doet mee met {list}",
+        "{actor} assigned “{task}” to you": "{actor} heeft “{task}” aan je toegewezen",
+        "{actor} shared {list} with you": "{actor} heeft {list} met je gedeeld",
+        "Shared list activity": "Activiteit in gedeelde lijsten",
+        "Hear when others change a list you share, assign a task to you or share a list with you.": "Krijg een melding als anderen een gedeelde lijst wijzigen, een taak aan je toewijzen of een lijst met je delen.",
+        "Show reminders and activity in shared lists in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.": "Toon herinneringen en activiteit in gedeelde lijsten ook in de meldingen van Nextcloud, op het web en in de apps van Nextcloud.",
+        "_{actor} added %n task to {list}_::_{actor} added %n tasks to {list}_": [
+            "{actor} heeft %n taak toegevoegd aan {list}",
+            "{actor} heeft %n taken toegevoegd aan {list}"
+        ],
+        "_{actor} completed %n task in {list}_::_{actor} completed %n tasks in {list}_": [
+            "{actor} heeft %n taak voltooid in {list}",
+            "{actor} heeft %n taken voltooid in {list}"
+        ],
+        "_{actor} marked %n task as not completed in {list}_::_{actor} marked %n tasks as not completed in {list}_": [
+            "{actor} heeft %n taak als niet voltooid gemarkeerd in {list}",
+            "{actor} heeft %n taken als niet voltooid gemarkeerd in {list}"
+        ],
+        "_{actor} deleted %n task from {list}_::_{actor} deleted %n tasks from {list}_": [
+            "{actor} heeft %n taak verwijderd uit {list}",
+            "{actor} heeft %n taken verwijderd uit {list}"
+        ],
+        "_{actor} made %n change in {list}_::_{actor} made %n changes in {list}_": [
+            "{actor} heeft %n wijziging gedaan in {list}",
+            "{actor} heeft %n wijzigingen gedaan in {list}"
+        ],
         "Remind me": "Herinner me",
         "Remind me: {when}": "Herinner me: {when}",
         "Later today": "Later vandaag",
@@ -25,7 +55,6 @@ OC.L10N.register(
         "Reminders": "Herinneringen",
         "Be reminded of tasks at the time you chose.": "Krijg op het tijdstip dat je koos een herinnering aan je taken.",
         "Also via Nextcloud notifications": "Ook via Nextcloud-meldingen",
-        "Show reminders in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.": "Toon herinneringen ook in de meldingen van Nextcloud, op het web en in de apps van Nextcloud.",
         "Remove importance": "Niet meer als belangrijk markeren",
         "Mark as important": "Markeren als belangrijk",
         "Delete task": "Taak verwijderen",

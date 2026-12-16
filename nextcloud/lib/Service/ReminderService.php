@@ -8,7 +8,6 @@ use OCA\Minnodo\AppInfo\Application;
 use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\ReminderStore;
 use OCA\Minnodo\Db\RowStore;
-use OCA\Minnodo\Db\Settings;
 use OCA\Minnodo\Db\Tables;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
@@ -34,6 +33,7 @@ final class ReminderService {
 		private readonly ReminderStore $reminders,
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
+		private readonly UserSettings $settings,
 		private readonly IManager $notifications,
 		private readonly LoggerInterface $logger,
 	) {
@@ -122,12 +122,7 @@ final class ReminderService {
 		if ($this->access->role($task->string('listId'), $userId) === null) {
 			return false;
 		}
-		foreach (self::SETTINGS as $key) {
-			if (!$this->isOn($userId, $key)) {
-				return false;
-			}
-		}
-		return true;
+		return $this->settings->allOn($userId, self::SETTINGS);
 	}
 
 	private function notify(string $taskId, string $userId, int $reminderAt): bool {
@@ -161,13 +156,5 @@ final class ReminderService {
 			$notification->setObject('task', $taskId);
 		}
 		return $notification;
-	}
-
-	/**
-	 * Whether one of the user's settings that are switches is on.
-	 */
-	private function isOn(string $userId, string $key): bool {
-		$row = $this->rows->find(Tables::settings(), $key, $userId);
-		return $row === null ? (Settings::DEFAULTS[$key] ?? false) === true : Settings::fromJson($key, $row->string('value')) === true;
 	}
 }

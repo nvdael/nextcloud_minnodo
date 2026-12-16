@@ -404,13 +404,17 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 ### Activity in shared lists
 
 - **Decided:** as in To Do, members of a shared list are notified when:
-  - someone joins the list;
+  - someone joins the list by its invite link;
   - someone adds, completes, makes active again or deletes a task;
   - a task is assigned to them.
-- **Decided:** the setting *Shared list activity* turns these notifications off. Your own
-  changes never notify you.
-- **Decided:** whoever is given access to a list (as a user, through a group or by the link) is
-  notified.
+- **Decided:** the setting *Shared list activity* turns these notifications off, and those of
+  the next point too. Your own changes never notify you.
+- **Decided:** whoever is given access to a list by someone else, as a user or through a group, is
+  notified ("Anna shared 🛒 Groceries with you"). The other members are not: only joining by the
+  link tells them, so sharing with a large group does not flood them.
+- **Decided:** a task moved into a shared list counts as added for that list's members; the list
+  it left gives no notification. The next task of a repeating task is not "added", and changes the
+  server makes itself, such as handing over a list, notify no one.
 
 ### Where they appear
 
@@ -427,10 +431,12 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   and do not want everything twice.
 - **Decided:** a Nextcloud notification for a reminder has a button *Mark as completed*. For a
   repeating task the server then creates the next task, as a device would.
-- **Decided:** a Nextcloud notification opens the task in the web client, and that counts as
-  opening it: the notification disappears.
-- **Proposed:** activity by one person in one list within ten minutes is combined into one
-  notification ("Anna added 3 tasks to 🛒 Groceries").
+- **Decided:** a Nextcloud notification opens its task, or for activity and sharing its list, in
+  the web client, and that counts as opening it: the notification disappears.
+- **Decided:** activity by one person in one list within ten minutes is combined into one
+  notification, with the titles of the tasks below it. One kind of change gives "Anna added 3
+  tasks to 🛒 Groceries"; mixed changes give "Anna made 4 changes in 🛒 Groceries". A
+  notification that was opened or dismissed is not added to: the next change starts a new one.
 
 ## Search
 

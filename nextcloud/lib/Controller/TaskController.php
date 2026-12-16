@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Minnodo\Controller;
 
 use OCA\Minnodo\AppInfo\Application;
+use OCA\Minnodo\Service\EventService;
 use OCA\Minnodo\Service\ReminderService;
 use OCA\Minnodo\Service\TaskService;
 use OCA\Minnodo\Sync\Rejected;
@@ -26,6 +27,7 @@ final class TaskController extends OCSController {
 		IRequest $request,
 		private readonly TaskService $tasks,
 		private readonly ReminderService $reminders,
+		private readonly EventService $events,
 		private readonly ?string $userId,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -72,6 +74,7 @@ final class TaskController extends OCSController {
 	#[ApiRoute(verb: 'DELETE', url: '/api/v1/tasks/{taskId}/notifications')]
 	public function withdrawNotifications(string $taskId): DataResponse {
 		$this->reminders->withdraw($taskId, $this->user());
+		$this->events->withdrawAssigned($taskId, $this->user());
 		return new DataResponse([]);
 	}
 

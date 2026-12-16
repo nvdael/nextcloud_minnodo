@@ -195,7 +195,9 @@ two of them on or off on two devices merges like any two fields.
 
 ### Event (`minnodo_events`), personal
 
-Activity in shared lists, one row per recipient. Written by the server only; kept for 30 days.
+Activity in shared lists, one row per recipient. Written by the server only, and only for
+recipients who have *Shared list activity* on; kept for 30 days. See
+[the specification](spec.md#activity-in-shared-lists) for who gets which event.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -206,6 +208,11 @@ Activity in shared lists, one row per recipient. Written by the server only; kep
 | `taskTitle` | string or null | Kept so the event still reads well after the task is deleted. |
 | `actorId` | user ID | Who did it. |
 | `createdAt` | timestamp | |
+
+The server also keeps, in the same table and not sent to clients, which combined Nextcloud
+notification an event of activity belongs to (`notification`: the ID of the first event of it).
+Events have no field clocks and are never deleted by clients, so they have no `field_clock` or
+`deleted_at`.
 
 ### Tables for sync only
 

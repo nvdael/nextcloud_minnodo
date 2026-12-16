@@ -31,9 +31,14 @@ const general: { key: SwitchSettingKey, label: string }[] = [
 const notifications: { key: SwitchSettingKey, label: string, description: string }[] = [
 	{ key: 'remindersEnabled', label: t('minnodo', 'Reminders'), description: t('minnodo', 'Be reminded of tasks at the time you chose.') },
 	{
+		key: 'sharedListActivity',
+		label: t('minnodo', 'Shared list activity'),
+		description: t('minnodo', 'Hear when others change a list you share, assign a task to you or share a list with you.'),
+	},
+	{
 		key: 'nextcloudNotifications',
 		label: t('minnodo', 'Also via Nextcloud notifications'),
-		description: t('minnodo', 'Show reminders in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.'),
+		description: t('minnodo', 'Show reminders and activity in shared lists in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.'),
 	},
 ]
 const smartLists = SMART_LISTS.flatMap((smartList) => {

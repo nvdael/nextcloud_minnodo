@@ -9,7 +9,7 @@ import InviteView from './views/InviteView.vue'
 import ListView from './views/ListView.vue'
 import SearchView from './views/SearchView.vue'
 import SmartListView from './views/SmartListView.vue'
-import { withdrawNotifications } from './api/tasks.ts'
+import { withdrawListNotifications, withdrawTaskNotifications } from './api/notifications.ts'
 import { SMART_LISTS } from './model/smartLists.ts'
 
 declare module 'vue-router' {
@@ -100,14 +100,16 @@ export const router = createRouter({
 	],
 })
 
-// A Nextcloud notification links to its task with ?from=notification: opening it there withdraws
-// the notification (docs/spec.md#where-they-appear). The address then goes on without it.
+// A Nextcloud notification links to its task or list with ?from=notification: opening it there
+// withdraws the notification (docs/spec.md#where-they-appear). The address then goes on without it.
 router.beforeEach((to) => {
 	if (to.query.from !== 'notification') {
 		return true
 	}
 	if (typeof to.params.taskId === 'string') {
-		withdrawNotifications(to.params.taskId).catch(() => {})
+		withdrawTaskNotifications(to.params.taskId).catch(() => {})
+	} else if (typeof to.params.listId === 'string') {
+		withdrawListNotifications(to.params.listId).catch(() => {})
 	}
 	const query = { ...to.query }
 	delete query.from

@@ -28,7 +28,10 @@ use OCA\Minnodo\Sync\Rejected;
  *   had one on the task before it; when the server creates it, everyone's
  *   (docs/sync.md#repeating-tasks);
  * - completing or deleting a task withdraws the Nextcloud notifications of its reminders, and
- *   moving it those of the users who do not have the new list.
+ *   moving it those of the users who do not have the new list;
+ * - adding, completing, reopening, deleting and assigning a task, and moving it to another list,
+ *   are activity for the other members (docs/spec.md#activity-in-shared-lists). The next task of a
+ *   repeating task is not.
  */
 final class TaskMutations implements MutationHandler {
 	public function __construct(
@@ -38,6 +41,7 @@ final class TaskMutations implements MutationHandler {
 		private readonly TaskMoveStore $moves,
 		private readonly RepeatService $repeats,
 		private readonly ReminderService $reminders,
+		private readonly EventService $events,
 	) {
 	}
 
@@ -69,6 +73,8 @@ final class TaskMutations implements MutationHandler {
 		}
 		$this->rows->markDeleted($tasks, $row->id, $userId, $mutation->clock->millis, $this->counter->next());
 		$this->reminders->withdrawTask($row->id);
+		$this->events->withdrawTask($row->id);
+		$this->events->taskDeleted($userId, $row->string('listId'), $row->id, $row->string('title'));
 		return true;
 	}
 
@@ -109,8 +115,16 @@ final class TaskMutations implements MutationHandler {
 			FieldClocks::none()->with($clocked, $mutation->clock),
 		);
 		$previousId = $changes['previousId'] ?? null;
+		$title = $changes['title'] ?? null;
+		$title = is_string($title) ? $title : '';
 		if (is_string($previousId)) {
 			$this->repeats->moveReminders($previousId, $mutation->id, $mutation->clock->device === Clock::SERVER_DEVICE ? null : $userId);
+		} else {
+			$this->events->taskAdded($userId, $listId, $mutation->id, $title);
+		}
+		$assignee = $changes['assigneeId'] ?? null;
+		if (is_string($assignee)) {
+			$this->events->taskAssigned($userId, $listId, $mutation->id, $title, $assignee);
 		}
 	}
 
@@ -156,6 +170,29 @@ final class TaskMutations implements MutationHandler {
 			return false;
 		}
 		$this->rows->update(Tables::tasks(), $row, $winners, $clock, $this->counter->next());
+		$listId = is_string($newList) ? $newList : $currentList;
+		$title = $winners['title'] ?? null;
+		$title = is_string($title) ? $title : $row->string('title');
+		if ($listId !== $currentList) {
+			$this->events->taskAdded($userId, $listId, $row->id, $title);
+		}
+		if (array_key_exists('completedAt', $winners) && ($winners['completedAt'] === null) !== ($row->nullableInt('completedAt') === null)) {
+			if ($winners['completedAt'] === null) {
+				$this->events->taskUncompleted($userId, $listId, $row->id, $title);
+			} else {
+				$this->events->taskCompleted($userId, $listId, $row->id, $title);
+			}
+		}
+		$oldAssignee = $row->nullableString('assigneeId');
+		$newAssignee = array_key_exists('assigneeId', $winners) ? $winners['assigneeId'] : $oldAssignee;
+		if ($newAssignee !== $oldAssignee) {
+			if ($oldAssignee !== null) {
+				$this->events->withdrawAssigned($row->id, $oldAssignee);
+			}
+			if (is_string($newAssignee)) {
+				$this->events->taskAssigned($userId, $listId, $row->id, $title, $newAssignee);
+			}
+		}
 		if (is_string($newList) && $newList !== $currentList) {
 			$this->moves->record($row->id, $currentList, $this->counter->next());
 			$steps = Tables::steps();
@@ -166,6 +203,7 @@ final class TaskMutations implements MutationHandler {
 		}
 		if (($winners['completedAt'] ?? null) !== null) {
 			$this->reminders->withdrawTask($row->id);
+			$this->events->withdrawTask($row->id);
 		}
 		return true;
 	}

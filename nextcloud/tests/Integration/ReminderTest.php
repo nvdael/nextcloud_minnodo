@@ -251,7 +251,8 @@ final class ReminderTest extends SyncTestCase {
 	}
 
 	private function notificationCount(string $userId, ?string $taskId = null): int {
-		$filter = $this->notifications->createNotification()->setApp('minnodo')->setUser($userId);
+		// Only reminders: changes in a shared list also notify, of activity.
+		$filter = $this->notifications->createNotification()->setApp('minnodo')->setUser($userId)->setSubject(ReminderService::SUBJECT);
 		if ($taskId !== null) {
 			$filter->setObject('task', $taskId);
 		}

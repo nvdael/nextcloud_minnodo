@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\Tests\Integration;
 
+use OCA\Minnodo\BackgroundJob\CleanupJob;
 use OCA\Minnodo\BackgroundJob\ReminderJob;
 use OCP\App\IAppManager;
 use OCP\BackgroundJob\IJobList;
@@ -22,7 +23,8 @@ final class AppTest extends TestCase {
 		$this->assertStringEndsWith('/apps/minnodo/', $url);
 	}
 
-	public function testTheReminderJobIsRegistered(): void {
+	public function testTheBackgroundJobsAreRegistered(): void {
 		$this->assertTrue(Server::get(IJobList::class)->has(ReminderJob::class, null));
+		$this->assertTrue(Server::get(IJobList::class)->has(CleanupJob::class, null));
 	}
 }

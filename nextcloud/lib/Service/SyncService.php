@@ -7,6 +7,7 @@ namespace OCA\Minnodo\Service;
 use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\Categories;
 use OCA\Minnodo\Db\ChangeCounter;
+use OCA\Minnodo\Db\EventStore;
 use OCA\Minnodo\Db\Kind;
 use OCA\Minnodo\Db\RepeatRule;
 use OCA\Minnodo\Db\Row;
@@ -43,6 +44,7 @@ final class SyncService {
 		private readonly RowStore $rows,
 		private readonly AccessStore $access,
 		private readonly TaskMoveStore $moves,
+		private readonly EventStore $events,
 		private readonly NewUserService $newUser,
 		private readonly People $people,
 		private readonly ITimeFactory $time,
@@ -80,6 +82,7 @@ final class SyncService {
 				'taskPrefs' => [],
 				'categories' => [],
 				'settings' => [],
+				'events' => [],
 				'taskMoves' => [],
 				'people' => [],
 			];
@@ -96,6 +99,7 @@ final class SyncService {
 		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
 		$categories = $this->rows->changedForUser(Tables::categories(), $userId, $after, $upTo, $limit + 1);
 		$settings = $this->rows->changedForUser(Tables::settings(), $userId, $after, $upTo, $limit + 1);
+		$events = $this->events->changedForUser($userId, $after, $upTo, $limit + 1);
 		$taskMoves = $this->moves->changedForUser($userId, $after, $upTo, $limit + 1);
 
 		$seqs = array_merge(
@@ -109,6 +113,7 @@ final class SyncService {
 			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
 			array_map(fn (Row $row): int => $row->seq, $categories),
 			array_map(fn (Row $row): int => $row->seq, $settings),
+			array_column($events, 'seq'),
 			array_column($taskMoves, 'seq'),
 		);
 		sort($seqs);
@@ -125,6 +130,7 @@ final class SyncService {
 			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
 			$categories = array_values(array_filter($categories, fn (Row $row): bool => $row->seq <= $last));
 			$settings = array_values(array_filter($settings, fn (Row $row): bool => $row->seq <= $last));
+			$events = array_values(array_filter($events, fn (array $row): bool => $row['seq'] <= $last));
 			$taskMoves = array_values(array_filter($taskMoves, fn (array $row): bool => $row['seq'] <= $last));
 		}
 
@@ -144,8 +150,9 @@ final class SyncService {
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
 			'categories' => array_map(fn (Row $row): array => $this->categoryToApi($row), $categories),
 			'settings' => array_map(fn (Row $row): array => $this->settingToApi($row), $settings),
+			'events' => $events,
 			'taskMoves' => $taskMoves,
-			'people' => $this->people($lists, $members, $tasks, $userId),
+			'people' => $this->people($lists, $members, $tasks, $userId, array_column($events, 'actorId')),
 		];
 	}
 
@@ -337,10 +344,11 @@ final class SyncService {
 	 * @param list<Row> $lists
 	 * @param list<Row> $members
 	 * @param list<Row> $tasks
+	 * @param list<string> $others more users the response mentions, such as those who caused events
 	 * @return list<MinnodoPerson>
 	 */
-	private function people(array $lists, array $members, array $tasks, string $userId): array {
-		$ids = [];
+	private function people(array $lists, array $members, array $tasks, string $userId, array $others = []): array {
+		$ids = $others;
 		foreach ($lists as $row) {
 			$ids[] = $row->string('ownerId');
 		}

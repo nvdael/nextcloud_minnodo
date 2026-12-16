@@ -44,9 +44,9 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | Folder | Holds |
 |---|---|
 | `AppInfo/` | `Application`, which registers everything with Nextcloud (`IBootstrap`): capabilities, notifier, dashboard widget, search provider and event listeners. |
-| `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
+| `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `ListController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
 | `Service/` | The logic, see below. |
-| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the reminders that are due (`ReminderStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
+| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the events of activity (`EventStore`); the reminders that are due (`ReminderStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
 | `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, the next due date of a repeating task (`Repeat`), moving a reminder (`ReminderTime`), and the reasons a mutation is rejected. |
 | `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
 | `Dashboard/` | `MyDayWidget`. |
@@ -67,7 +67,8 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `AccessService` | Rebuilds the rows of `minnodo_access` when members or groups change, and clears the assignments of whoever loses access. Who may see or change a list is read from those rows by `Db/AccessStore`. |
 | `ShareService` | Members, invite links, joining, leaving, stopping sharing, the users of a list; searching sharees with Nextcloud's collaborator search. Every step follows the server's sharing settings (`OCP\Share\IManager`), as Nextcloud's own shares do. |
 | `People` | The display names in responses: users, groups, and "Deleted user" for a user who no longer exists. |
-| `EventService` | Writes activity events for the other members, and the Nextcloud notifications that go with them. |
+| `EventService` | Writes activity events for the other members, posts the Nextcloud notifications that go with them, combined per person and list, and withdraws them. |
+| `UserSettings` | Reads a user's own settings, such as whether they want notifications. |
 | `ReminderService` | Posts and withdraws reminder notifications, and decides whether one still applies. |
 | `RepeatService` | When a next repeating task arrives: moves the other users' reminders along, or everyone's when the server made the task. |
 | `TaskService` | Completes a task for `POST /tasks/{taskId}/complete`, and for a repeating task creates the next one as a device would. |
@@ -93,7 +94,9 @@ same transaction as the change.
   (`user_id`, `granted`); `minnodo_members` one on (`type`, `principal`), for the lists of a
   group or a user; `minnodo_lists` one on `invite_token`; `minnodo_task_moves` one on
   (`from_list_id`, `seq`); `minnodo_task_prefs` one on `reminder_at`, for the reminders that are
-  due.
+  due. `minnodo_events` has one on (`user_id`, `seq`), one on (`user_id`, `list_id`, `actor_id`,
+  `created_at`) to combine activity, one on `notification` and one on `created_at` for the
+  clean-up.
 - There are no entities or mappers. `Db/Tables` declares the fields of each synced table once;
   checking a mutation, writing a row and turning it into the API's shape all follow from that.
 - How values are stored:
@@ -114,33 +117,43 @@ same transaction as the change.
 
 Nextcloud notifications are stored through `OCP\Notification\IManager` and rendered by the
 `Notifier`. They are only created when the recipient's setting *Also via Nextcloud
-notifications* is on (and *Reminders* or *Shared list activity*, as appropriate).
+notifications* is on, and *Reminders* or *Shared list activity*, as appropriate.
 
 | Subject | Object | Text (English) | Actions |
 |---|---|---|---|
 | `reminder` | task | "Reminder: Buy milk" with the list's name | *Mark as completed* (calls `POST /tasks/{id}/complete`) |
-| `activity` | list | "Anna added 3 tasks to 🛒 Groceries", "Anna completed "Milk"", … | — |
-| `assigned` | task | "Anna assigned "Milk" to you" | — |
+| `activity` | its first event (object type `activity`) | "Anna added “Milk” to 🛒 Groceries"; combined "Anna added 3 tasks to 🛒 Groceries" or "Anna made 4 changes in 🛒 Groceries", with the titles below | — |
+| `assigned` | task | "Anna assigned “Milk” to you" with the list's name | — |
 | `shared` | list | "Anna shared 🛒 Groceries with you" | — |
 
-- Clicking a notification opens the list or task in the web client. A reminder links to
-  `/apps/minnodo/lists/<list>/tasks/<task>?from=notification`; the web client then calls
-  `DELETE /tasks/{taskId}/notifications` and drops `from` from the address. Nextcloud's
-  notifications app does not do that itself: it only follows the link.
-- A notification is withdrawn (`markProcessed`) when it no longer applies: the task is completed or
-  deleted, the reminder is changed or removed, the task moves to a list the user does not have,
-  the user loses access to the list, turns *Reminders* or *Also via Nextcloud notifications* off,
-  or opens it. Nextcloud then removes it from all of the user's devices. A notification that slips
-  through is still dropped when it is shown: the `Notifier` checks again that it applies.
-- Activity by one actor in one list within ten minutes updates one notification instead of adding
-  more.
+- Clicking a notification opens the task or the list in the web client:
+  `/apps/minnodo/lists/<list>/tasks/<task>?from=notification` for a reminder and an assignment,
+  `/apps/minnodo/lists/<list>?from=notification` for activity and sharing. The web client then
+  calls `DELETE /tasks/{taskId}/notifications` or `DELETE /lists/{listId}/notifications` and drops
+  `from` from the address. Nextcloud's notifications app does not do that itself: it only follows
+  the link.
+- `EventService` writes the events and posts their notifications in the transaction of the change
+  that caused them. An event of activity joins the recipient's notification of the same person's
+  activity in the same list when their latest event there is less than ten minutes old and the
+  notification is still there: the old notification is replaced by one with all the events. The
+  `Notifier` reads the events of a notification from `minnodo_events` (the column
+  `notification`), so its text always has all of them.
+- A notification is withdrawn (`markProcessed`) when it no longer applies:
+  - a reminder: the task is completed or deleted, the reminder is changed or removed, or the task
+    moves to a list the user does not have;
+  - an assignment: the task is completed or deleted, or assigned to someone else;
+  - every notification: the user loses access to the list, the list is deleted, the user turns
+    the setting off, or opens the notification.
+
+  Nextcloud then removes it from all of the user's devices. A notification that slips through is
+  still dropped when it is shown: the `Notifier` checks again that it applies.
 
 ## Background jobs
 
 | Job | Runs | Does |
 |---|---|---|
 | `ReminderJob` | Every 5 minutes (as often as Nextcloud's cron allows) | Posts a notification for every reminder that came due in the last 24 hours and was not handled yet, when the task is open, the user still has its list and both *Reminders* and *Also via Nextcloud notifications* are on. Each reminder is handled once, posted or not. |
-| `CleanupJob` | Daily | Deletes tombstones older than 90 days and events older than 30 days, removes attachment files without a row, and records the highest change number it removed. |
+| `CleanupJob` | Daily | Deletes events older than 30 days. Deleting tombstones older than 90 days, with the highest change number it removed, and attachment files without a row are still to come. |
 
 Minnodo needs Nextcloud's background jobs to run with the system cron, as Nextcloud recommends.
 With AJAX or webcron, reminders on the web arrive late or not at all; Android is not affected.
@@ -241,10 +254,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   My Day and the smart list that is open are always shown. A smart list that is turned off can
   still be opened by its address.
 - *Settings* at the bottom of the navigation opens the settings in `NcAppSettingsDialog`, with
-  Nextcloud's switches. A change is saved at once, as a mutation. The dialog shows only the
-  settings whose feature exists; *Shared list activity* comes with its feature. *Confirm before deleting* applies to lists, tasks and steps. *Add new tasks on top*
-  applies to tasks typed in the add bar, also their place in My Day; a promoted step still goes to
-  the bottom.
+  Nextcloud's switches. A change is saved at once, as a mutation. *Confirm before deleting*
+  applies to lists, tasks and steps. *Add new tasks on top* applies to tasks typed in the add bar,
+  also their place in My Day; a promoted step still goes to the bottom.
 - Completing a repeating task creates the next task at once, in the same place in the list, as
   [sync.md](sync.md#repeating-tasks) describes, with copies of its steps, unticked. A task that
   already has its next task, because it was completed before, gets no second one.
@@ -284,8 +296,8 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   each time the menu opens; *Pick a date & time* is the browser's own picker. A task row shows a
   bell with the reminder's day and time, and *Planned* holds tasks with only a reminder by the
   reminder's date. Completing a repeating task moves the user's own reminder to the next task.
-  The web client shows no notifications of its own: the server posts them as Nextcloud
-  notifications.
+  The web client shows no notifications of its own, of reminders or of activity: the server posts
+  them as Nextcloud notifications. It ignores the events in `/sync`, which are for Android.
 - The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
   `NcAppContent` for the list, `NcAppSidebar` for the task, `NcAppSettingsDialog` for the
   settings. Colours come from Nextcloud's theming variables, so dark mode and the server's theme

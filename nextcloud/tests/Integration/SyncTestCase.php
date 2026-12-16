@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Minnodo\Tests\Integration;
 
 use OCA\Minnodo\Db\AccessStore;
+use OCA\Minnodo\Db\EventStore;
 use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Db\TaskMoveStore;
@@ -221,10 +222,12 @@ abstract class SyncTestCase extends TestCase {
 				->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
 			$qb->executeStatement();
 		}
-		$qb = $db->getQueryBuilder();
-		$qb->delete(AccessStore::TABLE)
-			->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
-		$qb->executeStatement();
+		foreach ([AccessStore::TABLE, EventStore::TABLE] as $table) {
+			$qb = $db->getQueryBuilder();
+			$qb->delete($table)
+				->where($qb->expr()->in('user_id', $qb->createNamedParameter($users, IQueryBuilder::PARAM_STR_ARRAY)));
+			$qb->executeStatement();
+		}
 		$notifications = Server::get(IManager::class);
 		foreach ($users as $userId) {
 			$notifications->markProcessed($notifications->createNotification()->setApp('minnodo')->setUser($userId));
