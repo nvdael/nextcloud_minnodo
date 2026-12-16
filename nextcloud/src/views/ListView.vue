@@ -2,12 +2,14 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiCheckCircleOutline, mdiChevronDown, mdiChevronRight, mdiContentCopy, mdiFormatListChecks, mdiPalette, mdiPrinter } from '@mdi/js'
+import { mdiAccountMultiplePlusOutline, mdiCheckCircleOutline, mdiChevronDown, mdiChevronRight, mdiContentCopy, mdiExitToApp, mdiFormatListChecks, mdiPalette, mdiPrinter } from '@mdi/js'
+import { showError } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
+import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
@@ -15,6 +17,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AddTaskBar from '../components/AddTaskBar.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import PrintList from '../components/PrintList.vue'
+import ShareDialog from '../components/ShareDialog.vue'
 import SortBar from '../components/SortBar.vue'
 import SortMenu from '../components/SortMenu.vue'
 import TaskItem from '../components/TaskItem.vue'
@@ -23,16 +26,18 @@ import ThemeDialog from '../components/ThemeDialog.vue'
 import { deleteTaskWithUndo } from '../components/deleteTask.ts'
 import { useReorder } from '../components/drag.ts'
 import { copyName, listName } from '../components/listName.ts'
+import { peopleOf, shareErrorMessage } from '../components/sharing.ts'
 import { LIST_SORT_ORDERS } from '../components/sorting.ts'
 import { accent, tint } from '../components/themes.ts'
 import { themeOf } from '../model/themes.ts'
 import { useSyncStore } from '../store/sync.ts'
 
 /**
- * A list in the middle, on its theme: its name with the sort menu and the list's menu, the bar to
- * add a task, the tasks, and the completed tasks under their own heading (docs/spec.md#web-client).
- * In the list's own order the tasks can be dragged to another place. The list's menu also changes
- * its theme, copies it and prints it.
+ * A list in the middle, on its theme: its name with the people who have it, the Share list button,
+ * the sort menu and the list's menu, the bar to add a task, the tasks, and the completed tasks
+ * under their own heading (docs/spec.md#web-client). In the list's own order the tasks can be
+ * dragged to another place. The list's menu also changes its theme (for its owner), copies it,
+ * prints it, and lets a member leave it.
  */
 const props = defineProps<{
 	listId: string
@@ -66,6 +71,13 @@ const showCompleted = ref(true)
 const deleting = ref<Task | null>(null)
 const choosingTheme = ref(false)
 const printing = ref(false)
+const sharing = ref(false)
+const leaving = ref(false)
+
+/** The people of a shared list, for the avatars in the header; at most four are shown. */
+const people = computed(() => list.value === null || !store.isShared(list.value.id) ? [] : peopleOf(list.value))
+const AVATARS = 4
+const peopleLabel = computed(() => t('minnodo', 'People with access: {names}', { names: people.value.map((person) => person.name).join(', ') }, undefined, { escape: false, sanitize: false }))
 
 // A list that is gone, or was never there, leads back to the start.
 watch([() => store.loaded, list], ([loaded, current]) => {
@@ -109,6 +121,17 @@ async function print(): Promise<void> {
 }
 
 /**
+ * Leaves the list, which then goes from the navigation and from the screen.
+ */
+async function leave(): Promise<void> {
+	try {
+		await store.leaveList(props.listId)
+	} catch (error) {
+		showError(shareErrorMessage(error))
+	}
+}
+
+/**
  * Deletes a task, after asking when the setting Confirm before deleting is on.
  *
  * @param task the task
@@ -134,6 +157,36 @@ function askToDelete(task: Task): void {
 							<span v-if="name.emoji" aria-hidden="true">{{ name.emoji }}</span>
 							{{ name.text }}
 						</h2>
+						<button
+							v-if="people.length > 0"
+							type="button"
+							class="list-view__people"
+							:aria-label="peopleLabel"
+							:title="peopleLabel"
+							@click="sharing = true">
+							<NcAvatar
+								v-for="person in people.slice(0, AVATARS)"
+								:key="person.key"
+								:user="person.type === 'user' ? person.id : undefined"
+								:displayName="person.name"
+								:isNoUser="person.type === 'group'"
+								:iconClass="person.type === 'group' ? 'icon-group' : undefined"
+								:size="28"
+								disableMenu
+								disableTooltip
+								hideStatus />
+							<span v-if="people.length > AVATARS" class="list-view__more">+{{ people.length - AVATARS }}</span>
+						</button>
+						<NcButton
+							v-if="!list.isDefault"
+							variant="tertiary"
+							:aria-label="t('minnodo', 'Share list')"
+							:title="t('minnodo', 'Share list')"
+							@click="sharing = true">
+							<template #icon>
+								<NcIconSvgWrapper :path="mdiAccountMultiplePlusOutline" />
+							</template>
+						</NcButton>
 						<SortMenu
 							:orders="LIST_SORT_ORDERS"
 							:sortBy="pref.sortBy"
@@ -162,6 +215,12 @@ function askToDelete(task: Task): void {
 									<NcIconSvgWrapper :path="mdiPrinter" />
 								</template>
 								{{ t('minnodo', 'Print list') }}
+							</NcActionButton>
+							<NcActionButton v-if="!store.isOwner(listId)" closeAfterClick @click="leaving = true">
+								<template #icon>
+									<NcIconSvgWrapper :path="mdiExitToApp" />
+								</template>
+								{{ t('minnodo', 'Leave list') }}
 							</NcActionButton>
 						</NcActions>
 					</header>
@@ -227,6 +286,14 @@ function askToDelete(task: Task): void {
 					@confirm="deleting && deleteTaskWithUndo(deleting.id)"
 					@close="deleting = null" />
 				<ThemeDialog v-if="choosingTheme" :listId="listId" @close="choosingTheme = false" />
+				<ShareDialog v-if="sharing" :listId="listId" @close="sharing = false" />
+				<ConfirmDialog
+					v-if="leaving && list !== null"
+					:name="t('minnodo', 'Leave list')"
+					:message="t('minnodo', '“{name}” and its tasks will no longer be in your lists.', { name: listName(list).text }, undefined, { escape: false, sanitize: false })"
+					:confirmLabel="t('minnodo', 'Leave list')"
+					@confirm="leave"
+					@close="leaving = false" />
 				<PrintList v-if="printing" :listId="listId" />
 			</div>
 		</div>
@@ -274,6 +341,37 @@ function askToDelete(task: Task): void {
 	color: var(--list-accent);
 	font-size: 24px;
 	line-height: var(--default-clickable-area);
+}
+
+.list-view__people {
+	display: flex;
+	align-items: center;
+	min-height: var(--default-clickable-area);
+	padding: 0 var(--default-grid-baseline);
+	border: none;
+	border-radius: var(--border-radius-element, var(--border-radius-large));
+	background: none;
+	cursor: pointer;
+}
+
+.list-view__people:hover,
+.list-view__people:focus-visible {
+	background-color: var(--color-background-hover);
+}
+
+/* The avatars overlap a little, as in To Do. */
+.list-view__people > :not(:first-child) {
+	margin-inline-start: calc(var(--default-grid-baseline) * -2);
+}
+
+.list-view__people :deep(.avatardiv) {
+	box-shadow: 0 0 0 2px var(--color-main-background);
+}
+
+.list-view__more {
+	margin-inline-start: calc(var(--default-grid-baseline) * 2) !important;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
 }
 
 .list-view__tasks {

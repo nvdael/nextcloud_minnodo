@@ -1,8 +1,8 @@
-import type { Changes } from '../api/types.ts'
+import type { Changes, Snapshot } from '../api/types.ts'
 
 import { describe, expect, it } from 'vitest'
-import { applyMutations, emptyState, withChanges } from './state.ts'
-import { aCategory, aList, aListGroup, aListPref, aStep, aTask } from './testRows.ts'
+import { applyMutations, emptyState, withChanges, withSnapshot } from './state.ts'
+import { aCategory, aList, aListGroup, aListPref, aMember, aStep, aTask } from './testRows.ts'
 
 /**
  * A response of GET /sync.
@@ -93,6 +93,38 @@ describe('withChanges', () => {
 		expect(state.tasks.size).toBe(0)
 	})
 
+	it('keeps the members of lists, the newest copy only, and removes deleted ones', () => {
+		let state = withChanges(emptyState(), changes({
+			lists: [aList({ id: 'l1' })],
+			members: [aMember({ id: 'm1', listId: 'l1', seq: 5 }), aMember({ id: 'm2', listId: 'l1', principal: 'carl', seq: 6 })],
+		}))
+		state = withChanges(state, changes({ members: [aMember({ id: 'm1', listId: 'l1', displayName: 'Old', seq: 4 })] }))
+		expect(state.members.get('m1')?.displayName).toBe('Bram')
+		state = withChanges(state, changes({ members: [aMember({ id: 'm2', listId: 'l1', seq: 7, deletedAt: '2026-12-14T09:31:00.000Z' })] }))
+		expect([...state.members.keys()]).toEqual(['m1'])
+	})
+
+	it('removes the members of a list the user lost access to', () => {
+		let state = withChanges(emptyState(), changes({
+			lists: [aList({ id: 'l1' })],
+			members: [aMember({ id: 'm1', listId: 'l1' })],
+			access: [{ listId: 'l1', role: 'member', granted: true, seq: 2 }],
+		}))
+		state = withChanges(state, changes({ access: [{ listId: 'l1', role: 'member', granted: false, seq: 3 }] }))
+		expect(state.members.size).toBe(0)
+	})
+
+	it('removes a task that moved to a list the user does not have, with its steps', () => {
+		let state = withChanges(emptyState(), changes({
+			lists: [aList({ id: 'l1' })],
+			tasks: [aTask({ id: 't1', listId: 'l1' }), aTask({ id: 't2', listId: 'l1' })],
+			steps: [aStep({ id: 's1', taskId: 't1' })],
+		}))
+		state = withChanges(state, changes({ taskMoves: [{ taskId: 't1', fromListId: 'l1', seq: 4 }] }))
+		expect([...state.tasks.keys()]).toEqual(['t2'])
+		expect(state.steps.size).toBe(0)
+	})
+
 	it('keeps steps, the newest copy only, and removes deleted ones', () => {
 		let state = withChanges(emptyState(), changes({
 			tasks: [aTask({ id: 't1', listId: 'l1' })],
@@ -141,6 +173,41 @@ describe('withChanges', () => {
 		const state = withChanges(emptyState(), changes({ tasks: [aTask({ id: 't1', listId: 'l1' })] }))
 		withChanges(state, changes({ tasks: [aTask({ id: 't2', listId: 'l1' })] }))
 		expect(state.tasks.size).toBe(1)
+	})
+})
+
+describe('withSnapshot', () => {
+	const snapshot: Snapshot = {
+		serverTime: '2026-12-14T09:30:00.000Z',
+		lists: [aList({ id: 'l2', ownerId: 'carl', seq: 2 })],
+		members: [aMember({ id: 'm1', listId: 'l2', principal: 'anna', seq: 3 })],
+		listPrefs: [],
+		tasks: [aTask({ id: 't1', listId: 'l2', seq: 2 })],
+		steps: [aStep({ id: 's1', taskId: 't1', seq: 2 })],
+		taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-14', myDayPosition: 'a0', seq: 3 }],
+		people: [{ id: 'carl', displayName: 'Carl' }],
+	}
+
+	it('adds everything of a list the user was given', () => {
+		const given = withChanges(emptyState(), changes({ access: [{ listId: 'l2', role: 'member', granted: true, seq: 9 }] }))
+		const state = withSnapshot(given, snapshot)
+		expect([...state.lists.keys()]).toEqual(['l2'])
+		expect([...state.members.keys()]).toEqual(['m1'])
+		expect([...state.tasks.keys()]).toEqual(['t1'])
+		expect([...state.steps.keys()]).toEqual(['s1'])
+		expect(state.taskPrefs.get('t1')?.myDayDate).toBe('2026-12-14')
+		expect(state.people.get('carl')).toBe('Carl')
+	})
+
+	it('leaves out a list the user no longer has, and keeps newer rows', () => {
+		const lost = withChanges(emptyState(), changes({ access: [{ listId: 'l2', role: 'member', granted: false, seq: 9 }] }))
+		expect(withSnapshot(lost, snapshot)).toBe(lost)
+
+		const newer = withChanges(emptyState(), changes({
+			access: [{ listId: 'l2', role: 'member', granted: true, seq: 9 }],
+			tasks: [aTask({ id: 't1', listId: 'l2', title: 'Bread', seq: 8 })],
+		}))
+		expect(withSnapshot(newer, snapshot).tasks.get('t1')?.title).toBe('Bread')
 	})
 })
 

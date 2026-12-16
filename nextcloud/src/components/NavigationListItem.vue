@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ListGroup, TaskList } from '../api/types.ts'
 
-import { mdiContentCopy, mdiDelete, mdiFormatListBulleted, mdiHomeOutline, mdiPencil } from '@mdi/js'
+import { mdiAccountMultipleOutline, mdiAccountMultiplePlusOutline, mdiContentCopy, mdiDelete, mdiExitToApp, mdiFormatListBulleted, mdiHomeOutline, mdiPencil } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -17,9 +17,10 @@ import { copyName, listName } from './listName.ts'
 import { accent } from './themes.ts'
 
 /**
- * A list in the navigation, with its icon in the colour of its theme, the number of its open tasks
- * and its menu: rename and delete for its owner, duplicate for anyone, and the group to put it in
- * for anyone with groups (docs/spec.md#list-groups).
+ * A list in the navigation, with its icon in the colour of its theme, a people icon when it is
+ * shared, the number of its open tasks and its menu: share it, rename and delete it for its owner
+ * or leave it for a member, duplicate it, and the group to put it in for anyone with groups
+ * (docs/spec.md#list-groups).
  * With the setting Show right-click menus, right-clicking it opens the menu. The navigation makes
  * it draggable and a place to drop on.
  */
@@ -33,8 +34,10 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+	share: []
 	rename: []
 	delete: []
+	leave: []
 }>()
 
 const store = useSyncStore()
@@ -43,6 +46,12 @@ const name = computed(() => listName(props.list))
 const owner = computed(() => !props.list.isDefault && store.isOwner(props.list.id))
 const iconColor = computed(() => accent(themeOf(props.list.theme).accent))
 const menuOpen = ref(false)
+/**
+ * The group menu's choice for no group. Not '': Vue would turn that into true for the menu's
+ * Boolean prop, which checks every choice. Group ids are UUIDs, so none is 'none'.
+ */
+const noGroup = 'none'
+const groupChoice = computed(() => props.groupId ?? noGroup)
 
 /**
  * Copies the list, and opens the copy.
@@ -82,9 +91,21 @@ function openMenu(event: MouseEvent): void {
 			<NcIconSvgWrapper v-else :path="list.isDefault ? mdiHomeOutline : mdiFormatListBulleted" :style="{ color: iconColor }" />
 		</template>
 		<template #counter>
+			<NcIconSvgWrapper
+				v-if="store.isShared(list.id)"
+				class="list-shared"
+				:path="mdiAccountMultipleOutline"
+				:size="20"
+				:name="t('minnodo', 'Shared list')" />
 			<NcCounterBubble v-if="store.openCount(list.id) > 0" :count="store.openCount(list.id)" />
 		</template>
 		<template #actions>
+			<NcActionButton v-if="!list.isDefault" closeAfterClick @click="emit('share')">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiAccountMultiplePlusOutline" />
+				</template>
+				{{ t('minnodo', 'Share list') }}
+			</NcActionButton>
 			<template v-if="owner">
 				<NcActionButton closeAfterClick @click="emit('rename')">
 					<template #icon>
@@ -99,6 +120,12 @@ function openMenu(event: MouseEvent): void {
 					{{ t('minnodo', 'Delete list') }}
 				</NcActionButton>
 			</template>
+			<NcActionButton v-else-if="!list.isDefault" closeAfterClick @click="emit('leave')">
+				<template #icon>
+					<NcIconSvgWrapper :path="mdiExitToApp" />
+				</template>
+				{{ t('minnodo', 'Leave list') }}
+			</NcActionButton>
 			<NcActionButton closeAfterClick @click="duplicate">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiContentCopy" />
@@ -110,8 +137,8 @@ function openMenu(event: MouseEvent): void {
 				<NcActionCaption :name="t('minnodo', 'Group')" />
 				<NcActionButton
 					type="radio"
-					value=""
-					:modelValue="groupId ?? ''"
+					:value="noGroup"
+					:modelValue="groupChoice"
 					closeAfterClick
 					@update:modelValue="store.setListGroup(list.id, null)">
 					{{ t('minnodo', 'No group') }}
@@ -121,7 +148,7 @@ function openMenu(event: MouseEvent): void {
 					:key="group.id"
 					type="radio"
 					:value="group.id"
-					:modelValue="groupId ?? ''"
+					:modelValue="groupChoice"
 					closeAfterClick
 					@update:modelValue="store.setListGroup(list.id, group.id)">
 					{{ group.name }}
@@ -132,6 +159,10 @@ function openMenu(event: MouseEvent): void {
 </template>
 
 <style scoped>
+.list-shared {
+	color: var(--color-text-maxcontrast);
+}
+
 .list-emoji {
 	font-size: 18px;
 	line-height: 1;

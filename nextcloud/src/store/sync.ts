@@ -1,4 +1,4 @@
-import type { Category, ListPref, Mutation, Repeat, SortBy, Step, Task, TaskList } from '../api/types.ts'
+import type { Category, ListPref, Member, Mutation, Repeat, SortBy, Step, Task, TaskList } from '../api/types.ts'
 import type { NavigationEntry, Placed } from '../model/navigation.ts'
 import type { SettingKey, Settings } from '../model/settings.ts'
 import type { PlannedFilter, SmartListData, SmartListId } from '../model/smartLists.ts'
@@ -9,6 +9,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { getCanonicalLocale, getFirstDay } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import * as shareApi from '../api/share.ts'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { categoryColor as colorOfCategory, findCategory, nextColor, renamed, sameName, withCategory } from '../model/categories.ts'
 import { Clock } from '../model/clock.ts'
@@ -21,7 +22,7 @@ import { isFound, searchWords } from '../model/search.ts'
 import { settingsOf } from '../model/settings.ts'
 import * as smartLists from '../model/smartLists.ts'
 import { sortTasks } from '../model/sorting.ts'
-import { applyMutations, emptyState, newListPref, withChanges } from '../model/state.ts'
+import { applyMutations, emptyState, newListPref, withChanges, withSnapshot } from '../model/state.ts'
 import { uuidV4, uuidV7 } from '../model/uuid.ts'
 import { playCompletionSound } from '../sound.ts'
 
@@ -139,6 +140,17 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		return byTask
 	})
 	const stepCountsByTask = computed(() => stepCounts(view.value.steps.values()))
+	/** The members of each list who did not leave, in the order they were added. */
+	const membersByList = computed(() => {
+		const byList = new Map<string, Member[]>()
+		const members = [...server.value.members.values()]
+			.filter((member) => member.state === 'member')
+			.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.seq - b.seq)
+		for (const member of members) {
+			byList.set(member.listId, [...(byList.get(member.listId) ?? []), member])
+		}
+		return byList
+	})
 
 	const smartData = computed<SmartListData>(() => ({
 		lists: lists.value,
@@ -275,6 +287,35 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * The members of a list, users and groups, in the order they were added. Not its owner, and not
+	 * the users who left it.
+	 *
+	 * @param listId the list
+	 */
+	function membersOf(listId: string): Member[] {
+		return membersByList.value.get(listId) ?? []
+	}
+
+	/**
+	 * Whether a list has members besides its owner.
+	 *
+	 * @param listId the list
+	 */
+	function isShared(listId: string): boolean {
+		return membersOf(listId).length > 0
+	}
+
+	/**
+	 * A user's display name, as the server last sent it; "Deleted user" for one that no longer
+	 * exists comes from the server too.
+	 *
+	 * @param id the user
+	 */
+	function personName(id: string): string {
+		return server.value.people.get(id) ?? id
+	}
+
+	/**
 	 * The tasks of a list, all of them.
 	 *
 	 * @param listId the list
@@ -335,6 +376,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	let running: Promise<void> | null = null
 	let following: Promise<void> | null = null
 	let pullsStarted = 0
+	/** Lists the user was given since an earlier sync: their rows may be older than the cursor. */
+	const snapshotsDue = new Set<string>()
 
 	/**
 	 * Gets the changes from the server. The promise is kept when a sync that started after the
@@ -361,6 +404,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	async function pullAll(): Promise<void> {
 		const generation = ++pullsStarted
 		try {
+			// A sync from the start gets everything anyway.
+			let fromStart = cursor.value === ''
 			let more = true
 			while (more) {
 				const sentAt = Date.now()
@@ -370,11 +415,24 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 					// The cursor is older than the server's clean-up: start over (docs/sync.md#tombstones-and-full-resync).
 					server.value = emptyState()
 					cursor.value = ''
+					fromStart = true
+					snapshotsDue.clear()
 					continue
+				}
+				for (const row of changes.access ?? []) {
+					if (row.granted && !fromStart && !server.value.lists.has(row.listId)) {
+						snapshotsDue.add(row.listId)
+					} else if (!row.granted) {
+						snapshotsDue.delete(row.listId)
+					}
 				}
 				server.value = withChanges(server.value, changes)
 				cursor.value = changes.cursor
 				more = changes.hasMore
+			}
+			for (const listId of [...snapshotsDue]) {
+				await pullSnapshot(listId)
+				snapshotsDue.delete(listId)
 			}
 			// The server's data now has every mutation it answered before this sync started.
 			entries.value = entries.value.filter((entry) => entry.state !== 'sent' || (entry.answeredAfter ?? 0) >= generation)
@@ -382,6 +440,22 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 			offline.value = false
 		} catch {
 			setOffline()
+		}
+	}
+
+	/**
+	 * Gets everything of a list the user was just given (docs/sync.md#access-that-changes). A list
+	 * that is gone again by then is left out.
+	 *
+	 * @param listId the list
+	 */
+	async function pullSnapshot(listId: string): Promise<void> {
+		try {
+			server.value = withSnapshot(server.value, await shareApi.fetchSnapshot(listId))
+		} catch (error) {
+			if (shareApi.statusOf(error) !== 404) {
+				throw error
+			}
 		}
 	}
 
@@ -545,6 +619,82 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 */
 	function deleteList(listId: string): void {
 		mutate({ type: 'list', op: 'delete', id: listId })
+	}
+
+	/**
+	 * Adds a user or a group as a member of a list (docs/spec.md#sharing-and-assigning). Sharing
+	 * goes to the server at once, not as a mutation; the sync after it brings the result.
+	 *
+	 * @param listId the list
+	 * @param type user or group
+	 * @param principal the user's or group's ID
+	 */
+	async function addMember(listId: string, type: 'user' | 'group', principal: string): Promise<void> {
+		await shareApi.addMember(listId, type, principal)
+		await pull()
+	}
+
+	/**
+	 * Removes a member of a list.
+	 *
+	 * @param listId the list
+	 * @param memberId the member
+	 */
+	async function removeMember(listId: string, memberId: string): Promise<void> {
+		await shareApi.removeMember(listId, memberId)
+		await pull()
+	}
+
+	/**
+	 * Leaves a list someone else owns: it is gone after the sync.
+	 *
+	 * @param listId the list
+	 */
+	async function leaveList(listId: string): Promise<void> {
+		await shareApi.leaveList(listId)
+		await pull()
+	}
+
+	/**
+	 * Removes every member of a list and turns its invite link off.
+	 *
+	 * @param listId the list
+	 */
+	async function stopSharing(listId: string): Promise<void> {
+		await shareApi.stopSharing(listId)
+		await pull()
+	}
+
+	/**
+	 * Turns a list's invite link on, or makes a new one: the old one stops working.
+	 *
+	 * @param listId the list
+	 */
+	async function createInviteLink(listId: string): Promise<void> {
+		await shareApi.enableInvite(listId)
+		await pull()
+	}
+
+	/**
+	 * Turns a list's invite link off: Limit access to current members.
+	 *
+	 * @param listId the list
+	 */
+	async function turnOffInviteLink(listId: string): Promise<void> {
+		await shareApi.disableInvite(listId)
+		await pull()
+	}
+
+	/**
+	 * Joins the list of an invite link, and syncs until the user has it.
+	 *
+	 * @param token the token of the link
+	 * @return the list's ID
+	 */
+	async function joinList(token: string): Promise<string> {
+		const listId = await shareApi.joinList(token)
+		await pull()
+		return listId
 	}
 
 	/**
@@ -946,6 +1096,16 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * Assigns a task to someone who has its list, or takes the assignment away.
+	 *
+	 * @param taskId the task
+	 * @param assigneeId the user, or null
+	 */
+	function setAssignee(taskId: string, assigneeId: string | null): void {
+		mutate({ type: 'task', op: 'upsert', id: taskId, fields: { assigneeId } })
+	}
+
+	/**
 	 * Deletes a task.
 	 *
 	 * @param taskId the task
@@ -1272,6 +1432,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		stepCount,
 		isInMyDay,
 		isOwner,
+		membersOf,
+		isShared,
+		personName,
 		openCount,
 		openTasksOf,
 		completedTasksOf,
@@ -1293,6 +1456,14 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		createList,
 		renameList,
 		deleteList,
+		addMember,
+		removeMember,
+		leaveList,
+		stopSharing,
+		createInviteLink,
+		turnOffInviteLink,
+		joinList,
+		setAssignee,
 		setTheme,
 		duplicateList,
 		addTask,

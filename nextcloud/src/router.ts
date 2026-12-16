@@ -5,6 +5,7 @@ import { generateUrl } from '@nextcloud/router'
 import { createRouter, createWebHistory } from 'vue-router'
 import SuggestionsPanel from './components/SuggestionsPanel.vue'
 import TaskSidebar from './components/TaskSidebar.vue'
+import InviteView from './views/InviteView.vue'
 import ListView from './views/ListView.vue'
 import SearchView from './views/SearchView.vue'
 import SmartListView from './views/SmartListView.vue'
@@ -93,6 +94,7 @@ export const router = createRouter({
 			components: { default: SearchView, sidebar: TaskSidebar },
 			props: { default: (route) => ({ ...searchProps(route), ...taskProps(route) }), sidebar: taskProps },
 		},
+		{ path: '/invite/:token', name: 'invite', component: InviteView, props: true },
 		{ path: '/:pathMatch(.*)*', redirect: { name: 'myDay' } },
 	],
 })

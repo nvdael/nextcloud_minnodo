@@ -1,4 +1,4 @@
-import type { Access, Category, Changes, ListGroup, ListPref, Mutation, Setting, Step, Task, TaskList, TaskPref } from '../api/types.ts'
+import type { Access, Category, Changes, ListGroup, ListPref, Member, Mutation, Setting, Snapshot, Step, Task, TaskList, TaskPref } from '../api/types.ts'
 
 /**
  * The data as the server last sent it, and the same data with this tab's own changes on top.
@@ -7,6 +7,8 @@ import type { Access, Category, Changes, ListGroup, ListPref, Mutation, Setting,
 
 export interface ServerState {
 	lists: Map<string, TaskList>
+	/** The members of the lists, by member ID. Only the server changes them. */
+	members: Map<string, Member>
 	/** The user's access, by list ID. */
 	access: Map<string, Access>
 	/** The user's own settings for lists, by list ID. */
@@ -45,6 +47,7 @@ export interface View {
 export function emptyState(): ServerState {
 	return {
 		lists: new Map(),
+		members: new Map(),
 		access: new Map(),
 		listPrefs: new Map(),
 		listGroups: new Map(),
@@ -60,14 +63,15 @@ export function emptyState(): ServerState {
 /**
  * The state with a response of GET /sync merged in. A row replaces the copy only if its change
  * number is higher. Deleted rows, and lists the user lost access to, are removed with what is in
- * them. A step may come before its task, in an earlier page; once there are no more pages, steps
- * without a task are removed.
+ * them, and so are tasks that moved to a list the user does not have. A step may come before its
+ * task, in an earlier page; once there are no more pages, steps without a task are removed.
  *
  * @param state the current state, which is left unchanged
  * @param changes the response
  */
 export function withChanges(state: ServerState, changes: Changes): ServerState {
 	const lists = changes.lists ?? []
+	const members = changes.members ?? []
 	const access = changes.access ?? []
 	const listPrefs = changes.listPrefs ?? []
 	const listGroups = changes.listGroups ?? []
@@ -76,12 +80,14 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 	const taskPrefs = changes.taskPrefs ?? []
 	const categories = changes.categories ?? []
 	const settings = changes.settings ?? []
+	const taskMoves = changes.taskMoves ?? []
 	const people = changes.people ?? []
-	if ([lists, access, listPrefs, listGroups, tasks, steps, taskPrefs, categories, settings, people].every((rows) => rows.length === 0)) {
+	if ([lists, members, access, listPrefs, listGroups, tasks, steps, taskPrefs, categories, settings, taskMoves, people].every((rows) => rows.length === 0)) {
 		return state
 	}
 	const next: ServerState = {
 		lists: new Map(state.lists),
+		members: new Map(state.members),
 		access: new Map(state.access),
 		listPrefs: new Map(state.listPrefs),
 		listGroups: new Map(state.listGroups),
@@ -98,6 +104,15 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 				next.lists.set(list.id, list)
 			} else {
 				removeList(next, list.id)
+			}
+		}
+	}
+	for (const member of members) {
+		if (isNewer(member, next.members.get(member.id))) {
+			if (member.deletedAt === null) {
+				next.members.set(member.id, member)
+			} else {
+				next.members.delete(member.id)
 			}
 		}
 	}
@@ -141,6 +156,10 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 			}
 		}
 	}
+	// The server sends a task move only when the task's list is one the user does not have.
+	for (const move of taskMoves) {
+		removeTask(next, move.taskId)
+	}
 	if (!changes.hasMore) {
 		for (const step of [...next.steps.values()]) {
 			if (!next.tasks.has(step.taskId)) {
@@ -171,6 +190,22 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 		next.people.set(person.id, person.displayName)
 	}
 	return next
+}
+
+/**
+ * The state with the snapshot of a list merged in, as a response of GET /sync would be: for a list
+ * the user was just given (docs/sync.md#access-that-changes). A snapshot of a list the user no
+ * longer has is left out.
+ *
+ * @param state the current state, which is left unchanged
+ * @param snapshot the snapshot
+ */
+export function withSnapshot(state: ServerState, snapshot: Snapshot): ServerState {
+	const listId = snapshot.lists[0]?.id
+	if (listId === undefined || state.access.get(listId)?.granted !== true) {
+		return state
+	}
+	return withChanges(state, { ...snapshot, cursor: '', hasMore: false, resyncRequired: false, firstDayOfWeek: 1 })
 }
 
 /**
@@ -280,13 +315,18 @@ function isNewer(row: { seq: number }, current: { seq: number } | undefined): bo
 }
 
 /**
- * Removes a list and its tasks.
+ * Removes a list with its members and tasks.
  *
  * @param state the state to change
  * @param listId the list
  */
 function removeList(state: ServerState, listId: string): void {
 	state.lists.delete(listId)
+	for (const member of [...state.members.values()]) {
+		if (member.listId === listId) {
+			state.members.delete(member.id)
+		}
+	}
 	for (const task of [...state.tasks.values()]) {
 		if (task.listId === listId) {
 			removeTask(state, task.id)

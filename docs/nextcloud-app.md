@@ -190,7 +190,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
 | `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes, the categories and search. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, the list of keyboard shortcuts; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
+| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, assign menu, the list of keyboard shortcuts; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
 
 ### Addresses
 
@@ -306,6 +306,28 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   sidebars have their own. T and D act on the task row with the focus (its `data-task-id`), or
   else on the task in the address. When the row with the focus moves away, as a completed task
   does, the focus goes to the row after it. `ShortcutSettings.vue` lists them in the settings.
+- Sharing follows [the spec](spec.md#sharing-and-assigning). `src/api/share.ts` makes the calls
+  of [Sharing](api.md#sharing); after each one the store syncs, so the screen shows what the
+  server made of it. *Share list*, in the list's header and in its menu in the navigation, opens
+  `ShareDialog.vue`, an `NcDialog`. There the owner searches users and groups with `NcSelect`
+  and `/sharees`, Nextcloud's own search for sharing, adds and removes them, and makes, renews or
+  turns off the invite link; a member sees who has the list and can leave it. Opening the dialog
+  syncs, so whoever joined with the link is there. The header shows the avatars of the people
+  with access, and the navigation a people icon. A member's menus have *Leave list* instead of
+  rename, theme and delete.
+- `InviteView.vue`, at `/invite/<token>`, asks the server about the link and shows the list, its
+  owner and how many others have it, with *Join list*, or *Open list* for a member. A link that
+  was turned off or replaced says so.
+- A list given to the user after an earlier sync may have rows older than the cursor, so the
+  store gets its snapshot after the pages of that sync, as [sync.md](sync.md#access-that-changes)
+  describes. A snapshot that fails is tried again with the next sync. Lost access removes the
+  list and everything in it. A change to it that is still queued is not dropped beforehand: the
+  server rejects it, as it rejects any change to a list the user does not have. Members and task
+  moves come with the sync like other rows.
+- *Assign to* in the sidebar (`AssignMenu.vue`) shows in a shared list and for an assigned task.
+  Each time it opens it asks `/lists/<id>/users` who has the list, since only the server knows the
+  members of a group. A task row shows the assignee's avatar and name. In a shared list, the
+  sidebar's footer says who created the task and who completed it.
 - *Print list* uses the browser's printing. `PrintList.vue` puts a plain view of the list at the
   end of the page and marks the page with a class; its print style sheet then prints that view
   and nothing else. The view goes again after printing (`afterprint`).

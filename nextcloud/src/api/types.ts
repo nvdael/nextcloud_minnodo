@@ -14,6 +14,24 @@ export interface TaskList {
 	deletedAt: string | null
 }
 
+/**
+ * A user or group the owner gave access to a list, or a user who left a list they have through a
+ * group (docs/data-model.md#member-minnodo_members).
+ */
+export interface Member {
+	id: string
+	listId: string
+	type: 'user' | 'group'
+	/** The user's or group's ID. */
+	principal: string
+	displayName: string
+	state: 'member' | 'left'
+	addedBy: string
+	createdAt: string
+	seq: number
+	deletedAt: string | null
+}
+
 export interface Access {
 	listId: string
 	role: 'owner' | 'member'
@@ -120,6 +138,13 @@ export interface Person {
 	displayName: string
 }
 
+/** A task that moved out of a list to one the user does not have (docs/sync.md#tasks-that-leave-your-sight). */
+export interface TaskMove {
+	taskId: string
+	fromListId: string
+	seq: number
+}
+
 /**
  * The response of GET /sync. Arrays the server does not send count as empty.
  */
@@ -131,6 +156,7 @@ export interface Changes {
 	/** The user's first day of the week in Nextcloud, 0 for Sunday to 6 for Saturday. */
 	firstDayOfWeek: number
 	lists?: TaskList[]
+	members?: Member[]
 	access?: Access[]
 	listPrefs?: ListPref[]
 	listGroups?: ListGroup[]
@@ -139,7 +165,47 @@ export interface Changes {
 	taskPrefs?: TaskPref[]
 	categories?: Category[]
 	settings?: Setting[]
+	taskMoves?: TaskMove[]
 	people?: Person[]
+}
+
+/**
+ * Everything of one list, from GET /lists/{listId}/snapshot: for a list the user was just given.
+ */
+export interface Snapshot {
+	serverTime: string
+	lists: TaskList[]
+	members: Member[]
+	listPrefs: ListPref[]
+	tasks: Task[]
+	steps: Step[]
+	taskPrefs: TaskPref[]
+	people: Person[]
+}
+
+/** A user or group to share with, from Nextcloud's search for sharing. */
+export interface Sharee {
+	type: 'user' | 'group'
+	id: string
+	displayName: string
+}
+
+/** Someone who has a list: whom a task in it can be assigned to. */
+export interface ListUser {
+	id: string
+	displayName: string
+	role: 'owner' | 'member'
+}
+
+/** What an invite link is for. */
+export interface Invite {
+	listId: string
+	name: string
+	ownerId: string
+	ownerName: string
+	/** The members besides the owner. */
+	memberCount: number
+	isMember: boolean
 }
 
 /**

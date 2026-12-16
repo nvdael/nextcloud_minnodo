@@ -1,4 +1,4 @@
-import type { Category, ListGroup, ListPref, Step, Task, TaskList } from '../api/types.ts'
+import type { Category, ListGroup, ListPref, Member, Step, Task, TaskList } from '../api/types.ts'
 
 /**
  * Rows for the tests, as the server sends them.
@@ -16,6 +16,25 @@ export function aList(fields: Partial<TaskList> & { id: string }): TaskList {
 		theme: 'color:blue',
 		isDefault: false,
 		inviteToken: null,
+		createdAt: '2026-12-14T09:00:00.000Z',
+		seq: 1,
+		deletedAt: null,
+		...fields,
+	}
+}
+
+/**
+ * A member of a list: a user, unless it says otherwise.
+ *
+ * @param fields the fields that differ from a plain member
+ */
+export function aMember(fields: Partial<Member> & { id: string, listId: string }): Member {
+	return {
+		type: 'user',
+		principal: 'bram',
+		displayName: 'Bram',
+		state: 'member',
+		addedBy: 'anna',
 		createdAt: '2026-12-14T09:00:00.000Z',
 		seq: 1,
 		deletedAt: null,

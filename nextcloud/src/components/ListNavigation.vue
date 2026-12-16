@@ -4,6 +4,7 @@ import type { SmartListId } from '../model/smartLists.ts'
 import type { DragItem } from './drag.ts'
 
 import { mdiCogOutline, mdiFolderOutline, mdiFolderPlusOutline, mdiPencil, mdiPlus, mdiUngroup } from '@mdi/js'
+import { showError } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -18,9 +19,12 @@ import NavigationListItem from './NavigationListItem.vue'
 import NavigationSearch from './NavigationSearch.vue'
 import RenameDialog from './RenameDialog.vue'
 import SettingsDialog from './SettingsDialog.vue'
+import ShareDialog from './ShareDialog.vue'
 import { shownSmartLists } from '../model/smartLists.ts'
 import { useSyncStore } from '../store/sync.ts'
 import { dragged, endDrag, inUpperHalf, startDrag } from './drag.ts'
+import { listName } from './listName.ts'
+import { shareErrorMessage } from './sharing.ts'
 import { openNavigation, SHORTCUTS, useShortcut } from './shortcuts.ts'
 import { SMART_LIST_ICONS, smartListName } from './smartLists.ts'
 
@@ -58,6 +62,8 @@ const groups = computed(() => entries.value.flatMap((entry) => entry.kind === 'g
 const renaming = ref<TaskList | null>(null)
 const renamingGroup = ref<ListGroup | null>(null)
 const deleting = ref<TaskList | null>(null)
+const sharing = ref<TaskList | null>(null)
+const leaving = ref<TaskList | null>(null)
 const settingsOpen = ref(false)
 const newList = useTemplateRef<InstanceType<typeof NcAppNavigationNewItem>>('newList')
 
@@ -173,6 +179,20 @@ function deleteList(list: TaskList): void {
 		void router.push({ name: 'myDay' })
 	}
 	store.deleteList(list.id)
+}
+
+/**
+ * Leaves a list someone else owns. When it is open, the page goes back to the start once the list
+ * is gone.
+ *
+ * @param list the list
+ */
+async function leave(list: TaskList): Promise<void> {
+	try {
+		await store.leaveList(list.id)
+	} catch (error) {
+		showError(shareErrorMessage(error))
+	}
 }
 
 /**
@@ -366,8 +386,10 @@ function hintClass(id: string): Record<string, boolean> {
 					@dragover="onDragover($event, { kind: 'list', id: entry.list.id, groupId: null, isDefault: false })"
 					@dragleave="onDragleave($event, { kind: 'list', id: entry.list.id, groupId: null, isDefault: false })"
 					@drop="onDrop($event, { kind: 'list', id: entry.list.id, groupId: null, isDefault: false })"
+					@share="sharing = entry.list"
 					@rename="renaming = entry.list"
-					@delete="askToDelete(entry.list)" />
+					@delete="askToDelete(entry.list)"
+					@leave="leaving = entry.list" />
 				<NcAppNavigationItem
 					v-else
 					:class="{ ...hintClass(entry.group.id), 'navigation-first-entry': index === 0 }"
@@ -415,8 +437,10 @@ function hintClass(id: string): Record<string, boolean> {
 						@dragover="onDragover($event, { kind: 'list', id: list.id, groupId: entry.group.id, isDefault: false })"
 						@dragleave="onDragleave($event, { kind: 'list', id: list.id, groupId: entry.group.id, isDefault: false })"
 						@drop="onDrop($event, { kind: 'list', id: list.id, groupId: entry.group.id, isDefault: false })"
+						@share="sharing = list"
 						@rename="renaming = list"
-						@delete="askToDelete(list)" />
+						@delete="askToDelete(list)"
+						@leave="leaving = list" />
 				</NcAppNavigationItem>
 			</template>
 
@@ -472,6 +496,16 @@ function hintClass(id: string): Record<string, boolean> {
 		:confirmLabel="t('minnodo', 'Delete list')"
 		@confirm="deleting && deleteList(deleting)"
 		@close="deleting = null" />
+
+	<ShareDialog v-if="sharing" :listId="sharing.id" @close="sharing = null" />
+
+	<ConfirmDialog
+		v-if="leaving"
+		:name="t('minnodo', 'Leave list')"
+		:message="t('minnodo', '“{name}” and its tasks will no longer be in your lists.', { name: listName(leaving).text }, undefined, { escape: false, sanitize: false })"
+		:confirmLabel="t('minnodo', 'Leave list')"
+		@confirm="leaving && leave(leaving)"
+		@close="leaving = null" />
 </template>
 
 <style scoped>

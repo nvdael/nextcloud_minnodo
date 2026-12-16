@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Repeat } from '../api/types.ts'
 
-import { mdiCalendarRemove, mdiDelete, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiAccountRemoveOutline, mdiCalendarRemove, mdiDelete, mdiRepeatOff, mdiStar, mdiStarOutline, mdiWeatherSunnyOff, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,6 +11,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
+import AssignMenu from './AssignMenu.vue'
 import CategoryLabel from './CategoryLabel.vue'
 import CategoryMenu from './CategoryMenu.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -40,6 +41,8 @@ const route = useRoute()
 const task = computed(() => store.task(props.taskId))
 const list = computed(() => task.value === null ? null : store.list(task.value.listId))
 const completed = computed(() => (task.value?.completedAt ?? null) !== null)
+/** Whether the task's list is shared: then the task can be assigned, and shows who did what. */
+const shared = computed(() => task.value !== null && store.isShared(task.value.listId))
 
 const title = ref('')
 const editingTitle = ref(false)
@@ -154,12 +157,35 @@ const dueText = computed(() => {
 	return due ? t('minnodo', 'Due {date}', { date: dateLabel(due) }, undefined, { escape: false, sanitize: false }) : t('minnodo', 'Add due date')
 })
 const repeatText = computed(() => task.value?.repeat ? repeatLabel(task.value.repeat) : t('minnodo', 'Repeat'))
-const createdText = computed(() => task.value === null
-	? ''
-	: t('minnodo', 'Created on {date}', { date: momentLabel(task.value.createdAt) }, undefined, { escape: false, sanitize: false }))
-const completedText = computed(() => task.value?.completedAt
-	? t('minnodo', 'Completed on {date}', { date: momentLabel(task.value.completedAt) }, undefined, { escape: false, sanitize: false })
-	: '')
+const createdText = computed(() => {
+	if (task.value === null) {
+		return ''
+	}
+	const date = momentLabel(task.value.createdAt)
+	return byWhom(task.value.createdBy)
+		? t('minnodo', 'Created by {name} on {date}', { name: store.personName(task.value.createdBy), date }, undefined, { escape: false, sanitize: false })
+		: t('minnodo', 'Created on {date}', { date }, undefined, { escape: false, sanitize: false })
+})
+const completedText = computed(() => {
+	if (!task.value?.completedAt) {
+		return ''
+	}
+	const date = momentLabel(task.value.completedAt)
+	const by = task.value.completedBy
+	return by !== null && byWhom(by)
+		? t('minnodo', 'Completed by {name} on {date}', { name: store.personName(by), date }, undefined, { escape: false, sanitize: false })
+		: t('minnodo', 'Completed on {date}', { date }, undefined, { escape: false, sanitize: false })
+})
+
+/**
+ * Whether to say who did something: in a shared list, or when someone else did it, as in a list
+ * that is no longer shared.
+ *
+ * @param userId who did it
+ */
+function byWhom(userId: string): boolean {
+	return shared.value || userId !== store.userId
+}
 </script>
 
 <template>
@@ -256,6 +282,20 @@ const completedText = computed(() => task.value?.completedAt
 					@click="setRepeat(null)">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiRepeatOff" />
+					</template>
+				</NcButton>
+			</div>
+
+			<div v-if="shared || task.assigneeId !== null" class="task-details__row">
+				<AssignMenu :task="task" />
+				<NcButton
+					v-if="task.assigneeId !== null"
+					variant="tertiary"
+					:aria-label="t('minnodo', 'Remove assignment')"
+					:title="t('minnodo', 'Remove assignment')"
+					@click="store.setAssignee(task.id, null)">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiAccountRemoveOutline" />
 					</template>
 				</NcButton>
 			</div>

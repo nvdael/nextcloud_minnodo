@@ -6,6 +6,7 @@ import { mdiCalendarOutline, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutl
 import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
@@ -20,8 +21,8 @@ import { listName } from './listName.ts'
  * One task in a list: tick it, star it, open it in the sidebar, use its menu, or drag it: to
  * another place in the list, to another list or to My Day in the navigation. With the setting Show
  * right-click menus, right-clicking it opens its menu where the pointer is. Under the title:
- * whether it is in My Day, its list in a smart list, how many of its steps are done, the due date,
- * whether it repeats, whether it has a note, and its categories.
+ * whether it is in My Day, its list in a smart list, whom it is assigned to, how many of its steps
+ * are done, the due date, whether it repeats, whether it has a note, and its categories.
  */
 const props = defineProps<{
 	task: Task
@@ -48,7 +49,7 @@ const listText = computed(() => {
 	return list === null ? null : listName(list).text
 })
 const steps = computed(() => store.stepCount(props.task.id))
-const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null || steps.value !== null
+const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null || props.task.assigneeId !== null || steps.value !== null
 	|| props.task.dueDate !== null || props.task.repeat !== null || props.task.note !== '' || props.task.categories.length > 0)
 
 /** Where the task was right-clicked, while its menu is open there. */
@@ -93,6 +94,16 @@ function openMenuAt(event: MouseEvent): void {
 					{{ t('minnodo', 'My Day') }}
 				</span>
 				<span v-if="listText !== null">{{ listText }}</span>
+				<span v-if="task.assigneeId !== null" class="task__label" :title="t('minnodo', 'Assigned to {name}', { name: store.personName(task.assigneeId) }, undefined, { escape: false, sanitize: false })">
+					<NcAvatar
+						:user="task.assigneeId"
+						:displayName="store.personName(task.assigneeId)"
+						:size="16"
+						disableMenu
+						disableTooltip
+						hideStatus />
+					{{ store.personName(task.assigneeId) }}
+				</span>
 				<span v-if="steps !== null" :title="t('minnodo', 'Steps')">
 					{{ t('minnodo', '{done} of {total}', { done: steps.done, total: steps.total }) }}
 				</span>

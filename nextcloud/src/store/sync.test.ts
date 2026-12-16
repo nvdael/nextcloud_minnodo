@@ -2,17 +2,20 @@ import type { Changes, Mutation, MutationResults } from '../api/types.ts'
 
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchSnapshot } from '../api/share.ts'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { today } from '../model/dates.ts'
 import { nextStepId, nextTaskId } from '../model/repeat.ts'
-import { aCategory, aList, aListGroup, aListPref, aStep, aTask } from '../model/testRows.ts'
+import { aCategory, aList, aListGroup, aListPref, aMember, aStep, aTask } from '../model/testRows.ts'
 import { useSyncStore } from './sync.ts'
 
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'anna' }) }))
 vi.mock('../api/sync.ts', () => ({ fetchChanges: vi.fn(), sendMutations: vi.fn() }))
+vi.mock('../api/share.ts', () => ({ fetchSnapshot: vi.fn(), statusOf: () => null }))
 
 const fetchMock = vi.mocked(fetchChanges)
 const sendMock = vi.mocked(sendMutations)
+const snapshotMock = vi.mocked(fetchSnapshot)
 
 /**
  * A response of GET /sync.
@@ -63,6 +66,7 @@ beforeEach(() => {
 	setActivePinia(createPinia())
 	fetchMock.mockReset()
 	sendMock.mockReset()
+	snapshotMock.mockReset()
 })
 
 describe('the sync store', () => {
@@ -92,6 +96,64 @@ describe('the sync store', () => {
 
 		expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['', 'old', ''])
 		expect(store.lists.map((list) => list.id)).toEqual(['l1'])
+	})
+
+	it('gets everything of a list the user was given since an earlier sync', async () => {
+		const given = aList({ id: 'l2', ownerId: 'bram', name: 'Holiday' })
+		fetchMock
+			.mockResolvedValueOnce(changes({ lists: [defaultList], access: [{ listId: 'l1', role: 'owner', granted: true, seq: 1 }] }))
+			.mockResolvedValueOnce(changes({ access: [{ listId: 'l2', role: 'member', granted: true, seq: 9 }], cursor: 'c2VxOjk' }))
+		snapshotMock.mockResolvedValueOnce({
+			serverTime: new Date().toISOString(),
+			lists: [given],
+			members: [aMember({ id: 'm1', listId: 'l2', principal: 'anna' })],
+			listPrefs: [],
+			tasks: [aTask({ id: 't1', listId: 'l2', title: 'Tickets' })],
+			steps: [],
+			taskPrefs: [],
+			people: [{ id: 'bram', displayName: 'Bram' }],
+		})
+		const store = useSyncStore()
+
+		await store.pull()
+		// A first sync gets everything anyway.
+		expect(snapshotMock).not.toHaveBeenCalled()
+		await store.pull()
+
+		expect(snapshotMock.mock.calls).toEqual([['l2']])
+		expect(store.lists.map((list) => list.name)).toEqual(['Tasks', 'Holiday'])
+		expect(store.openTasksOf('l2').map((task) => task.title)).toEqual(['Tickets'])
+		expect(store.isShared('l2')).toBe(true)
+		expect(store.personName('bram')).toBe('Bram')
+	})
+
+	it('tries again at the next sync when the snapshot did not arrive', async () => {
+		fetchMock
+			.mockResolvedValueOnce(changes({ lists: [defaultList] }))
+			.mockResolvedValueOnce(changes({ access: [{ listId: 'l2', role: 'member', granted: true, seq: 9 }] }))
+			.mockResolvedValue(changes())
+		snapshotMock
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValueOnce({
+				serverTime: new Date().toISOString(),
+				lists: [aList({ id: 'l2', name: 'Holiday' })],
+				members: [],
+				listPrefs: [],
+				tasks: [],
+				steps: [],
+				taskPrefs: [],
+				people: [],
+			})
+		const store = useSyncStore()
+
+		await store.pull()
+		await store.pull()
+		expect(store.offline).toBe(true)
+		expect(store.lists.map((list) => list.name)).toEqual(['Tasks'])
+		await store.pull()
+
+		expect(snapshotMock.mock.calls).toEqual([['l2'], ['l2']])
+		expect(store.lists.map((list) => list.name)).toEqual(['Tasks', 'Holiday'])
 	})
 
 	it('shows a change at once, and keeps showing it until a sync after the answer', async () => {
