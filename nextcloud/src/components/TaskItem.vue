@@ -71,6 +71,7 @@ function openMenuAt(event: MouseEvent): void {
 <template>
 	<li
 		class="task"
+		:data-task-id="task.id"
 		:class="{ 'task--completed': completed, 'task--selected': selected, 'task--dragged': dragged?.id === task.id }"
 		draggable="true"
 		@dragstart="startDrag($event, { kind: 'task', id: task.id, listId: task.listId })"

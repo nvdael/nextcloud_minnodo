@@ -188,7 +188,18 @@
         "Search your tasks": "Durchsuche deine Aufgaben",
         "Only completed tasks match. Show them, or try other words.": "Nur erledigte Aufgaben passen. Zeig sie an, oder versuch es mit anderen Wörtern.",
         "Try other words.": "Versuch es mit anderen Wörtern.",
-        "Search finds tasks by their title, note and steps.": "Die Suche findet Aufgaben über ihren Titel, ihre Notiz und ihre Schritte."
+        "Search finds tasks by their title, note and steps.": "Die Suche findet Aufgaben über ihren Titel, ihre Notiz und ihre Schritte.",
+        "Keyboard shortcuts": "Tastaturkürzel",
+        "Add to My Day or remove from it": "Zu „Mein Tag“ hinzufügen oder daraus entfernen",
+        "Mark as completed or not completed": "Als erledigt oder nicht erledigt markieren",
+        "Sync now": "Jetzt synchronisieren",
+        "Previous or next task": "Vorherige oder nächste Aufgabe",
+        "Open the task": "Die Aufgabe öffnen",
+        "Close the task": "Die Aufgabe schließen",
+        "T and D act on the task that has the focus, or else on the task that is open.": "T und D wirken auf die Aufgabe, die den Fokus hat, sonst auf die geöffnete Aufgabe.",
+        "Keyboard shortcuts are turned off in your personal settings:": "Tastaturkürzel sind in deinen persönlichen Einstellungen deaktiviert:",
+        "Keyboard shortcuts can be turned off for all apps in your personal settings:": "Tastaturkürzel kannst du in deinen persönlichen Einstellungen für alle Apps deaktivieren:",
+        "Appearance and accessibility": "Aussehen und Barrierefreiheit"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

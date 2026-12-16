@@ -188,7 +188,18 @@
         "Search your tasks": "Zoek in je taken",
         "Only completed tasks match. Show them, or try other words.": "Alleen voltooide taken komen overeen. Toon ze, of probeer andere woorden.",
         "Try other words.": "Probeer andere woorden.",
-        "Search finds tasks by their title, note and steps.": "Zoeken vindt taken op hun titel, notitie en stappen."
+        "Search finds tasks by their title, note and steps.": "Zoeken vindt taken op hun titel, notitie en stappen.",
+        "Keyboard shortcuts": "Sneltoetsen",
+        "Add to My Day or remove from it": "Toevoegen aan Mijn dag of eruit verwijderen",
+        "Mark as completed or not completed": "Markeren als voltooid of niet voltooid",
+        "Sync now": "Nu synchroniseren",
+        "Previous or next task": "Vorige of volgende taak",
+        "Open the task": "De taak openen",
+        "Close the task": "De taak sluiten",
+        "T and D act on the task that has the focus, or else on the task that is open.": "T en D werken op de taak die de focus heeft, of anders op de taak die open is.",
+        "Keyboard shortcuts are turned off in your personal settings:": "Sneltoetsen zijn uitgeschakeld in je persoonlijke instellingen:",
+        "Keyboard shortcuts can be turned off for all apps in your personal settings:": "Sneltoetsen kun je voor alle apps uitschakelen in je persoonlijke instellingen:",
+        "Appearance and accessibility": "Weergave en toegankelijkheid"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

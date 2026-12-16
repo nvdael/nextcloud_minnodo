@@ -3,17 +3,19 @@ import type { Repeat } from '../api/types.ts'
 import type { NewTaskExtras } from '../store/sync.ts'
 
 import { t } from '@nextcloud/l10n'
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import DueDateMenu from './DueDateMenu.vue'
 import RepeatMenu from './RepeatMenu.vue'
 import { TASK_TITLE_LENGTH } from '../model/lists.ts'
 import { dateLabel } from './dates.ts'
 import { repeatLabel } from './repeat.ts'
+import { SHORTCUTS, useShortcut } from './shortcuts.ts'
 
 /**
  * The bar to add a task: type a title and press Enter. Its buttons set a due date and a repeat
  * before the task is added; they start empty again for the next task (docs/spec.md#adding-a-task).
+ * The key N goes to it.
  */
 const emit = defineEmits<{
 	add: [title: string, extras: NewTaskExtras]
@@ -22,6 +24,9 @@ const emit = defineEmits<{
 const title = ref('')
 const dueDate = ref<string | null>(null)
 const repeat = ref<Repeat | null>(null)
+const field = useTemplateRef<InstanceType<typeof NcTextField>>('field')
+
+useShortcut(SHORTCUTS.newTask, () => field.value?.focus())
 
 /**
  * Adds the task typed, unless the title is empty.
@@ -48,6 +53,7 @@ function add(): void {
 <template>
 	<form class="add-task" @submit.prevent="add">
 		<NcTextField
+			ref="field"
 			v-model="title"
 			class="add-task__title"
 			:label="t('minnodo', 'Add a task')"

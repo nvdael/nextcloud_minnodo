@@ -7,9 +7,11 @@ import { RouterView } from 'vue-router'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import ListNavigation from './components/ListNavigation.vue'
+import { useTaskShortcuts } from './components/shortcuts.ts'
 import { useSyncStore } from './store/sync.ts'
 
 const store = useSyncStore()
+useTaskShortcuts()
 
 store.onProblem((problem) => {
 	showError(problem === 'rejected'

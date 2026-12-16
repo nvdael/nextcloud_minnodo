@@ -482,7 +482,22 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   - **the task on the right**: a sidebar with all its fields, opened by clicking a task.
 - **Decided:** drag and drop for tasks (to another list, to My Day, to reorder) and for lists
   and groups.
-- **Decided:** keyboard shortcuts as in To Do on the web.
+- **Decided:** keyboard shortcuts as in To Do. A browser keeps Ctrl+N, Ctrl+T and the like for
+  itself, and Ctrl+F is Nextcloud's own search, so the web client takes To Do's letters without
+  Ctrl:
+  - **N** goes to the bar to add a task; **L** starts a new list;
+  - **T** adds a task to My Day or takes it out of it; **D** marks it as completed or not
+    completed. Both act on the task that has the focus, or else on the task open on the right;
+  - **F** goes to the search field; **R** syncs at once;
+  - the **arrow keys** go to the task above or below, **Enter** opens it, and **Escape** closes
+    the task or the suggestions on the right.
+
+  To Do's Ctrl+V and Ctrl+1 are left out: pasting is the browser's, and Nextcloud has its own
+  button to open and close the navigation.
+- **Decided:** the shortcuts do nothing while you type in a field or while a dialog or a menu is
+  open. Nextcloud's setting *Disable all keyboard shortcuts*, under *Appearance and
+  accessibility*, turns them off; Minnodo has no setting of its own for them. The settings list
+  them.
 - **Proposed:** every list and task has its own address, so it can be bookmarked and linked to.
 - **Decided:** while the tab is open, changes by others show up within a few seconds.
 

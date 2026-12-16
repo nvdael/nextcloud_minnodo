@@ -2,14 +2,15 @@
 import { emit } from '@nextcloud/event-bus'
 import { t } from '@nextcloud/l10n'
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
-import { ref, watch } from 'vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NcAppNavigationSearch from '@nextcloud/vue/components/NcAppNavigationSearch'
+import { openNavigation, SHORTCUTS, useShortcut } from './shortcuts.ts'
 
 /**
  * The search field at the top of the navigation (docs/spec.md#search). Typing shows the results at
  * their own address, which follows what is typed; emptying the field goes back to where the user
- * was. Opening anything else empties it.
+ * was. Opening anything else empties it. The key F goes to it.
  */
 const route = useRoute()
 const router = useRouter()
@@ -44,6 +45,15 @@ watch(() => [route.name, route.query.q] as const, ([, q]) => {
 	}
 })
 
+const field = useTemplateRef<InstanceType<typeof NcAppNavigationSearch>>('field')
+
+// F, as Ctrl+F in To Do; Ctrl+F itself stays Nextcloud's, for its own search.
+useShortcut(SHORTCUTS.search, async () => {
+	openNavigation()
+	await nextTick()
+	field.value?.$el.querySelector('input')?.focus()
+})
+
 /**
  * On a phone, closes the navigation, which covers the results.
  */
@@ -56,6 +66,7 @@ function showResults(): void {
 
 <template>
 	<NcAppNavigationSearch
+		ref="field"
 		v-model="query"
 		:label="t('minnodo', 'Search')"
 		@keydown.enter="showResults" />

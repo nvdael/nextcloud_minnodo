@@ -11,13 +11,24 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import { useSyncStore } from '../store/sync.ts'
 import { dateLabel, isOverdue } from './dates.ts'
 import { listName } from './listName.ts'
+import { useShortcut } from './shortcuts.ts'
 import { suggestionGroupName } from './smartLists.ts'
 
 /**
  * The suggestions for My Day on the right: tasks to add to it, in groups (docs/spec.md#my-day).
+ * Escape closes them.
  */
 const store = useSyncStore()
 const router = useRouter()
+
+/**
+ * Closes the suggestions, back to My Day.
+ */
+function close(): void {
+	void router.push({ name: 'myDay' })
+}
+
+useShortcut('Escape', close)
 
 /**
  * The name of a task's list.
@@ -34,7 +45,7 @@ function listText(task: Task): string {
 	<NcAppSidebar
 		:name="t('minnodo', 'Suggestions')"
 		:subname="t('minnodo', 'Tasks to add to My Day')"
-		@close="router.push({ name: 'myDay' })">
+		@close="close">
 		<div class="suggestions">
 			<section v-for="group in store.suggestions" :key="group.group">
 				<h3 class="suggestions__heading">

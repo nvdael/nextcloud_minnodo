@@ -187,7 +187,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
 | `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes, the categories and search. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings; `drag.ts`, the dragging they share. |
+| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, the list of keyboard shortcuts; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
 
 ### Addresses
 
@@ -296,6 +296,13 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   `router.replace`, so one Back leaves the search. A task opened from the results keeps `q` in its
   address, and so does closing the sidebar. On a phone, Enter closes the navigation, which covers
   the results (`toggle-navigation` on `@nextcloud/event-bus`).
+- Keyboard shortcuts use `useHotKey` from `@nextcloud/vue`, which leaves keys typed in a field
+  or behind a dialog alone and follows Nextcloud's setting that turns shortcuts off.
+  `src/components/shortcuts.ts` adds that they wait while a menu is open, and holds the shortcuts
+  for tasks, which `App.vue` uses; the add bar, the navigation, the search field and the
+  sidebars have their own. T and D act on the task row with the focus (its `data-task-id`), or
+  else on the task in the address. When the row with the focus moves away, as a completed task
+  does, the focus goes to the row after it. `ShortcutSettings.vue` lists them in the settings.
 - *Print list* uses the browser's printing. `PrintList.vue` puts a plain view of the list at the
   end of the page and marks the page with a class; its print style sheet then prints that view
   and nothing else. The view goes again after printing (`afterprint`).

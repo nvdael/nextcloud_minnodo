@@ -7,6 +7,7 @@ import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection
 import NcFormBox from '@nextcloud/vue/components/NcFormBox'
 import NcFormBoxSwitch from '@nextcloud/vue/components/NcFormBoxSwitch'
 import CategorySettings from './CategorySettings.vue'
+import ShortcutSettings from './ShortcutSettings.vue'
 import { SMART_LIST_SETTINGS, SMART_LISTS } from '../model/smartLists.ts'
 import { useSyncStore } from '../store/sync.ts'
 import { smartListName } from './smartLists.ts'
@@ -63,6 +64,9 @@ const smartLists = SMART_LISTS.flatMap((smartList) => {
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="categories" :name="t('minnodo', 'Categories')">
 			<CategorySettings />
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="shortcuts" :name="t('minnodo', 'Keyboard shortcuts')">
+			<ShortcutSettings />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>

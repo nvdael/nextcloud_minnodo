@@ -138,6 +138,7 @@ The same words in the web client, the notifications and the Android app.
 | Print list | Lijst afdrukken | Liste drucken |
 | Sort / Sorted by … | Sorteren / Gesorteerd op … | Sortieren / Nach … sortiert |
 | Search / Searching for “…” | Zoeken / Zoeken naar “…” | Suchen / Suche nach „…“ |
+| Keyboard shortcuts (Nextcloud's own words) | Sneltoetsen | Tastaturkürzel |
 | Importance, Due date, Alphabetically, Creation date (sort choices) | Belangrijkheid, Vervaldatum, Alfabetisch, Aanmaakdatum | Wichtigkeit, Fälligkeitsdatum, Alphabetisch, Erstellungsdatum |
 | Hide completed tasks / Show completed tasks | Voltooide taken verbergen / Voltooide taken tonen | Erledigte Aufgaben ausblenden / Erledigte Aufgaben anzeigen |
 | New group / Ungroup lists | Nieuwe groep / Groep opheffen | Neue Gruppe / Gruppe auflösen |

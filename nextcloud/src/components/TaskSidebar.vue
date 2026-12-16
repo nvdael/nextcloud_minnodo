@@ -23,9 +23,11 @@ import { dateLabel, isOverdue, momentLabel } from './dates.ts'
 import { deleteTaskWithUndo } from './deleteTask.ts'
 import { listName } from './listName.ts'
 import { repeatLabel } from './repeat.ts'
+import { useShortcut } from './shortcuts.ts'
 
 /**
  * The task on the right: all its fields, opened by clicking a task (docs/spec.md#web-client).
+ * Escape closes it.
  */
 const props = defineProps<{
 	taskId: string
@@ -76,6 +78,8 @@ watch([() => store.loaded, task], ([loaded, current]) => {
 function close(): void {
 	void router.push({ path: route.path.replace(/\/tasks\/[^/]+$/, '') || '/', query: route.query })
 }
+
+useShortcut('Escape', close)
 
 /**
  * Saves the title, unless it is empty.

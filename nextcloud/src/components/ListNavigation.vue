@@ -5,7 +5,7 @@ import type { DragItem } from './drag.ts'
 
 import { mdiCogOutline, mdiFolderOutline, mdiFolderPlusOutline, mdiPencil, mdiPlus, mdiUngroup } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
@@ -21,6 +21,7 @@ import SettingsDialog from './SettingsDialog.vue'
 import { shownSmartLists } from '../model/smartLists.ts'
 import { useSyncStore } from '../store/sync.ts'
 import { dragged, endDrag, inUpperHalf, startDrag } from './drag.ts'
+import { openNavigation, SHORTCUTS, useShortcut } from './shortcuts.ts'
 import { SMART_LIST_ICONS, smartListName } from './smartLists.ts'
 
 /**
@@ -29,7 +30,7 @@ import { SMART_LIST_ICONS, smartListName } from './smartLists.ts'
  *
  * Lists and groups can be dragged to another place, and a list into a group. A task dragged from
  * the list in the middle can be dropped on another list, to move it there, or on My Day, to add it
- * to My Day (docs/spec.md#working-with-tasks).
+ * to My Day (docs/spec.md#working-with-tasks). The key L starts a new list.
  */
 const store = useSyncStore()
 const router = useRouter()
@@ -58,6 +59,13 @@ const renaming = ref<TaskList | null>(null)
 const renamingGroup = ref<ListGroup | null>(null)
 const deleting = ref<TaskList | null>(null)
 const settingsOpen = ref(false)
+const newList = useTemplateRef<InstanceType<typeof NcAppNavigationNewItem>>('newList')
+
+useShortcut(SHORTCUTS.newList, async () => {
+	openNavigation()
+	await nextTick()
+	newList.value?.handleNewItem()
+})
 /** The group whose menu is open, if any. */
 const groupMenu = ref<string | null>(null)
 
@@ -413,6 +421,7 @@ function hintClass(id: string): Record<string, boolean> {
 			</template>
 
 			<NcAppNavigationNewItem
+				ref="newList"
 				:class="{ 'navigation-first-entry': entries.length === 0 }"
 				:name="t('minnodo', 'New list')"
 				:editPlaceholder="t('minnodo', 'New list')"
