@@ -6,6 +6,7 @@ namespace OCA\Minnodo\Tests\Integration;
 
 use OCA\Minnodo\Controller\AttachmentController;
 use OCA\Minnodo\Db\Row;
+use OCA\Minnodo\Service\AdminSettings;
 use OCA\Minnodo\Service\AttachmentError;
 use OCA\Minnodo\Service\AttachmentService;
 use OCP\AppFramework\Http;
@@ -108,13 +109,13 @@ final class AttachmentTest extends SyncTestCase {
 		$listId = $this->makeList(self::ANNA);
 		$taskId = $this->makeTask(self::ANNA, $listId);
 		$this->share($listId, self::BRAM);
-		$config = Server::get(IAppConfig::class);
+		$settings = Server::get(AdminSettings::class);
 
-		$config->setValueInt('minnodo', AttachmentService::MAX_SIZE_KEY, 10);
+		$settings->setMaxAttachmentSize(10);
 		$this->assertError('tooLarge', fn () => $this->upload(self::ANNA, $taskId, 'big.txt', '12345678901'));
 		$this->assertSame(10, $this->upload(self::ANNA, $taskId, 'fits.txt', '1234567890')->int('size'));
 
-		$config->setValueInt('minnodo', AttachmentService::QUOTA_KEY, 15);
+		$settings->setAttachmentQuota(15);
 		$this->assertError('quotaExceeded', fn () => $this->upload(self::ANNA, $taskId, 'more.txt', '123456'));
 		// The quota counts what each user added, in every list.
 		$bram = $this->upload(self::BRAM, $taskId, 'bram.txt', '1234567890');
@@ -233,7 +234,7 @@ final class AttachmentTest extends SyncTestCase {
 		$this->assertErrorResponse(Http::STATUS_REQUEST_ENTITY_TOO_LARGE, 'tooLarge', $this->controller(self::ANNA, [
 			'name' => 'big.bin', 'type' => '', 'tmp_name' => '', 'error' => UPLOAD_ERR_INI_SIZE, 'size' => 0,
 		])->upload($taskId, self::newId()));
-		Server::get(IAppConfig::class)->setValueInt('minnodo', AttachmentService::QUOTA_KEY, 5);
+		Server::get(AdminSettings::class)->setAttachmentQuota(5);
 		$this->assertErrorResponse(Http::STATUS_INSUFFICIENT_STORAGE, 'quotaExceeded', $this->controller(self::ANNA, [
 			'name' => 'more.txt', 'type' => '', 'tmp_name' => $this->tempFile('more'), 'error' => UPLOAD_ERR_OK, 'size' => 4,
 		])->upload($taskId, self::newId()));
@@ -300,7 +301,7 @@ final class AttachmentTest extends SyncTestCase {
 
 	private function resetLimits(): void {
 		$config = Server::get(IAppConfig::class);
-		$config->deleteKey('minnodo', AttachmentService::MAX_SIZE_KEY);
-		$config->deleteKey('minnodo', AttachmentService::QUOTA_KEY);
+		$config->deleteKey('minnodo', AdminSettings::MAX_ATTACHMENT_SIZE_KEY);
+		$config->deleteKey('minnodo', AdminSettings::ATTACHMENT_QUOTA_KEY);
 	}
 }

@@ -19,6 +19,10 @@
 		<job>OCA\Minnodo\BackgroundJob\ReminderJob</job>
 		<job>OCA\Minnodo\BackgroundJob\CleanupJob</job>
 	</background-jobs>
+	<settings>
+		<admin>OCA\Minnodo\Settings\Admin</admin>
+		<admin-section>OCA\Minnodo\Settings\AdminSection</admin-section>
+	</settings>
 	<navigations>
 		<navigation>
 			<name>Minnodo</name>

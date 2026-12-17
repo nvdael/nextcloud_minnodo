@@ -14,8 +14,9 @@ This repository holds:
 
 **Status:** in development and not yet ready for use. The web client has lists and groups, My
 Day, the smart lists, steps, repeating tasks, reminders, themes, categories, files, search,
-keyboard shortcuts, sharing with notifications of what others do, and settings; the Android app
-is still to come.
+keyboard shortcuts, sharing with notifications of what others do, and settings, and Nextcloud
+shows My Day on its dashboard, finds tasks in its search and has an administration page for
+Minnodo; the Android app is still to come.
 
 ## Documentation
 

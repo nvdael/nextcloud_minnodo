@@ -8,6 +8,7 @@ use OCA\Minnodo\AppInfo\Application;
 use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Service\EventService;
+use OCA\Minnodo\Service\ListName;
 use OCA\Minnodo\Service\ReminderService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -203,12 +204,8 @@ final class Notifier implements INotifier {
 			->setRichSubject($subject, $parameters);
 	}
 
-	/**
-	 * A list's name as the user sees it: the default list is Tasks in their language.
-	 */
 	private function listName(string $listId, IL10N $l): string {
-		$list = $this->rows->find(Tables::lists(), $listId);
-		return $list === null || $list->bool('isDefault') ? $l->t('Tasks') : $list->string('name');
+		return ListName::of($this->rows->find(Tables::lists(), $listId), $l);
 	}
 
 	// The web client withdraws a notification when it opens the list or the task from it.

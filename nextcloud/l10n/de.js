@@ -295,7 +295,21 @@ OC.L10N.register(
         "Adding…": "Wird hinzugefügt…",
         "“{name}” is larger than {size}.": "„{name}“ ist größer als {size}.",
         "“{name}” does not fit in the space for your files.": "„{name}“ passt nicht in den Platz für deine Dateien.",
-        "“{name}” could not be added.": "„{name}“ konnte nicht hinzugefügt werden."
+        "“{name}” could not be added.": "„{name}“ konnte nicht hinzugefügt werden.",
+        "Open Minnodo": "Minnodo öffnen",
+        "For everyone who uses Minnodo on this server.": "Für alle, die Minnodo auf diesem Server nutzen.",
+        "The settings could not be loaded.": "Die Einstellungen konnten nicht geladen werden.",
+        "Sync interval (seconds)": "Synchronisierungsintervall (Sekunden)",
+        "How often an open app looks for changes, from {min} to {max} seconds.": "Wie oft eine geöffnete App nach Änderungen sucht, von {min} bis {max} Sekunden.",
+        "Largest attachment (MB)": "Größter Anhang (MB)",
+        "A whole number of MB, at least 1.": "Eine ganze Zahl in MB, mindestens 1.",
+        "PHP accepts uploads up to {size}, so larger files cannot be added. Raise upload_max_filesize and post_max_size to allow more.": "PHP nimmt Uploads bis {size} an, größere Dateien können daher nicht hinzugefügt werden. Erhöhe upload_max_filesize und post_max_size, um mehr zu erlauben.",
+        "No limit for attachments per user": "Kein Limit für Anhänge pro Benutzer",
+        "Space for attachments per user (GB)": "Platz für Anhänge pro Benutzer (GB)",
+        "A number of GB above 0, with at most one decimal.": "Eine Zahl in GB über 0, mit höchstens einer Nachkommastelle.",
+        "No limit until you enter a size.": "Kein Limit, bis du eine Größe eingibst.",
+        "Background jobs do not run with cron, so reminders may come late.": "Hintergrundaufgaben laufen nicht mit Cron, daher können Erinnerungen zu spät kommen.",
+        "Open the basic settings": "Grundeinstellungen öffnen"
     },
     "nplurals=2; plural=(n != 1);"
 );

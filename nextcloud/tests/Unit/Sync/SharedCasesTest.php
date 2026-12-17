@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\Tests\Unit\Sync;
 
+use OCA\Minnodo\Sync\MyDay;
 use OCA\Minnodo\Sync\ReminderTime;
 use OCA\Minnodo\Sync\Repeat;
+use OCA\Minnodo\Sync\Search;
 use OCA\Minnodo\Sync\Timestamp;
 use OCA\Minnodo\Tests\TestData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The rules the server shares with the clients, against the cases of testdata/: repeating tasks
- * and moving reminders.
+ * The rules the server shares with the clients, against the cases of testdata/: repeating tasks,
+ * moving reminders, search, and My Day for the dashboard widget.
  *
  * @psalm-import-type MinnodoRepeat from \OCA\Minnodo\ResponseDefinitions
  */
@@ -70,6 +72,79 @@ final class SharedCasesTest extends TestCase {
 	}
 
 	/**
+	 * @return iterable<string, array{array<array-key, mixed>}>
+	 */
+	public static function searches(): iterable {
+		foreach (self::list(TestData::load('search')['cases'] ?? null) as $i => $case) {
+			yield "#$i " . json_encode($case['query'] ?? null) => [$case];
+		}
+	}
+
+	/**
+	 * @param array<array-key, mixed> $case
+	 */
+	#[DataProvider('searches')]
+	public function testSearch(array $case): void {
+		$found = Search::isFound(
+			(string)$case['title'],
+			(string)$case['note'],
+			self::strings($case['steps'] ?? null),
+			Search::words((string)$case['query']),
+		);
+		$this->assertSame($case['found'], $found);
+	}
+
+	/**
+	 * The cases of testdata/smart-lists.json that check My Day.
+	 *
+	 * @return iterable<string, array{array<array-key, mixed>, array<array-key, mixed>}>
+	 */
+	public static function myDays(): iterable {
+		$data = TestData::load('smart-lists');
+		$defaults = is_array($data['taskDefaults'] ?? null) ? $data['taskDefaults'] : [];
+		foreach (self::list($data['cases'] ?? null) as $case) {
+			$expect = $case['expect'] ?? null;
+			if (is_array($expect) && array_key_exists('myDay', $expect)) {
+				yield (string)$case['name'] => [$case, $defaults];
+			}
+		}
+	}
+
+	/**
+	 * @param array<array-key, mixed> $case
+	 * @param array<array-key, mixed> $defaults
+	 */
+	#[DataProvider('myDays')]
+	public function testMyDay(array $case, array $defaults): void {
+		$tasks = [];
+		foreach (self::list($case['tasks'] ?? null) as $task) {
+			$task = array_merge($defaults, $task);
+			$tasks[] = [
+				'id' => (string)$task['id'],
+				'important' => $task['important'] === true,
+				'dueDate' => is_string($task['dueDate']) ? $task['dueDate'] : null,
+				'completed' => $task['completedAt'] !== null,
+			];
+		}
+		$prefs = [];
+		foreach (self::list($case['taskPrefs'] ?? null) as $pref) {
+			$prefs[(string)$pref['taskId']] = [
+				'myDayDate' => is_string($pref['myDayDate'] ?? null) ? $pref['myDayDate'] : null,
+				'myDayPosition' => is_string($pref['myDayPosition'] ?? null) ? $pref['myDayPosition'] : null,
+			];
+		}
+		$settings = is_array($case['settings'] ?? null) ? $case['settings'] : [];
+		$expect = is_array($case['expect'] ?? null) ? $case['expect'] : [];
+		$this->assertSame($expect['myDay'] ?? null, MyDay::open(
+			$tasks,
+			$prefs,
+			(string)$case['today'],
+			($settings['starredToTop'] ?? true) === true,
+			($settings['dueTodayInMyDay'] ?? false) === true,
+		));
+	}
+
+	/**
 	 * @param callable(array<array-key, mixed>): string $name
 	 * @return iterable<string, array{array<array-key, mixed>}>
 	 */
@@ -87,5 +162,15 @@ final class SharedCasesTest extends TestCase {
 			throw new \RuntimeException('The test cases are not a list');
 		}
 		return array_values(array_filter($cases, 'is_array'));
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function strings(mixed $values): array {
+		if (!is_array($values)) {
+			throw new \RuntimeException('The values are not a list');
+		}
+		return array_values(array_filter($values, 'is_string'));
 	}
 }

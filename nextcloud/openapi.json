@@ -4083,6 +4083,10 @@
     },
     "tags": [
         {
+            "name": "admin",
+            "description": "The administrator's settings, for the administration page. See docs/api.md#administration. Nextcloud lets only administrators in, and the groups they handed the page to."
+        },
+        {
             "name": "attachment",
             "description": "Uploading and downloading the files of tasks (docs/api.md#attachments). Deleting one is a mutation."
         },

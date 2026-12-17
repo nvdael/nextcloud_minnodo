@@ -274,14 +274,12 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   Files. They do not count towards the user's storage quota.
 - **Decided:** on Android a file is downloaded only when you open it, and kept in a cache. A
   file added without a connection is uploaded as soon as there is one.
-- **Proposed:** the administrator can change the 25 MB limit.
+- **Decided:** the administrator can change the 25 MB limit (see
+  [Administrator settings](#administrator-settings)).
 - **Decided:** the administrator can set how much space a user's attachments may take in total.
 - **Proposed:** it counts the attachments the user added, in all lists, shared lists included.
   There is no limit by default. A file that does not fit is refused, and the app says why; the
   files already there stay.
-- **Proposed:** until the administration page is there (see
-  [Administrator settings](#administrator-settings)), the administrator sets both limits with
-  `occ`; see [the Nextcloud app](nextcloud-app.md#administration-settings).
 - **Proposed:** a file's name has at most 255 characters, without folders. The server gives the
   file its type from the name.
 - **Proposed:** *Add file* (a paperclip) in a task's details comes after the categories and
@@ -505,11 +503,18 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 ### Administrator settings
 
-- **Decided:** the app has a page in Nextcloud's administration settings.
-- **Proposed:** on it:
+- **Decided:** the app has a page in Nextcloud's administration settings, in a section
+  *Minnodo* of its own. An administrator can hand it to a group, as Nextcloud allows for its own
+  pages.
+- **Decided:** on it:
   - **sync interval** while an app is open: 5 seconds by default, from 2 to 60;
-  - **largest attachment**: 25 MB by default;
-  - **attachments per user**, in total: no limit by default.
+  - **largest attachment**, in MB: 25 MB by default;
+  - **attachments per user**, in total, in GB: no limit by default.
+- **Decided:** a change is saved as soon as you leave the field. A value that is not valid is not
+  saved, and the field says why.
+- **Decided:** the page warns when PHP accepts smaller uploads than the largest attachment, and
+  when Nextcloud's background jobs do not run with cron, so that reminders may come late. That
+  warning links to the basic settings.
 
 ## Web client
 
@@ -577,7 +582,15 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   - a **dashboard widget** showing My Day;
   - **unified search**: tasks can be found with Nextcloud's search bar;
   - **cleaning up** after a deleted user (see [Users that are deleted](#users-that-are-deleted));
-  - an **administration settings** page.
+  - an **administration settings** page (see [Administrator settings](#administrator-settings)).
+- **Decided:** the dashboard widget shows the open tasks of today's My Day in the order of My
+  Day, at most seven, each with the name of its list and a star when it is starred. Clicking one
+  opens it in the web client. With nothing in My Day it says *Focus on your day*. A button opens
+  Minnodo. It has no checkboxes.
+- **Decided:** unified search finds tasks as [Search](#search) does, in all your lists. Open
+  tasks come first, by due date with those without one last; then completed tasks, the last
+  completed first. Each result shows the name of its list with the due date, or *Completed*.
+  Clicking one opens it in the web client. Inside Minnodo, its results come first.
 - **Decided:** later: link previews and the smart picker, the Activity app, creating tasks from
   Talk or Mail, and user migration. See [Later](#later).
 

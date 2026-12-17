@@ -247,6 +247,14 @@ namespace OCA\Minnodo;
  *     maxAttachmentSize: int,
  * }
  *
+ * @psalm-type MinnodoAdminSettings = array{
+ *     pollInterval: int,
+ *     maxAttachmentSize: int,
+ *     attachmentQuota: ?int,
+ *     phpUploadLimit: ?int,
+ *     backgroundJobsMode: string,
+ * }
+ *
  * @psalm-suppress UnusedClass It only holds the types, which the other classes import.
  */
 final class ResponseDefinitions {

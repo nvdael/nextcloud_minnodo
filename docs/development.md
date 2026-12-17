@@ -90,7 +90,7 @@ $composer install           # the tools; again after a change in composer.json
 $composer run lint          # PHP syntax
 $composer run cs:check      # code style (cs:fix to fix)
 $composer run psalm         # static analysis
-$composer run openapi       # regenerate openapi.json after changing the API
+$composer run openapi       # regenerate the openapi*.json files after changing the API
 ```
 
 The container has the newest PHP. CI also runs lint, code style and Psalm on PHP 8.4, the lowest

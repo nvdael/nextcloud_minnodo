@@ -294,7 +294,21 @@
         "Adding…": "Bezig met toevoegen…",
         "“{name}” is larger than {size}.": "“{name}” is groter dan {size}.",
         "“{name}” does not fit in the space for your files.": "“{name}” past niet in de ruimte voor je bestanden.",
-        "“{name}” could not be added.": "“{name}” kon niet worden toegevoegd."
+        "“{name}” could not be added.": "“{name}” kon niet worden toegevoegd.",
+        "Open Minnodo": "Minnodo openen",
+        "For everyone who uses Minnodo on this server.": "Voor iedereen die Minnodo op deze server gebruikt.",
+        "The settings could not be loaded.": "De instellingen konden niet worden geladen.",
+        "Sync interval (seconds)": "Synchronisatie-interval (seconden)",
+        "How often an open app looks for changes, from {min} to {max} seconds.": "Hoe vaak een geopende app naar wijzigingen kijkt, van {min} tot {max} seconden.",
+        "Largest attachment (MB)": "Grootste bijlage (MB)",
+        "A whole number of MB, at least 1.": "Een heel aantal MB, minstens 1.",
+        "PHP accepts uploads up to {size}, so larger files cannot be added. Raise upload_max_filesize and post_max_size to allow more.": "PHP accepteert uploads tot {size}, dus grotere bestanden kunnen niet worden toegevoegd. Verhoog upload_max_filesize en post_max_size om meer toe te staan.",
+        "No limit for attachments per user": "Geen limiet voor bijlagen per gebruiker",
+        "Space for attachments per user (GB)": "Ruimte voor bijlagen per gebruiker (GB)",
+        "A number of GB above 0, with at most one decimal.": "Een aantal GB boven 0, met hoogstens één decimaal.",
+        "No limit until you enter a size.": "Geen limiet totdat je een grootte invult.",
+        "Background jobs do not run with cron, so reminders may come late.": "Achtergrondtaken draaien niet met cron, dus herinneringen kunnen te laat komen.",
+        "Open the basic settings": "Basisinstellingen openen"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -47,7 +47,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `ListController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
 | `Service/` | The logic, see below. |
 | `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the events of activity (`EventStore`); the reminders that are due (`ReminderStore`); the space a user's attachments take (`AttachmentStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
-| `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, the next due date of a repeating task (`Repeat`), moving a reminder (`ReminderTime`), and the reasons a mutation is rejected. |
+| `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, the next due date of a repeating task (`Repeat`), moving a reminder (`ReminderTime`), and the reasons a mutation is rejected. Also rules the clients share that the server needs: which open tasks My Day shows and in which order (`MyDay`), and which tasks search finds (`Search`). |
 | `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
 | `Dashboard/` | `MyDayWidget`. |
 | `Search/` | `TaskSearchProvider`. |
@@ -56,7 +56,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `Listener/` | `GroupListener` and `UserDeletedListener`, which pass Nextcloud's group and user events on to `DirectoryService` (see [Reacting to Nextcloud](#reacting-to-nextcloud)). |
 | `Migration/` | Database migrations. |
 | `Capabilities.php` | The `minnodo` capabilities. |
-| `ResponseDefinitions.php` | The shapes of the API's data, as Psalm types; `openapi-extractor` turns them into `openapi.json`. |
+| `ResponseDefinitions.php` | The shapes of the API's data, as Psalm types; `openapi-extractor` turns them into the `openapi*.json` files. |
 
 ### Services
 
@@ -75,7 +75,9 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `AttachmentService` | Stores, serves and deletes the files of tasks in the app's data folder (`IAppData`, folder `attachments`, each file named by its attachment's ID), and checks the largest attachment and the user's attachment quota. It deletes the files of a task that goes at once, and removes files without a live attachment for `CleanupJob`. |
 | `DirectoryService` | Follows Nextcloud's users and groups: rebuilds access when someone joins or leaves a group, removes a deleted group's member rows, and hands over or deletes the lists of a deleted user and removes the rest of their data. |
 | `NewUserService` | Creates what a user starts with the first time they sync: the default list *Tasks* and To Do's six categories, named in the user's language. |
-| `SettingsService` | The administrator's settings (`IAppConfig`) and the users' settings. |
+| `AdminSettings` | The administrator's settings, see [Administration settings](#administration-settings). |
+| `MyDayService` | A user's My Day on the server, for the [dashboard widget](#dashboard-widget). |
+| `ListName` | A list's name as the user sees it outside the app: the default list is *Tasks* in their language. |
 
 After merging a mutation, `MutationService` triggers what follows from it: events and
 notifications for a new, completed, reopened, deleted or assigned task, withdrawing notifications
@@ -170,38 +172,53 @@ With AJAX or webcron, reminders on the web arrive late or not at all; Android is
 
 ## Dashboard widget
 
-`MyDayWidget` shows the user's My Day on Nextcloud's dashboard:
+`MyDayWidget` shows the user's My Day on Nextcloud's dashboard (see the
+[specification](spec.md#nextcloud-integration)):
 
-- the tasks in today's My Day, plus tasks due today when the user's setting says so, not
-  completed, at most seven;
-- each item opens the task in the web client, and a button opens Minnodo;
-- it implements the API and reload interfaces of Nextcloud's dashboard, so the Nextcloud mobile
-  apps and other clients can show it too, and it refreshes itself.
+- the open tasks in today's My Day, plus tasks due today when the user's setting says so, in the
+  order of My Day, at most seven. `MyDayService` finds them in the lists the user has access to,
+  with the rules of `Sync/MyDay`, which are tested against `testdata/smart-lists.json`. "Today"
+  is the date in the user's time zone in Nextcloud;
+- each item shows the task's title and its list's name, with a star for a starred task, and opens
+  the task in the web client (`/apps/minnodo/lists/<list>/tasks/<task>`); a button opens Minnodo;
+- it implements the API, reload, button and icon interfaces of Nextcloud's dashboard
+  (`IAPIWidgetV2`, `IReloadableWidget`, `IButtonWidget`, `IIconWidget`), so Nextcloud shows it
+  without a script of the app's own, on the web and in its mobile apps, and reloads it every
+  minute.
 
 ## Unified search
 
 `TaskSearchProvider` adds Minnodo to Nextcloud's search bar:
 
-- searches titles, notes and steps of tasks in the lists the user can see;
-- shows the title, the list's name and the due date; opens the task in the web client;
-- pages through results with the cursor Nextcloud provides.
+- finds tasks as the app's own search does (`Sync/Search`, tested against `testdata/search.json`),
+  in every list the user has access to;
+- open tasks first, by due date with those without one last; then completed tasks, the last
+  completed first; otherwise by title;
+- each result shows the title, and below it the list's name with the due date or *Completed*; it
+  opens the task in the web client;
+- inside Minnodo it comes first among the search providers;
+- pages through the results with an offset as the cursor.
 
 ## Administration settings
 
-A section "Minnodo" under Administration settings, with:
+A section "Minnodo" under Administration settings (`Settings/AdminSection`) with one page
+(`Settings/Admin`, shown by the script `src/admin.ts`). Each change is saved at once with
+`PUT /admin/settings` (see [api.md](api.md#administration)):
 
 - the sync interval while an app is open (2–60 seconds, default 5);
-- the largest attachment (default 25 MB), with a warning when PHP's upload limits are lower;
-- the space a user's attachments may take in total (default: no limit);
-- a note when background jobs do not run with the system cron.
+- the largest attachment, in MB (default 25), with a warning when PHP's upload limit is lower;
+- the space a user's attachments may take in total, in GB, with a switch for no limit (the
+  default);
+- a warning when background jobs do not run with the system cron, with a link to the basic
+  settings.
 
-Until that page is there, the administrator sets the attachment limits with `occ`, in bytes:
+An administrator can hand the page to a group under *Administration privileges*, as for
+Nextcloud's own pages: `AdminController` lets the members of that group in too
+(`#[AuthorizedAdminSetting]`).
 
-```sh
-occ config:app:set minnodo max_attachment_size --value 52428800 --type integer
-occ config:app:set minnodo attachment_quota --value 1073741824 --type integer
-occ config:app:delete minnodo attachment_quota    # no limit again
-```
+`AdminSettings` keeps the values in the app's configuration (`IAppConfig`), in seconds and bytes:
+`poll_interval`, `max_attachment_size` and `attachment_quota`, which is left out for no limit.
+`occ config:app:set` can set them too; a value set as text is read as a number.
 
 A file larger than PHP's `upload_max_filesize` or `post_max_size`, or than a web server in front
 of Nextcloud allows, never reaches Minnodo: the client is told it is too large.
@@ -216,12 +233,13 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | Folder | Holds |
 |---|---|
 | `src/main.ts` | Starts Vue, Pinia and the router. |
+| `src/admin.ts` | Starts the [administration page](#administration-settings) (`views/AdminSettings.vue`), a script of its own. |
 | `src/router.ts` | The addresses, see below. |
 | `src/store/` | Pinia stores: `sync` (all data from `/sync`, the cursor, the mutations on their way), `ui`. |
 | `src/sound.ts` | The completion sound. |
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
 | `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes, the categories and search. The rules shared with Android are tested against `testdata/`. |
-| `src/views/` | The screens: smart lists, a list, search, joining with a link. |
+| `src/views/` | The screens: smart lists, a list, search, joining with a link; and the administration page. |
 | `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, assign menu, the files of a task (`AttachmentList.vue`, with `attachments.ts`), the list of keyboard shortcuts; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
 
 ### Addresses

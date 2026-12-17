@@ -52,14 +52,14 @@ nextcloud_minnodo/
 │   ├── appinfo/info.xml
 │   ├── lib/                 PHP: OCA\Minnodo
 │   ├── src/                 the web client: Vue 3 + TypeScript
-│   ├── templates/           the page that loads the web client
-│   ├── img/                 app icon
+│   ├── templates/           the pages that load the web client and the admin page
+│   ├── img/                 app icon and icons for the dashboard and search
 │   ├── l10n/                translations
 │   ├── tests/               PHPUnit tests
 │   ├── scripts/             l10n.mjs, which checks and generates the translations
 │   ├── vendor-bin/          the PHP tools, each with its own composer.json
 │   ├── composer.json, package.json, vite.config.ts
-│   └── openapi.json         generated from the controllers, once there is an API
+│   └── openapi*.json        generated from the controllers
 └── android/                 the Gradle project
     ├── model/               pure Kotlin: types and rules
     ├── data/                Android library: database, API client, sync
@@ -76,7 +76,7 @@ The details of each part are in [nextcloud-app.md](nextcloud-app.md) and
 |---|---|
 | Server | PHP, as a Nextcloud app (`OCA\Minnodo`), using Nextcloud's public API (`OCP\…`) only. |
 | Database | Nextcloud's database layer (`IDBConnection` with its query builder, migrations): MySQL/MariaDB, PostgreSQL and SQLite. |
-| API | Nextcloud OCS controllers with attribute routing; `openapi.json` generated with Nextcloud's `openapi-extractor`. |
+| API | Nextcloud OCS controllers with attribute routing; the `openapi*.json` files generated with Nextcloud's `openapi-extractor`. |
 | Web client | Vue 3, TypeScript, `@nextcloud/vue` 9, Pinia, Vue Router, Vite with `@nextcloud/vite-config`. |
 | Android | Kotlin, Jetpack Compose, Material 3, Room, WorkManager, OkHttp, kotlinx.serialization, Glance (widget), Coil (images). |
 | Android build | Gradle with the Android Gradle Plugin 9 and its built-in Kotlin; all versions in `gradle/libs.versions.toml`. |

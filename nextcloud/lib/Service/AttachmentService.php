@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\Minnodo\Service;
 
 use OCA\Minnodo\AppInfo\Application;
-use OCA\Minnodo\Capabilities;
 use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\AttachmentStore;
 use OCA\Minnodo\Db\ChangeCounter;
@@ -24,7 +23,6 @@ use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
-use OCP\IAppConfig;
 use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 
@@ -41,10 +39,6 @@ final class AttachmentService {
 	use TTransactional;
 
 	public const FOLDER = 'attachments';
-	/** The app setting with the largest attachment, in bytes. */
-	public const MAX_SIZE_KEY = 'max_attachment_size';
-	/** The app setting with the bytes a user's attachments may take in total. Without it there is no limit. */
-	public const QUOTA_KEY = 'attachment_quota';
 
 	public function __construct(
 		private readonly RowStore $rows,
@@ -53,27 +47,11 @@ final class AttachmentService {
 		private readonly ChangeCounter $counter,
 		private readonly IAppData $appData,
 		private readonly IMimeTypeDetector $mimeTypes,
-		private readonly IAppConfig $config,
+		private readonly AdminSettings $settings,
 		private readonly ITimeFactory $time,
 		private readonly IDBConnection $db,
 		private readonly LoggerInterface $logger,
 	) {
-	}
-
-	/**
-	 * The largest attachment, in bytes (docs/data-model.md#limits).
-	 */
-	public function maxSize(): int {
-		return $this->config->getValueInt(Application::APP_ID, self::MAX_SIZE_KEY, Capabilities::DEFAULT_MAX_ATTACHMENT_SIZE);
-	}
-
-	/**
-	 * The bytes a user's attachments may take in total, or null for no limit.
-	 */
-	public function quota(): ?int {
-		return $this->config->hasKey(Application::APP_ID, self::QUOTA_KEY)
-			? max(0, $this->config->getValueInt(Application::APP_ID, self::QUOTA_KEY))
-			: null;
 	}
 
 	/**
@@ -111,8 +89,9 @@ final class AttachmentService {
 		if ($size === false) {
 			throw new \RuntimeException('The uploaded file cannot be read');
 		}
-		if ($size > $this->maxSize()) {
-			throw AttachmentError::tooLarge('The file is larger than ' . $this->maxSize() . ' bytes');
+		$maxSize = $this->settings->maxAttachmentSize();
+		if ($size > $maxSize) {
+			throw AttachmentError::tooLarge("The file is larger than $maxSize bytes");
 		}
 		$this->assertFits($userId, $size);
 
@@ -251,7 +230,7 @@ final class AttachmentService {
 	 * @throws AttachmentError when the file does not fit in the user's attachment quota
 	 */
 	private function assertFits(string $userId, int $size): void {
-		$quota = $this->quota();
+		$quota = $this->settings->attachmentQuota();
 		if ($quota !== null && $this->attachments->spaceUsedBy($userId) + $size > $quota) {
 			throw AttachmentError::quotaExceeded('The file does not fit in the attachment quota of ' . $quota . ' bytes');
 		}

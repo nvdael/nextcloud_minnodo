@@ -122,6 +122,28 @@ final class AccessStore {
 	}
 
 	/**
+	 * The lists that exist and the user has access to now.
+	 *
+	 * @return list<string>
+	 */
+	public function grantedListIdsOfUser(string $userId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('a.list_id')
+			->from(self::TABLE, 'a')
+			->innerJoin('a', Tables::lists()->name, 'l', $qb->expr()->eq('l.id', 'a.list_id'))
+			->where($qb->expr()->eq('a.user_id', $qb->createNamedParameter($userId)))
+			->andWhere($qb->expr()->eq('a.granted', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+			->andWhere($qb->expr()->isNull('l.deleted_at'));
+		$result = $qb->executeQuery();
+		$ids = [];
+		while (($id = Kind::cell($result->fetchOne())) !== false) {
+			$ids[] = Kind::string($id);
+		}
+		$result->closeCursor();
+		return $ids;
+	}
+
+	/**
 	 * Removes every access row of a user, once the user no longer exists.
 	 */
 	public function removeUser(string $userId): void {

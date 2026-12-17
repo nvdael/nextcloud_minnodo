@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace OCA\Minnodo\AppInfo;
 
 use OCA\Minnodo\Capabilities;
+use OCA\Minnodo\Dashboard\MyDayWidget;
 use OCA\Minnodo\Listener\GroupListener;
 use OCA\Minnodo\Listener\UserDeletedListener;
 use OCA\Minnodo\Notification\Notifier;
+use OCA\Minnodo\Search\TaskSearchProvider;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -33,6 +35,8 @@ final class Application extends App implements IBootstrap {
 		$context->registerEventListener(GroupDeletedEvent::class, GroupListener::class);
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
 		$context->registerNotifierService(Notifier::class);
+		$context->registerDashboardWidget(MyDayWidget::class);
+		$context->registerSearchProvider(TaskSearchProvider::class);
 	}
 
 	#[\Override]

@@ -3,9 +3,10 @@
 The HTTP API of the Nextcloud app, used by the web client and Android alike. The rules behind
 `/sync` are in [sync.md](sync.md); the fields are in [data-model.md](data-model.md).
 
-The authoritative description is `nextcloud/openapi.json`, generated from the controllers with
-Nextcloud's `openapi-extractor`. This page explains the API; when the two differ, the code and
-`openapi.json` are right and this page must be fixed.
+The authoritative description is generated from the controllers with Nextcloud's
+`openapi-extractor`: `nextcloud/openapi.json` for users, `nextcloud/openapi-administration.json` for
+[administrators](#administration), and `nextcloud/openapi-full.json` with both. This page explains
+the API; when they differ, the code and the generated files are right and this page must be fixed.
 
 ## Basics
 
@@ -211,12 +212,19 @@ The other requests for a list are in [Sharing](#sharing); everything else goes t
 
 ## Administration
 
-Only for Nextcloud administrators.
+For Nextcloud administrators, and for the groups an administrator handed the administration page
+to. Others get 403.
 
 | Request | Does |
 |---|---|
-| `GET /admin/settings` | Returns `{ "pollInterval": 5, "maxAttachmentSize": 26214400, "attachmentQuota": null, "phpUploadLimit": 536870912 }`. |
-| `PUT /admin/settings` | Body with `pollInterval` (2–60), `maxAttachmentSize` (bytes) and/or `attachmentQuota` (bytes per user, or `null` for no limit). |
+| `GET /admin/settings` | Returns `{ "pollInterval": 5, "maxAttachmentSize": 26214400, "attachmentQuota": null, "phpUploadLimit": 536870912, "backgroundJobsMode": "cron" }`. |
+| `PUT /admin/settings` | Body with `pollInterval` (2–60), `maxAttachmentSize` (bytes, at least 1) and/or `attachmentQuota` (bytes per user, or `null` for no limit). A setting left out stays as it is. Returns the settings as `GET` does. 400 `invalid` when one of them is not valid; nothing changes then. |
+
+- `phpUploadLimit` is the largest upload PHP accepts, in bytes (the lower of
+  `upload_max_filesize` and `post_max_size`), or `null` when PHP sets no limit. A web server in
+  front of Nextcloud may allow less, which the server cannot see.
+- `backgroundJobsMode` is how Nextcloud runs background jobs: `ajax`, `webcron` or `cron`.
+  Reminders are on time only with `cron`.
 
 ## Errors
 

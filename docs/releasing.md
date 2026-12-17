@@ -64,7 +64,7 @@ The jobs of `ci.yml`:
 |---|---|---|
 | Version numbers | `docker`, `node:24` | Checks that the version numbers match. |
 | Web client | `docker`, `node:24` | ESLint, type check, translations (`npm run l10n:check`), Vitest, build. |
-| PHP | `docker`, `php:8.4-cli` | Syntax, code style and Psalm on the lowest supported PHP; checks that `openapi.json` is up to date, once the app has an API. |
+| PHP | `docker`, `php:8.4-cli` | Syntax, code style and Psalm on the lowest supported PHP; checks that the `openapi*.json` files are up to date. |
 | PHPUnit | `docker`, `nextcloud:34-apache` and `nextcloud:35-apache` | Installs Nextcloud three times, with SQLite, MariaDB 11.8 and PostgreSQL 18, enables Minnodo and runs PHPUnit each time. |
 | Android | `android` | Builds Minnodo Dev, runs the unit tests, lint and ktlint. |
 
