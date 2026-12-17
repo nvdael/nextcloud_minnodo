@@ -164,11 +164,15 @@ category or renaming one on it, and of the colour a new category gets.
 |---|---|---|
 | `id` | UUID | Also the file's name in the app's data folder. |
 | `taskId` | UUID | |
-| `name` | string | The original file name. |
-| `mimeType` | string | |
+| `name` | string | The original file name, without folders; at most 255 characters. |
+| `mimeType` | string | Given by the server from the name. |
 | `size` | integer | Bytes; at most the administrator's limit (25 MB by default). |
-| `uploadedBy` | user ID | |
+| `uploadedBy` | user ID | Who added it; the file counts towards their attachment quota. |
 | `createdAt` | timestamp | |
+
+Only the server writes these rows: an upload creates one, and a client can only delete one. The
+file itself is not part of the row; it is downloaded separately (see
+[api.md](api.md#attachments)).
 
 ### Setting (`minnodo_settings`), personal
 
@@ -349,6 +353,7 @@ A theme is `color:<name>` or `background:<name>`.
 | Categories per task | 25 |
 | Category names | 100 characters |
 | Attachment | 25 MB by default (administrator setting) |
+| Attachment names | 255 characters |
 | Attachments per user, in total | The sum of `size` over the user's attachments (`uploadedBy`) that are not deleted. No limit by default (administrator setting). |
 
 The server rejects a change that breaks a limit; see [api.md](api.md#errors).

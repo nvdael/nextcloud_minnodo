@@ -12,6 +12,7 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import AssignMenu from './AssignMenu.vue'
+import AttachmentList from './AttachmentList.vue'
 import CategoryLabel from './CategoryLabel.vue'
 import CategoryMenu from './CategoryMenu.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -21,6 +22,7 @@ import RepeatMenu from './RepeatMenu.vue'
 import StepList from './StepList.vue'
 import { NOTE_LENGTH } from '../model/lists.ts'
 import { useSyncStore } from '../store/sync.ts'
+import { addFiles } from './attachments.ts'
 import { dateLabel, isOverdue, momentLabel, reminderLabel } from './dates.ts'
 import { deleteTaskWithUndo } from './deleteTask.ts'
 import { listName } from './listName.ts'
@@ -29,7 +31,7 @@ import { useShortcut } from './shortcuts.ts'
 
 /**
  * The task on the right: all its fields, opened by clicking a task (docs/spec.md#web-client).
- * Escape closes it.
+ * Escape closes it. Files dropped onto it are added to the task.
  */
 const props = defineProps<{
 	taskId: string
@@ -49,6 +51,8 @@ const title = ref('')
 const editingTitle = ref(false)
 const note = ref('')
 const deleting = ref(false)
+/** Whether files are being dragged over the task. */
+const dropping = ref(false)
 
 // Show the task's own values when another task opens, or when they change elsewhere.
 watch(() => task.value?.title, (value) => {
@@ -164,6 +168,53 @@ function confirmDelete(): void {
 	}
 }
 
+/**
+ * Whether a drag carries files from the computer, rather than a step being moved.
+ *
+ * @param event the drag
+ */
+function carriesFiles(event: DragEvent): boolean {
+	return event.dataTransfer?.types.includes('Files') ?? false
+}
+
+/**
+ * Lets files be dropped onto the task.
+ *
+ * @param event the drag over the task
+ */
+function dragOver(event: DragEvent): void {
+	if (carriesFiles(event) && event.dataTransfer !== null) {
+		event.preventDefault()
+		event.dataTransfer.dropEffect = 'copy'
+		dropping.value = true
+	}
+}
+
+/**
+ * Stops showing where files go when the drag leaves the task.
+ *
+ * @param event the drag leaving an element of the task
+ */
+function dragLeave(event: DragEvent): void {
+	const to = event.relatedTarget
+	if (!(to instanceof Node) || !(event.currentTarget as HTMLElement).contains(to)) {
+		dropping.value = false
+	}
+}
+
+/**
+ * Adds the dropped files to the task.
+ *
+ * @param event the drop
+ */
+function drop(event: DragEvent): void {
+	dropping.value = false
+	if (task.value !== null && carriesFiles(event)) {
+		event.preventDefault()
+		void addFiles(store, task.value.id, Array.from(event.dataTransfer?.files ?? []))
+	}
+}
+
 const dueText = computed(() => {
 	const due = task.value?.dueDate
 	return due ? t('minnodo', 'Due {date}', { date: dateLabel(due) }, undefined, { escape: false, sanitize: false }) : t('minnodo', 'Add due date')
@@ -235,7 +286,12 @@ function byWhom(userId: string): boolean {
 			</NcActionButton>
 		</template>
 
-		<div class="task-details">
+		<div
+			class="task-details"
+			:class="{ 'task-details--dropping': dropping }"
+			@dragover="dragOver"
+			@dragleave="dragLeave"
+			@drop="drop">
 			<StepList :taskId="task.id" />
 
 			<div class="task-details__row">
@@ -344,6 +400,8 @@ function byWhom(userId: string): boolean {
 					@remove="store.setTaskCategory(task.id, name, false)" />
 			</div>
 
+			<AttachmentList :taskId="task.id" />
+
 			<NcTextArea
 				v-model="note"
 				class="task-details__note"
@@ -386,6 +444,14 @@ function byWhom(userId: string): boolean {
 	gap: calc(var(--default-grid-baseline) * 3);
 	padding: calc(var(--default-grid-baseline) * 2);
 	min-height: 100%;
+}
+
+/* Files dragged over the task: they are added when dropped. */
+.task-details--dropping {
+	outline: 2px dashed var(--color-primary-element);
+	outline-offset: calc(var(--default-grid-baseline) * -1);
+	border-radius: var(--border-radius-large);
+	background-color: var(--color-primary-element-light);
 }
 
 .task-details__row {

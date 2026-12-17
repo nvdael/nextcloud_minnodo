@@ -79,6 +79,7 @@ final class SyncService {
 				'listGroups' => [],
 				'tasks' => [],
 				'steps' => [],
+				'attachments' => [],
 				'taskPrefs' => [],
 				'categories' => [],
 				'settings' => [],
@@ -96,6 +97,7 @@ final class SyncService {
 		$listGroups = $this->rows->changedForUser(Tables::listGroups(), $userId, $after, $upTo, $limit + 1);
 		$tasks = $this->rows->changedForUser(Tables::tasks(), $userId, $after, $upTo, $limit + 1);
 		$steps = $this->rows->changedForUser(Tables::steps(), $userId, $after, $upTo, $limit + 1);
+		$attachments = $this->rows->changedForUser(Tables::attachments(), $userId, $after, $upTo, $limit + 1);
 		$taskPrefs = $this->rows->changedForUser(Tables::taskPrefs(), $userId, $after, $upTo, $limit + 1);
 		$categories = $this->rows->changedForUser(Tables::categories(), $userId, $after, $upTo, $limit + 1);
 		$settings = $this->rows->changedForUser(Tables::settings(), $userId, $after, $upTo, $limit + 1);
@@ -110,6 +112,7 @@ final class SyncService {
 			array_map(fn (Row $row): int => $row->seq, $listGroups),
 			array_map(fn (Row $row): int => $row->seq, $tasks),
 			array_map(fn (Row $row): int => $row->seq, $steps),
+			array_map(fn (Row $row): int => $row->seq, $attachments),
 			array_map(fn (Row $row): int => $row->seq, $taskPrefs),
 			array_map(fn (Row $row): int => $row->seq, $categories),
 			array_map(fn (Row $row): int => $row->seq, $settings),
@@ -127,6 +130,7 @@ final class SyncService {
 			$listGroups = array_values(array_filter($listGroups, fn (Row $row): bool => $row->seq <= $last));
 			$tasks = array_values(array_filter($tasks, fn (Row $row): bool => $row->seq <= $last));
 			$steps = array_values(array_filter($steps, fn (Row $row): bool => $row->seq <= $last));
+			$attachments = array_values(array_filter($attachments, fn (Row $row): bool => $row->seq <= $last));
 			$taskPrefs = array_values(array_filter($taskPrefs, fn (Row $row): bool => $row->seq <= $last));
 			$categories = array_values(array_filter($categories, fn (Row $row): bool => $row->seq <= $last));
 			$settings = array_values(array_filter($settings, fn (Row $row): bool => $row->seq <= $last));
@@ -147,19 +151,23 @@ final class SyncService {
 			'listGroups' => array_map(fn (Row $row): array => $this->listGroupToApi($row), $listGroups),
 			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
 			'steps' => array_map(fn (Row $row): array => $this->stepToApi($row), $steps),
+			'attachments' => array_map(fn (Row $row): array => AttachmentService::toApi($row), $attachments),
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
 			'categories' => array_map(fn (Row $row): array => $this->categoryToApi($row), $categories),
 			'settings' => array_map(fn (Row $row): array => $this->settingToApi($row), $settings),
 			'events' => $events,
 			'taskMoves' => $taskMoves,
-			'people' => $this->people($lists, $members, $tasks, $userId, array_column($events, 'actorId')),
+			'people' => $this->people($lists, $members, $tasks, $userId, [
+				...array_column($events, 'actorId'),
+				...array_map(fn (Row $row): string => $row->string('uploadedBy'), $attachments),
+			]),
 		];
 	}
 
 	/**
 	 * Everything of one list the user may see, for a list they were just given (docs/sync.md#access-that-changes):
-	 * the list, its members, tasks and steps, the user's preferences for it and its tasks, and the
-	 * people. Deleted rows are left out.
+	 * the list, its members, tasks, steps and attachments, the user's preferences for it and its
+	 * tasks, and the people. Deleted rows are left out.
 	 *
 	 * @return ?MinnodoSnapshot null when the user has no access to the list
 	 */
@@ -172,9 +180,11 @@ final class SyncService {
 		$tasks = $this->rows->liveRowsInList(Tables::tasks(), $listId);
 		$taskIds = array_map(fn (Row $row): string => $row->id, $tasks);
 		$steps = [];
+		$attachments = [];
 		$taskPrefs = [];
 		foreach (array_chunk($taskIds, 500) as $chunk) {
 			$steps = array_merge($steps, $this->rows->liveRowsWhere(Tables::steps(), ['task_id' => $chunk]));
+			$attachments = array_merge($attachments, $this->rows->liveRowsWhere(Tables::attachments(), ['task_id' => $chunk]));
 			$taskPrefs = array_merge($taskPrefs, $this->rows->rowsWhere(Tables::taskPrefs(), ['task_id' => $chunk, 'user_id' => $userId]));
 		}
 		$listPref = $this->rows->find(Tables::listPrefs(), $listId, $userId);
@@ -185,8 +195,9 @@ final class SyncService {
 			'listPrefs' => $listPref === null ? [] : [$this->listPrefToApi($listPref)],
 			'tasks' => array_map(fn (Row $row): array => $this->taskToApi($row), $tasks),
 			'steps' => array_map(fn (Row $row): array => $this->stepToApi($row), $steps),
+			'attachments' => array_map(fn (Row $row): array => AttachmentService::toApi($row), $attachments),
 			'taskPrefs' => array_map(fn (Row $row): array => $this->taskPrefToApi($row), $taskPrefs),
-			'people' => $this->people([$list], $members, $tasks, $userId),
+			'people' => $this->people([$list], $members, $tasks, $userId, array_map(fn (Row $row): string => $row->string('uploadedBy'), $attachments)),
 		];
 	}
 
@@ -345,6 +356,7 @@ final class SyncService {
 	 * @param list<Row> $members
 	 * @param list<Row> $tasks
 	 * @param list<string> $others more users the response mentions, such as those who caused events
+	 *                             or added attachments
 	 * @return list<MinnodoPerson>
 	 */
 	private function people(array $lists, array $members, array $tasks, string $userId, array $others = []): array {

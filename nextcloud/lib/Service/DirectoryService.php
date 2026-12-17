@@ -31,6 +31,7 @@ final class DirectoryService {
 		private readonly AccessStore $access,
 		private readonly AccessService $accessService,
 		private readonly EventStore $events,
+		private readonly AttachmentService $attachments,
 		private readonly IUserManager $users,
 		private readonly ITimeFactory $time,
 	) {
@@ -118,12 +119,13 @@ final class DirectoryService {
 	}
 
 	/**
-	 * Deletes a list and its tasks, as the owner would.
+	 * Deletes a list and its tasks, with their attachments, as the owner would.
 	 */
 	private function deleteList(Row $list, string $userId): void {
 		$tasks = Tables::tasks();
 		foreach ($this->rows->liveIdsInList($tasks, $list->id) as $taskId) {
 			$this->rows->markDeleted($tasks, $taskId, $userId, $this->now(), $this->counter->next());
+			$this->attachments->deleteOfTask($taskId, $userId, $this->now());
 		}
 		$this->rows->markDeleted(Tables::lists(), $list->id, $userId, $this->now(), $this->counter->next());
 	}

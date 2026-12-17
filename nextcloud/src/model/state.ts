@@ -1,4 +1,4 @@
-import type { Access, Category, Changes, ListGroup, ListPref, Member, Mutation, Setting, Snapshot, Step, Task, TaskList, TaskPref } from '../api/types.ts'
+import type { Access, Attachment, Category, Changes, ListGroup, ListPref, Member, Mutation, Setting, Snapshot, Step, Task, TaskList, TaskPref } from '../api/types.ts'
 
 /**
  * The data as the server last sent it, and the same data with this tab's own changes on top.
@@ -17,6 +17,7 @@ export interface ServerState {
 	listGroups: Map<string, ListGroup>
 	tasks: Map<string, Task>
 	steps: Map<string, Step>
+	attachments: Map<string, Attachment>
 	/** The user's own settings for tasks, by task ID. */
 	taskPrefs: Map<string, TaskPref>
 	/** The user's own categories. */
@@ -36,6 +37,7 @@ export interface View {
 	listGroups: Map<string, ListGroup>
 	tasks: Map<string, Task>
 	steps: Map<string, Step>
+	attachments: Map<string, Attachment>
 	taskPrefs: Map<string, TaskPref>
 	categories: Map<string, Category>
 	settings: Map<string, Setting>
@@ -53,6 +55,7 @@ export function emptyState(): ServerState {
 		listGroups: new Map(),
 		tasks: new Map(),
 		steps: new Map(),
+		attachments: new Map(),
 		taskPrefs: new Map(),
 		categories: new Map(),
 		settings: new Map(),
@@ -63,8 +66,9 @@ export function emptyState(): ServerState {
 /**
  * The state with a response of GET /sync merged in. A row replaces the copy only if its change
  * number is higher. Deleted rows, and lists the user lost access to, are removed with what is in
- * them, and so are tasks that moved to a list the user does not have. A step may come before its
- * task, in an earlier page; once there are no more pages, steps without a task are removed.
+ * them, and so are tasks that moved to a list the user does not have. A step or an attachment may
+ * come before its task, in an earlier page; once there are no more pages, those without a task are
+ * removed.
  *
  * @param state the current state, which is left unchanged
  * @param changes the response
@@ -77,12 +81,13 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 	const listGroups = changes.listGroups ?? []
 	const tasks = changes.tasks ?? []
 	const steps = changes.steps ?? []
+	const attachments = changes.attachments ?? []
 	const taskPrefs = changes.taskPrefs ?? []
 	const categories = changes.categories ?? []
 	const settings = changes.settings ?? []
 	const taskMoves = changes.taskMoves ?? []
 	const people = changes.people ?? []
-	if ([lists, members, access, listPrefs, listGroups, tasks, steps, taskPrefs, categories, settings, taskMoves, people].every((rows) => rows.length === 0)) {
+	if ([lists, members, access, listPrefs, listGroups, tasks, steps, attachments, taskPrefs, categories, settings, taskMoves, people].every((rows) => rows.length === 0)) {
 		return state
 	}
 	const next: ServerState = {
@@ -93,6 +98,7 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 		listGroups: new Map(state.listGroups),
 		tasks: new Map(state.tasks),
 		steps: new Map(state.steps),
+		attachments: new Map(state.attachments),
 		taskPrefs: new Map(state.taskPrefs),
 		categories: new Map(state.categories),
 		settings: new Map(state.settings),
@@ -156,14 +162,25 @@ export function withChanges(state: ServerState, changes: Changes): ServerState {
 			}
 		}
 	}
+	for (const attachment of attachments) {
+		if (isNewer(attachment, next.attachments.get(attachment.id))) {
+			if (attachment.deletedAt === null) {
+				next.attachments.set(attachment.id, attachment)
+			} else {
+				next.attachments.delete(attachment.id)
+			}
+		}
+	}
 	// The server sends a task move only when the task's list is one the user does not have.
 	for (const move of taskMoves) {
 		removeTask(next, move.taskId)
 	}
 	if (!changes.hasMore) {
-		for (const step of [...next.steps.values()]) {
-			if (!next.tasks.has(step.taskId)) {
-				next.steps.delete(step.id)
+		for (const children of [next.steps, next.attachments]) {
+			for (const child of [...children.values()]) {
+				if (!next.tasks.has(child.taskId)) {
+					children.delete(child.id)
+				}
 			}
 		}
 	}
@@ -225,6 +242,7 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 			listGroups: state.listGroups,
 			tasks: state.tasks,
 			steps: state.steps,
+			attachments: state.attachments,
 			taskPrefs: state.taskPrefs,
 			categories: state.categories,
 			settings: state.settings,
@@ -236,6 +254,7 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 		listGroups: new Map(state.listGroups),
 		tasks: new Map(state.tasks),
 		steps: new Map(state.steps),
+		attachments: new Map(state.attachments),
 		taskPrefs: new Map(state.taskPrefs),
 		categories: new Map(state.categories),
 		settings: new Map(state.settings),
@@ -272,6 +291,9 @@ export function applyMutations(state: ServerState, mutations: readonly Mutation[
 			}
 			const step = view.steps.get(mutation.id) ?? newStep(mutation.id)
 			view.steps.set(mutation.id, { ...step, ...fields })
+		} else if (mutation.type === 'attachment') {
+			// Attachments are only deleted by mutations; uploading adds them.
+			view.attachments.delete(mutation.id)
 		} else if (mutation.type === 'list') {
 			if (mutation.op === 'delete') {
 				view.lists.delete(mutation.id)
@@ -335,16 +357,18 @@ function removeList(state: ServerState, listId: string): void {
 }
 
 /**
- * Removes a task and its steps.
+ * Removes a task with its steps and attachments.
  *
  * @param state the state to change
  * @param taskId the task
  */
 function removeTask(state: ServerState, taskId: string): void {
 	state.tasks.delete(taskId)
-	for (const step of [...state.steps.values()]) {
-		if (step.taskId === taskId) {
-			state.steps.delete(step.id)
+	for (const children of [state.steps, state.attachments]) {
+		for (const child of [...children.values()]) {
+			if (child.taskId === taskId) {
+				children.delete(child.id)
+			}
 		}
 	}
 }

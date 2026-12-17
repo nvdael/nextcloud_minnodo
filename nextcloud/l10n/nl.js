@@ -286,7 +286,16 @@ OC.L10N.register(
             "%n andere persoon heeft toegang.",
             "%n andere personen hebben toegang."
         ],
-        "People with access: {names}": "Personen met toegang: {names}"
+        "People with access: {names}": "Personen met toegang: {names}",
+        "Files attached": "Bestanden bijgevoegd",
+        "Files": "Bestanden",
+        "Add file": "Bestand toevoegen",
+        "Download": "Downloaden",
+        "Delete file": "Bestand verwijderen",
+        "Adding…": "Bezig met toevoegen…",
+        "“{name}” is larger than {size}.": "“{name}” is groter dan {size}.",
+        "“{name}” does not fit in the space for your files.": "“{name}” past niet in de ruimte voor je bestanden.",
+        "“{name}” could not be added.": "“{name}” kon niet worden toegevoegd."
     },
     "nplurals=2; plural=(n != 1);"
 );

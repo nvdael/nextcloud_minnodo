@@ -50,7 +50,9 @@ that the user may see:
   (a list's tasks, a task's steps and attachments).
 - **A step can come before its task**, in an earlier page, when the task changed after the step.
   The client keeps it until the last page; a step whose task is still missing then belongs to a
-  task that was deleted, and the client drops it.
+  task that was deleted, and the client drops it. The same goes for an attachment.
+- **A task that moves to another list** gets a new change number, and so do its steps and
+  attachments, so that whoever has the new list but not the old one gets them all.
 - **People**: the response includes the display names of all users its rows mention.
 - **Paging**: at most `limit` rows per response (1,000 by default). When there are more,
   `hasMore` is true and the client asks again with the new cursor.
@@ -227,13 +229,21 @@ one.
 
 - **Uploading** goes through `POST /tasks/{taskId}/attachments`, outside the mutation batch,
   with an ID the client made. The upload creates the attachment row; sending it again with the
-  same ID does nothing.
+  same ID returns that row. The task must be on the server first: a client sends the mutations
+  made before the upload, the new task among them, and then uploads. The new row reaches the
+  client with the next sync, like any row.
 - On Android a file added offline waits in the outbox (as a file in the app's storage) and is
   uploaded before the mutations made after it.
 - An upload the server refuses because of a limit (`tooLarge`, `quotaExceeded`) is not retried:
   the client drops the attachment from the task and tells the user why.
-- **Deleting** is a normal mutation (`type: attachment`, `op: delete`). The server removes the
-  file at once and keeps the row as a tombstone.
+- **Deleting** is a normal mutation (`type: attachment`, `op: delete`), allowed for every member
+  of the list. Upserting an attachment is `invalid`: only an upload makes one. The server removes
+  the file at once and keeps the row as a tombstone.
+- **Deleting a task or a list** deletes the files of its tasks at once, and their rows become
+  tombstones, each with a change number of its own. So does deleting the lists of a deleted user
+  that nobody takes over.
+- Duplicating a list, copying a task and the next task of a repeating task do not copy the
+  attachments.
 
 ## When clients sync
 

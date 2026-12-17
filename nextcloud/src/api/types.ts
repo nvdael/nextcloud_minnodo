@@ -104,6 +104,22 @@ export interface Step {
 	deletedAt: string | null
 }
 
+/** A file of a task (docs/data-model.md#attachment-minnodo_attachments). Only the server makes them. */
+export interface Attachment {
+	id: string
+	taskId: string
+	/** The file's name, without folders. */
+	name: string
+	/** The type the server gave it, from its name. */
+	mimeType: string
+	/** Bytes. */
+	size: number
+	uploadedBy: string
+	createdAt: string
+	seq: number
+	deletedAt: string | null
+}
+
 /** The user's own settings for a task, keyed by the task (docs/data-model.md). */
 export interface TaskPref {
 	taskId: string
@@ -166,6 +182,7 @@ export interface Changes {
 	listGroups?: ListGroup[]
 	tasks?: Task[]
 	steps?: Step[]
+	attachments?: Attachment[]
 	taskPrefs?: TaskPref[]
 	categories?: Category[]
 	settings?: Setting[]
@@ -183,6 +200,7 @@ export interface Snapshot {
 	listPrefs: ListPref[]
 	tasks: Task[]
 	steps: Step[]
+	attachments: Attachment[]
 	taskPrefs: TaskPref[]
 	people: Person[]
 }
@@ -216,7 +234,7 @@ export interface Invite {
  * A change sent with POST /sync. See docs/sync.md#sending-changes. The ID of a setting is its key.
  */
 export interface Mutation {
-	type: 'list' | 'listPref' | 'listGroup' | 'task' | 'step' | 'taskPref' | 'category' | 'setting'
+	type: 'list' | 'listPref' | 'listGroup' | 'task' | 'step' | 'attachment' | 'taskPref' | 'category' | 'setting'
 	op: 'upsert' | 'delete'
 	id: string
 	clock: number

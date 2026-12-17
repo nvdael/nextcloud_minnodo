@@ -200,7 +200,9 @@ second look.
   access to, and only the owner manages access and deletes a list.
 - **Invite links** contain a random token of 32 characters. Joining is protected by Nextcloud's
   brute-force protection.
-- **Attachments** are served only to members of the list, with `Content-Disposition: attachment`,
-  so they never run as a page in the browser.
+- **Attachments** are served only to members of the list, with `Content-Disposition: attachment`
+  and a type the server gave from the file's name, so they never run as a page in the browser.
+  The web client shows images, videos, audio and PDFs in Nextcloud's Viewer, which loads them
+  from that same address.
 - **Android** keeps the app password encrypted with a key from the Android Keystore, and excludes
   its data from Android's cloud backup: it can always be synced again.

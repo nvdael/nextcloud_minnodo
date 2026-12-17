@@ -13,9 +13,9 @@ This repository holds:
 | [`docs/`](docs/) | The specification and all other documentation. |
 
 **Status:** in development and not yet ready for use. The web client has lists and groups, My
-Day, the smart lists, steps, repeating tasks, reminders, themes, categories, search, keyboard
-shortcuts, sharing with notifications of what others do, and settings; attachments and the
-Android app are still to come.
+Day, the smart lists, steps, repeating tasks, reminders, themes, categories, files, search,
+keyboard shortcuts, sharing with notifications of what others do, and settings; the Android app
+is still to come.
 
 ## Documentation
 

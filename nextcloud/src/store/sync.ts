@@ -1,4 +1,4 @@
-import type { Category, ListPref, Member, Mutation, Repeat, SortBy, Step, Task, TaskList } from '../api/types.ts'
+import type { Attachment, Category, ListPref, Member, Mutation, Repeat, SortBy, Step, Task, TaskList } from '../api/types.ts'
 import type { NavigationEntry, Placed } from '../model/navigation.ts'
 import type { SettingKey, Settings } from '../model/settings.ts'
 import type { PlannedFilter, SmartListData, SmartListId } from '../model/smartLists.ts'
@@ -9,6 +9,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { getCanonicalLocale, getFirstDay } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { maxAttachmentSize, uploadAttachment } from '../api/attachments.ts'
 import * as shareApi from '../api/share.ts'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { categoryColor as colorOfCategory, findCategory, nextColor, renamed, sameName, withCategory } from '../model/categories.ts'
@@ -84,6 +85,20 @@ interface Entry {
 
 export type Problem = 'rejected' | 'offline'
 
+/** A file on its way to the server, shown with its task until the server has it. */
+export interface Upload {
+	id: string
+	taskId: string
+	name: string
+	size: number
+}
+
+/**
+ * Why a file could not be added: it is larger than the largest attachment, does not fit in the
+ * user's attachment quota, or did not reach the server.
+ */
+export type UploadProblem = 'tooLarge' | 'quotaExceeded' | 'failed'
+
 export const useSyncStore = defineStore('minnodo-sync', () => {
 	const userId = getCurrentUser()?.uid ?? ''
 	const deviceId = uuidV4()
@@ -143,6 +158,19 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		return byTask
 	})
 	const stepCountsByTask = computed(() => stepCounts(view.value.steps.values()))
+	/** The attachments of each task, the oldest first. */
+	const attachmentsByTask = computed(() => {
+		const byTask = new Map<string, Attachment[]>()
+		for (const attachment of view.value.attachments.values()) {
+			byTask.set(attachment.taskId, [...(byTask.get(attachment.taskId) ?? []), attachment])
+		}
+		for (const attachments of byTask.values()) {
+			attachments.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+		}
+		return byTask
+	})
+	/** Files on their way to the server. */
+	const uploads = ref<Upload[]>([])
 	/** The members of each list who did not leave, in the order they were added. */
 	const membersByList = computed(() => {
 		const byList = new Map<string, Member[]>()
@@ -261,6 +289,33 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 */
 	function stepsOf(taskId: string): Step[] {
 		return stepsByTask.value.get(taskId) ?? []
+	}
+
+	/**
+	 * The files of a task, the oldest first.
+	 *
+	 * @param taskId the task
+	 */
+	function attachmentsOf(taskId: string): Attachment[] {
+		return attachmentsByTask.value.get(taskId) ?? []
+	}
+
+	/**
+	 * The files being added to a task.
+	 *
+	 * @param taskId the task
+	 */
+	function uploadsOf(taskId: string): Upload[] {
+		return uploads.value.filter((upload) => upload.taskId === taskId)
+	}
+
+	/**
+	 * Whether a task has files.
+	 *
+	 * @param taskId the task
+	 */
+	function hasAttachments(taskId: string): boolean {
+		return attachmentsByTask.value.has(taskId)
 	}
 
 	/**
@@ -472,24 +527,53 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		}
 	}
 
-	let sending = false
+	/** The batch on its way to the server, if any. */
+	let sending: Promise<void> | null = null
 
 	/**
 	 * Sends the queued mutations, a batch at a time. Mutations that do not reach the server stay
-	 * queued, for the next try.
+	 * queued, for the next try. While a batch is on its way, the promise is that batch's.
 	 */
-	async function flush(): Promise<void> {
-		if (sending) {
-			return
+	function flush(): Promise<void> {
+		if (sending !== null) {
+			return sending
 		}
 		const batch = entries.value.filter((entry) => entry.state === 'queued').slice(0, BATCH_SIZE)
 		if (batch.length === 0) {
-			return
+			return Promise.resolve()
 		}
-		sending = true
 		for (const entry of batch) {
 			entry.state = 'sending'
 		}
+		sending = sendBatch(batch).then((sent) => {
+			sending = null
+			if (sent) {
+				void flush()
+			}
+		})
+		return sending
+	}
+
+	/**
+	 * Sends every queued mutation, and waits until the server has answered them; it gives up when
+	 * the server cannot be reached.
+	 */
+	async function sendAll(): Promise<void> {
+		while (entries.value.some((entry) => entry.state === 'queued' || entry.state === 'sending')) {
+			await flush()
+			if (offline.value) {
+				return
+			}
+		}
+	}
+
+	/**
+	 * Sends one batch.
+	 *
+	 * @param batch the entries
+	 * @return whether it reached the server
+	 */
+	async function sendBatch(batch: Entry[]): Promise<boolean> {
 		try {
 			const sentAt = Date.now()
 			const { serverTime, results } = await sendMutations(deviceId, batch.map((entry) => entry.mutation))
@@ -509,16 +593,14 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 				report('rejected')
 			}
 			void pull()
+			return true
 		} catch {
 			for (const entry of batch) {
 				entry.state = 'queued'
 			}
 			setOffline()
-			return
-		} finally {
-			sending = false
+			return false
 		}
-		void flush()
 	}
 
 	/**
@@ -1413,6 +1495,46 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
+	 * Adds a file to a task (docs/spec.md#attachments). The file shows with the task while it is
+	 * on its way. A task that is not on the server yet is sent first.
+	 *
+	 * @param taskId the task
+	 * @param file the file
+	 * @return why the file could not be added; null when it was
+	 */
+	async function addAttachment(taskId: string, file: File): Promise<UploadProblem | null> {
+		if (file.size > maxAttachmentSize()) {
+			return 'tooLarge'
+		}
+		const upload: Upload = { id: uuidV7(), taskId, name: file.name, size: file.size }
+		uploads.value = [...uploads.value, upload]
+		try {
+			if (!server.value.tasks.has(taskId)) {
+				await sendAll()
+			}
+			await uploadAttachment(taskId, upload.id, file)
+			await pull()
+			return null
+		} catch (error) {
+			// By the status: a web server in front of Nextcloud may refuse a large file itself.
+			const status = shareApi.statusOf(error)
+			return status === 413 ? 'tooLarge' : status === 507 ? 'quotaExceeded' : 'failed'
+		} finally {
+			// By ID: the ref holds a reactive copy of the object.
+			uploads.value = uploads.value.filter((other) => other.id !== upload.id)
+		}
+	}
+
+	/**
+	 * Deletes a file of a task. The server deletes it at once: it cannot be brought back.
+	 *
+	 * @param attachmentId the attachment
+	 */
+	function deleteAttachment(attachmentId: string): void {
+		mutate({ type: 'attachment', op: 'delete', id: attachmentId })
+	}
+
+	/**
 	 * Moves a step to a place among the other steps of its task.
 	 *
 	 * @param stepId the step
@@ -1469,6 +1591,9 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		task,
 		stepsOf,
 		stepCount,
+		attachmentsOf,
+		uploadsOf,
+		hasAttachments,
 		reminderAt,
 		isInMyDay,
 		isOwner,
@@ -1526,6 +1651,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 		renameStep,
 		setStepDone,
 		deleteStep,
+		addAttachment,
+		deleteAttachment,
 		moveStep,
 		promoteStep,
 		search,

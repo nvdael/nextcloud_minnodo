@@ -20,8 +20,9 @@ use OCA\Minnodo\Sync\Rejected;
  * rules (docs/sync.md#merging-changes):
  *
  * - moving a task to another list clears its assignment, with the mutation's clock, and gives its
- *   steps new change numbers, so that the members of that list receive them; a task move row tells
- *   the members of the old list that the task is gone;
+ *   steps and attachments new change numbers, so that the members of that list receive them; a
+ *   task move row tells the members of the old list that the task is gone;
+ * - deleting a task deletes its attachments, and their files at once;
  * - an assignee must have access to the task's list, otherwise that field is rejected;
  * - completing or reopening a task records who did it in completedBy;
  * - the first creation of the next task of a repeating task moves the reminders of the others who
@@ -42,6 +43,7 @@ final class TaskMutations implements MutationHandler {
 		private readonly RepeatService $repeats,
 		private readonly ReminderService $reminders,
 		private readonly EventService $events,
+		private readonly AttachmentService $attachments,
 	) {
 	}
 
@@ -72,6 +74,7 @@ final class TaskMutations implements MutationHandler {
 			throw Rejected::forbidden('No access to the list of this task');
 		}
 		$this->rows->markDeleted($tasks, $row->id, $userId, $mutation->clock->millis, $this->counter->next());
+		$this->attachments->deleteOfTask($row->id, $userId, $mutation->clock->millis);
 		$this->reminders->withdrawTask($row->id);
 		$this->events->withdrawTask($row->id);
 		$this->events->taskDeleted($userId, $row->string('listId'), $row->id, $row->string('title'));
@@ -195,9 +198,10 @@ final class TaskMutations implements MutationHandler {
 		}
 		if (is_string($newList) && $newList !== $currentList) {
 			$this->moves->record($row->id, $currentList, $this->counter->next());
-			$steps = Tables::steps();
-			foreach ($this->rows->liveIdsOfTask($steps, $row->id) as $stepId) {
-				$this->rows->renumber($steps, $stepId, $this->counter->next());
+			foreach ([Tables::steps(), Tables::attachments()] as $children) {
+				foreach ($this->rows->liveIdsOfTask($children, $row->id) as $childId) {
+					$this->rows->renumber($children, $childId, $this->counter->next());
+				}
 			}
 			$this->reminders->withdrawWithoutAccess($row->id, $newList);
 		}

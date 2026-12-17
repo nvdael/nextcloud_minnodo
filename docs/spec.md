@@ -279,6 +279,23 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Proposed:** it counts the attachments the user added, in all lists, shared lists included.
   There is no limit by default. A file that does not fit is refused, and the app says why; the
   files already there stay.
+- **Proposed:** until the administration page is there (see
+  [Administrator settings](#administrator-settings)), the administrator sets both limits with
+  `occ`; see [the Nextcloud app](nextcloud-app.md#administration-settings).
+- **Proposed:** a file's name has at most 255 characters, without folders. The server gives the
+  file its type from the name.
+- **Proposed:** *Add file* (a paperclip) in a task's details comes after the categories and
+  before the note, as in To Do. You can choose several files at once, or drop files onto the
+  task. Each file shows with its icon, name and size; one on its way shows with a spinner. A file
+  that is too large or does not fit is refused with a message that says why. A file larger than
+  the limit is refused before it is sent.
+- **Proposed:** clicking a file on the web opens images, videos, audio and PDFs in Nextcloud's
+  Viewer, as Files and Mail do; other files are downloaded. A file's menu has *Download* and
+  *Delete file*.
+- **Proposed:** any member can delete a file. Deleting asks first when *Confirm before deleting*
+  is on, as for a step. It cannot be undone: the server deletes the file at once.
+- **Proposed:** who added a file is not shown.
+- **Proposed:** a task with files shows a paperclip in the list.
 
 ## My Day
 

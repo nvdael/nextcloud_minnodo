@@ -46,7 +46,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `AppInfo/` | `Application`, which registers everything with Nextcloud (`IBootstrap`): capabilities, notifier, dashboard widget, search provider and event listeners. |
 | `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `ListController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
 | `Service/` | The logic, see below. |
-| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the events of activity (`EventStore`); the reminders that are due (`ReminderStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
+| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the events of activity (`EventStore`); the reminders that are due (`ReminderStore`); the space a user's attachments take (`AttachmentStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
 | `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, the next due date of a repeating task (`Repeat`), moving a reminder (`ReminderTime`), and the reasons a mutation is rejected. |
 | `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
 | `Dashboard/` | `MyDayWidget`. |
@@ -72,7 +72,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `ReminderService` | Posts and withdraws reminder notifications, and decides whether one still applies. |
 | `RepeatService` | When a next repeating task arrives: moves the other users' reminders along, or everyone's when the server made the task. |
 | `TaskService` | Completes a task for `POST /tasks/{taskId}/complete`, and for a repeating task creates the next one as a device would. |
-| `AttachmentService` | Stores, serves and deletes files in the app's data folder (`IAppData`, folder `attachments`), and checks the largest attachment and the user's attachment quota. |
+| `AttachmentService` | Stores, serves and deletes the files of tasks in the app's data folder (`IAppData`, folder `attachments`, each file named by its attachment's ID), and checks the largest attachment and the user's attachment quota. It deletes the files of a task that goes at once, and removes files without a live attachment for `CleanupJob`. |
 | `DirectoryService` | Follows Nextcloud's users and groups: rebuilds access when someone joins or leaves a group, removes a deleted group's member rows, and hands over or deletes the lists of a deleted user and removes the rest of their data. |
 | `NewUserService` | Creates what a user starts with the first time they sync: the default list *Tasks* and To Do's six categories, named in the user's language. |
 | `SettingsService` | The administrator's settings (`IAppConfig`) and the users' settings. |
@@ -96,7 +96,8 @@ same transaction as the change.
   (`from_list_id`, `seq`); `minnodo_task_prefs` one on `reminder_at`, for the reminders that are
   due. `minnodo_events` has one on (`user_id`, `seq`), one on (`user_id`, `list_id`, `actor_id`,
   `created_at`) to combine activity, one on `notification` and one on `created_at` for the
-  clean-up.
+  clean-up. `minnodo_attachments` has one on `uploaded_by`, for the space a user's attachments
+  take.
 - There are no entities or mappers. `Db/Tables` declares the fields of each synced table once;
   checking a mutation, writing a row and turning it into the API's shape all follow from that.
 - How values are stored:
@@ -153,7 +154,7 @@ notifications* is on, and *Reminders* or *Shared list activity*, as appropriate.
 | Job | Runs | Does |
 |---|---|---|
 | `ReminderJob` | Every 5 minutes (as often as Nextcloud's cron allows) | Posts a notification for every reminder that came due in the last 24 hours and was not handled yet, when the task is open, the user still has its list and both *Reminders* and *Also via Nextcloud notifications* are on. Each reminder is handled once, posted or not. |
-| `CleanupJob` | Daily | Deletes events older than 30 days. Deleting tombstones older than 90 days, with the highest change number it removed, and attachment files without a row are still to come. |
+| `CleanupJob` | Daily | Deletes events older than 30 days, and attachment files more than a day old that have no live attachment, such as one whose upload broke off halfway. Deleting tombstones older than 90 days, with the highest change number it removed, is still to come. |
 
 Minnodo needs Nextcloud's background jobs to run with the system cron, as Nextcloud recommends.
 With AJAX or webcron, reminders on the web arrive late or not at all; Android is not affected.
@@ -194,6 +195,17 @@ A section "Minnodo" under Administration settings, with:
 - the space a user's attachments may take in total (default: no limit);
 - a note when background jobs do not run with the system cron.
 
+Until that page is there, the administrator sets the attachment limits with `occ`, in bytes:
+
+```sh
+occ config:app:set minnodo max_attachment_size --value 52428800 --type integer
+occ config:app:set minnodo attachment_quota --value 1073741824 --type integer
+occ config:app:delete minnodo attachment_quota    # no limit again
+```
+
+A file larger than PHP's `upload_max_filesize` or `post_max_size`, or than a web server in front
+of Nextcloud allows, never reaches Minnodo: the client is told it is too large.
+
 ## Web client
 
 The web client is a single-page app in `src/`, built with Vite into `js/` and `css/`, and loaded by
@@ -210,7 +222,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
 | `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes, the categories and search. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link. |
-| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, assign menu, the list of keyboard shortcuts; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
+| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, assign menu, the files of a task (`AttachmentList.vue`, with `attachments.ts`), the list of keyboard shortcuts; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
 
 ### Addresses
 
@@ -255,8 +267,8 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   still be opened by its address.
 - *Settings* at the bottom of the navigation opens the settings in `NcAppSettingsDialog`, with
   Nextcloud's switches. A change is saved at once, as a mutation. *Confirm before deleting*
-  applies to lists, tasks and steps. *Add new tasks on top* applies to tasks typed in the add bar,
-  also their place in My Day; a promoted step still goes to the bottom.
+  applies to lists, tasks, steps and files. *Add new tasks on top* applies to tasks typed in the
+  add bar, also their place in My Day; a promoted step still goes to the bottom.
 - Completing a repeating task creates the next task at once, in the same place in the list, as
   [sync.md](sync.md#repeating-tasks) describes, with copies of its steps, unticked. A task that
   already has its next task, because it was completed before, gets no second one.
@@ -357,6 +369,21 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 - *Print list* uses the browser's printing. `PrintList.vue` puts a plain view of the list at the
   end of the page and marks the page with a class; its print style sheet then prints that view
   and nothing else. The view goes again after printing (`afterprint`).
+- The files of a task are in the sidebar, after the categories (`AttachmentList.vue`). *Add file*
+  opens the browser's file picker; files dropped onto the sidebar are added too. The store
+  (`addAttachment`) refuses a file larger than `maxAttachmentSize` in the capabilities before
+  sending it, shows the file with a spinner meanwhile, sends a task that is not on the server yet
+  first, uploads the file with its new ID (`src/api/attachments.ts`) and then syncs, so the
+  attachment arrives like any row. A 413 or 507, also from a web server in front of Nextcloud,
+  becomes Nextcloud's error message with the reason. Deleting is a mutation, so the file is gone
+  from the screen at once.
+- Clicking a file opens it in Nextcloud's Viewer when the Viewer shows its type: images, videos,
+  audio, and PDFs when the PDF viewer is there (`OCA.Viewer.openWith('pdf', …)`, so an office
+  app does not take them). The Viewer gets the download address as the file's `source`, and the
+  task's other files it shows to page through. Other files, and every file without the Viewer,
+  are downloaded. `PageController` dispatches the Viewer's `LoadViewer` event when the Viewer is
+  installed, as Mail does, so its scripts are on the page. The icons are Nextcloud's own for each
+  type (`OC.MimeType.getIconUrl`).
 - The completion sound is made in code with the Web Audio API (`src/sound.ts`): two short rising
   tones, so there is no sound file to ship or license. It plays when the user completes a task
   that was open. The theme backgrounds are drawn in code too; see [Themes](data-model.md#themes).

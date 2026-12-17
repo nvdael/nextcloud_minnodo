@@ -1,22 +1,26 @@
-import type { Changes, Mutation, MutationResults } from '../api/types.ts'
+import type { Attachment, Changes, Mutation, MutationResults } from '../api/types.ts'
 
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { uploadAttachment } from '../api/attachments.ts'
 import { fetchSnapshot } from '../api/share.ts'
 import { fetchChanges, sendMutations } from '../api/sync.ts'
 import { today } from '../model/dates.ts'
 import { browserTimeZone } from '../model/reminders.ts'
 import { nextStepId, nextTaskId } from '../model/repeat.ts'
-import { aCategory, aList, aListGroup, aListPref, aMember, aStep, aTask } from '../model/testRows.ts'
+import { aCategory, aList, aListGroup, aListPref, aMember, anAttachment, aStep, aTask } from '../model/testRows.ts'
 import { useSyncStore } from './sync.ts'
 
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'anna' }) }))
 vi.mock('../api/sync.ts', () => ({ fetchChanges: vi.fn(), sendMutations: vi.fn() }))
-vi.mock('../api/share.ts', () => ({ fetchSnapshot: vi.fn(), statusOf: () => null }))
+vi.mock('../api/share.ts', () => ({ fetchSnapshot: vi.fn(), statusOf: (error: { status?: number }) => error.status ?? null }))
+// The largest attachment is 100 bytes here.
+vi.mock('../api/attachments.ts', () => ({ maxAttachmentSize: () => 100, uploadAttachment: vi.fn() }))
 
 const fetchMock = vi.mocked(fetchChanges)
 const sendMock = vi.mocked(sendMutations)
 const snapshotMock = vi.mocked(fetchSnapshot)
+const uploadMock = vi.mocked(uploadAttachment)
 
 /**
  * A response of GET /sync.
@@ -49,6 +53,15 @@ async function settle(): Promise<void> {
 }
 
 /**
+ * An error of a call the server answered with a status, as statusOf reads it here.
+ *
+ * @param status the HTTP status
+ */
+function failed(status: number): Error {
+	return Object.assign(new Error(`Status ${status}`), { status })
+}
+
+/**
  * A promise and the functions that keep or break it.
  */
 function deferred<T>() {
@@ -68,6 +81,7 @@ beforeEach(() => {
 	fetchMock.mockReset()
 	sendMock.mockReset()
 	snapshotMock.mockReset()
+	uploadMock.mockReset()
 })
 
 describe('the sync store', () => {
@@ -111,6 +125,7 @@ describe('the sync store', () => {
 			listPrefs: [],
 			tasks: [aTask({ id: 't1', listId: 'l2', title: 'Tickets' })],
 			steps: [],
+			attachments: [],
 			taskPrefs: [],
 			people: [{ id: 'bram', displayName: 'Bram' }],
 		})
@@ -142,6 +157,7 @@ describe('the sync store', () => {
 				listPrefs: [],
 				tasks: [],
 				steps: [],
+				attachments: [],
 				taskPrefs: [],
 				people: [],
 			})
@@ -949,5 +965,88 @@ describe('the sync store', () => {
 		expect(store.categories).toEqual([])
 		expect(store.task('t1')?.categories).toEqual(['Work'])
 		expect(store.categoryColor('Work')).toBe('gray')
+	})
+
+	it('shows a file while it is on its way, and then the server\'s attachment', async () => {
+		fetchMock.mockResolvedValueOnce(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+		const uploaded = deferred<Attachment>()
+		uploadMock.mockReturnValueOnce(uploaded.promise)
+		const file = new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' })
+
+		const adding = store.addAttachment('t1', file)
+		await settle()
+		expect(store.uploadsOf('t1').map(({ name, size }) => ({ name, size }))).toEqual([{ name: 'receipt.pdf', size: 7 }])
+		const [taskId, id, sent] = uploadMock.mock.calls[0]!
+		expect(taskId).toBe('t1')
+		expect(sent).toBe(file)
+
+		const attachment = anAttachment({ id, taskId: 't1', size: 7 })
+		fetchMock.mockResolvedValueOnce(changes({ attachments: [attachment] }))
+		uploaded.resolve(attachment)
+
+		expect(await adding).toBeNull()
+		expect(store.uploadsOf('t1')).toEqual([])
+		expect(store.attachmentsOf('t1')).toEqual([attachment])
+		expect(store.hasAttachments('t1')).toBe(true)
+	})
+
+	it('sends a new task before a file for it', async () => {
+		fetchMock.mockResolvedValue(changes({ lists: [defaultList] }))
+		const store = useSyncStore()
+		await store.pull()
+		const answer = deferred<MutationResults>()
+		sendMock.mockReturnValueOnce(answer.promise)
+
+		const taskId = store.addTask('l1', 'Taxes')
+		uploadMock.mockResolvedValueOnce(anAttachment({ id: 'a1', taskId }))
+		const adding = store.addAttachment(taskId, new File(['form'], 'form.pdf'))
+		await settle()
+		expect(uploadMock).not.toHaveBeenCalled()
+
+		answer.resolve(results('applied'))
+		expect(await adding).toBeNull()
+		expect(uploadMock.mock.calls[0]![0]).toBe(taskId)
+	})
+
+	it('refuses a file that is too large before sending it, and says why the server refused one', async () => {
+		fetchMock.mockResolvedValue(changes({ lists: [defaultList], tasks: [aTask({ id: 't1', listId: 'l1' })] }))
+		const store = useSyncStore()
+		await store.pull()
+
+		expect(await store.addAttachment('t1', new File(['x'.repeat(101)], 'large.bin'))).toBe('tooLarge')
+		expect(uploadMock).not.toHaveBeenCalled()
+
+		uploadMock
+			.mockRejectedValueOnce(failed(413))
+			.mockRejectedValueOnce(failed(507))
+			.mockRejectedValueOnce(new Error('Network Error'))
+		const file = new File(['x'], 'note.txt')
+		expect(await store.addAttachment('t1', file)).toBe('tooLarge')
+		expect(await store.addAttachment('t1', file)).toBe('quotaExceeded')
+		expect(await store.addAttachment('t1', file)).toBe('failed')
+		expect(store.uploadsOf('t1')).toEqual([])
+	})
+
+	it('lists the files of a task, the oldest first, and deletes one at once', async () => {
+		fetchMock.mockResolvedValueOnce(changes({
+			lists: [defaultList],
+			tasks: [aTask({ id: 't1', listId: 'l1' })],
+			attachments: [
+				anAttachment({ id: 'a2', taskId: 't1', createdAt: '2026-12-02T09:00:00.000Z' }),
+				anAttachment({ id: 'a1', taskId: 't1', createdAt: '2026-12-01T09:00:00.000Z' }),
+			],
+		}))
+		const store = useSyncStore()
+		await store.pull()
+		sendMock.mockReturnValue(new Promise(() => {}))
+		expect(store.attachmentsOf('t1').map((attachment) => attachment.id)).toEqual(['a1', 'a2'])
+
+		store.deleteAttachment('a1')
+		expect(store.attachmentsOf('t1').map((attachment) => attachment.id)).toEqual(['a2'])
+		expect(sendMock.mock.calls[0]![1]).toMatchObject([{ type: 'attachment', op: 'delete', id: 'a1' }])
+		store.deleteAttachment('a2')
+		expect(store.hasAttachments('t1')).toBe(false)
 	})
 })

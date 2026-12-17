@@ -2,7 +2,7 @@ import type { Changes, Snapshot } from '../api/types.ts'
 
 import { describe, expect, it } from 'vitest'
 import { applyMutations, emptyState, withChanges, withSnapshot } from './state.ts'
-import { aCategory, aList, aListGroup, aListPref, aMember, aStep, aTask } from './testRows.ts'
+import { aCategory, aList, aListGroup, aListPref, aMember, anAttachment, aStep, aTask } from './testRows.ts'
 
 /**
  * A response of GET /sync.
@@ -151,6 +151,20 @@ describe('withChanges', () => {
 		expect([...state.steps.keys()]).toEqual(['s3'])
 	})
 
+	it('keeps attachments, the newest copy only, and removes deleted ones and those of a deleted task', () => {
+		const deleted = '2026-12-14T09:31:00.000Z'
+		let state = withChanges(emptyState(), changes({
+			tasks: [aTask({ id: 't1', listId: 'l1' }), aTask({ id: 't2', listId: 'l1' })],
+			attachments: [anAttachment({ id: 'a1', taskId: 't1', seq: 5 }), anAttachment({ id: 'a2', taskId: 't1', seq: 6 }), anAttachment({ id: 'a3', taskId: 't2', seq: 6 })],
+		}))
+		state = withChanges(state, changes({ attachments: [anAttachment({ id: 'a1', taskId: 't2', seq: 4 })] }))
+		expect(state.attachments.get('a1')?.taskId).toBe('t1')
+		state = withChanges(state, changes({ attachments: [anAttachment({ id: 'a2', taskId: 't1', seq: 7, deletedAt: deleted })] }))
+		expect([...state.attachments.keys()]).toEqual(['a1', 'a3'])
+		state = withChanges(state, changes({ tasks: [aTask({ id: 't1', listId: 'l1', seq: 8, deletedAt: deleted })] }))
+		expect([...state.attachments.keys()]).toEqual(['a3'])
+	})
+
 	it('keeps a step until the last page, which must bring its task', () => {
 		let state = withChanges(emptyState(), changes({ hasMore: true, steps: [aStep({ id: 's1', taskId: 't1' }), aStep({ id: 's2', taskId: 't2' })] }))
 		expect(state.steps.size).toBe(2)
@@ -184,6 +198,7 @@ describe('withSnapshot', () => {
 		listPrefs: [],
 		tasks: [aTask({ id: 't1', listId: 'l2', seq: 2 })],
 		steps: [aStep({ id: 's1', taskId: 't1', seq: 2 })],
+		attachments: [anAttachment({ id: 'a1', taskId: 't1', seq: 2 })],
 		taskPrefs: [{ taskId: 't1', myDayDate: '2026-12-14', myDayPosition: 'a0', reminderAt: null, reminderTimeZone: null, seq: 3 }],
 		people: [{ id: 'carl', displayName: 'Carl' }],
 	}
@@ -195,6 +210,7 @@ describe('withSnapshot', () => {
 		expect([...state.members.keys()]).toEqual(['m1'])
 		expect([...state.tasks.keys()]).toEqual(['t1'])
 		expect([...state.steps.keys()]).toEqual(['s1'])
+		expect([...state.attachments.keys()]).toEqual(['a1'])
 		expect(state.taskPrefs.get('t1')?.myDayDate).toBe('2026-12-14')
 		expect(state.people.get('carl')).toBe('Carl')
 	})
@@ -297,6 +313,13 @@ describe('applyMutations', () => {
 			{ type: 'step', op: 'delete', id: 's1', clock: 3 },
 		], 'anna')
 		expect(view.steps.size).toBe(0)
+	})
+
+	it('hides a deleted attachment', () => {
+		const withFile = withChanges(base, changes({ attachments: [anAttachment({ id: 'a1', taskId: 't1', seq: 2 })] }))
+		const view = applyMutations(withFile, [{ type: 'attachment', op: 'delete', id: 'a1', clock: 2 }], 'anna')
+		expect(view.attachments.size).toBe(0)
+		expect(withFile.attachments.size).toBe(1)
 	})
 
 	it('shows a setting the user just changed', () => {

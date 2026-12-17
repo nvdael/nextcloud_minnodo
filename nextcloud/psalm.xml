@@ -20,6 +20,10 @@
 	<extraFiles>
 		<directory name="vendor"/>
 	</extraFiles>
+	<!-- Classes of other Nextcloud apps that Minnodo uses when they are there. -->
+	<stubs>
+		<file name="tests/stubs/viewer.php"/>
+	</stubs>
 	<issueHandlers>
 		<!-- Nextcloud's dependency injection creates the controllers and services. -->
 		<PossiblyUnusedMethod>

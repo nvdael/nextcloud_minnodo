@@ -172,7 +172,21 @@ manage the link; anyone else gets 403 `forbidden`, or 404 `notFound` without acc
 | Request | Does |
 |---|---|
 | `POST /tasks/{taskId}/attachments` | `multipart/form-data` with `id` (the new UUID) and `file`. Stores the file and creates the attachment row; returns the row. Sending the same `id` again returns the existing row. |
-| `GET /attachments/{attachmentId}/content` | Downloads the file, with `Content-Disposition: attachment`. Not wrapped in the OCS envelope. |
+| `GET /attachments/{attachmentId}/content` | Downloads the file, with `Content-Disposition: attachment`. Not wrapped in the OCS envelope, and needs no `OCS-APIRequest` header, so a browser can open it as a link. |
+
+An attachment row: `{ "id": "…", "taskId": "…", "name": "receipt.pdf", "mimeType":
+"application/pdf", "size": 48213, "uploadedBy": "anna", "createdAt": "…", "seq": 4820,
+"deletedAt": null }`. It comes in `attachments` in `/sync` and in snapshots.
+
+- The upload keeps only the last part of the file's name, without folders or control characters;
+  a name of more than 255 characters, or none, is `invalid`. The server sets `mimeType` from the
+  name: what the browser says is not trusted.
+- Only members of the task's list upload and download: a task that does not exist or is deleted
+  is 404 `notFound`, one in a list the caller does not have 403 `forbidden`. An `id` in use by
+  another row is `invalid`.
+- The download sends the stored `mimeType` as `Content-Type`, with `Content-Disposition:
+  attachment` and the file name in `filename*` (UTF-8). It may be cached privately: a file never
+  changes.
 
 Deleting an attachment is a mutation. The PHP settings `upload_max_filesize` and `post_max_size`
 must allow the administrator's limit; the administration page warns when they do not.

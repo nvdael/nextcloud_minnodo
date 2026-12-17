@@ -14,6 +14,7 @@ final class Tables {
 	public const NOTE_LENGTH = 50000;
 	public const STEP_TITLE_LENGTH = 1000;
 	public const STEPS_PER_TASK = 100;
+	public const ATTACHMENT_NAME_LENGTH = 255;
 	public const CATEGORY_NAME_LENGTH = Categories::MAX_NAME_LENGTH;
 
 	private static ?Table $lists = null;
@@ -21,6 +22,7 @@ final class Tables {
 	private static ?Table $listGroups = null;
 	private static ?Table $tasks = null;
 	private static ?Table $steps = null;
+	private static ?Table $attachments = null;
 	private static ?Table $taskPrefs = null;
 	private static ?Table $settings = null;
 	private static ?Table $categories = null;
@@ -93,6 +95,22 @@ final class Tables {
 	}
 
 	/**
+	 * The files of a task (docs/spec.md#attachments). Only the server writes these rows, when a file
+	 * is uploaded (AttachmentService); clients can only delete them. The file itself is in the app's
+	 * data folder, named after the row's ID.
+	 */
+	public static function attachments(): Table {
+		return self::$attachments ??= new Table('attachment', 'minnodo_attachments', taskColumn: 'task_id', fields: [
+			new Field('taskId', 'task_id', Kind::Uuid, writable: false),
+			new Field('name', 'name', Kind::Text, writable: false, maxLength: self::ATTACHMENT_NAME_LENGTH),
+			new Field('mimeType', 'mime_type', Kind::Text, writable: false),
+			new Field('size', 'size', Kind::Integer, writable: false),
+			new Field('uploadedBy', 'uploaded_by', Kind::UserId, writable: false),
+			new Field('createdAt', 'created_at', Kind::Timestamp, writable: false),
+		]);
+	}
+
+	/**
 	 * A user's own settings for a task, keyed by the task's ID and the user: My Day and the
 	 * reminder. The table also has reminder_handled_at, which clients never see: when the server
 	 * dealt with the reminder (ReminderStore).
@@ -148,6 +166,6 @@ final class Tables {
 	 * @return list<Table>
 	 */
 	public static function withOwnIds(): array {
-		return [self::lists(), self::listGroups(), self::tasks(), self::steps(), self::categories(), self::members()];
+		return [self::lists(), self::listGroups(), self::tasks(), self::steps(), self::attachments(), self::categories(), self::members()];
 	}
 }

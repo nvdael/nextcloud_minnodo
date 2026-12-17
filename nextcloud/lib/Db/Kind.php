@@ -44,6 +44,8 @@ enum Kind {
 	case SortBy;
 	/** An IANA time zone, such as Europe/Amsterdam. */
 	case TimeZone;
+	/** A whole number, such as the size of a file in bytes. */
+	case Integer;
 
 	public const MAX_POSITION_LENGTH = 255;
 
@@ -99,6 +101,7 @@ enum Kind {
 			self::TimeZone => is_string($value) && self::isTimeZone($value)
 				? $value
 				: throw Rejected::invalid($field->name . ' must be an IANA time zone'),
+			self::Integer => is_int($value) ? $value : throw Rejected::invalid($field->name . ' must be a whole number'),
 		};
 	}
 
@@ -109,7 +112,7 @@ enum Kind {
 		return match ($this) {
 			// Booleans are nullable in Nextcloud's database layer; null means false.
 			self::Bool => in_array($value, [true, 1, '1', 't', 'true'], true),
-			self::Timestamp => $value === null ? null : self::int($value),
+			self::Timestamp, self::Integer => $value === null ? null : self::int($value),
 			self::Note => $value === null ? '' : self::string($value),
 			self::Categories => $value === null ? '[]' : self::string($value),
 			self::Json => $value === null ? 'null' : self::string($value),

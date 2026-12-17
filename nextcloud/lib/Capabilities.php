@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Minnodo;
 
 use OCA\Minnodo\AppInfo\Application;
+use OCA\Minnodo\Service\AttachmentService;
 use OCP\App\IAppManager;
 use OCP\Capabilities\ICapability;
 use OCP\IAppConfig;
@@ -37,7 +38,7 @@ final class Capabilities implements ICapability {
 				'version' => $this->apps->getAppVersion(Application::APP_ID),
 				'apiVersion' => self::API_VERSION,
 				'pollInterval' => $this->config->getValueInt(Application::APP_ID, 'poll_interval', self::DEFAULT_POLL_INTERVAL),
-				'maxAttachmentSize' => $this->config->getValueInt(Application::APP_ID, 'max_attachment_size', self::DEFAULT_MAX_ATTACHMENT_SIZE),
+				'maxAttachmentSize' => $this->config->getValueInt(Application::APP_ID, AttachmentService::MAX_SIZE_KEY, self::DEFAULT_MAX_ATTACHMENT_SIZE),
 			],
 		];
 	}

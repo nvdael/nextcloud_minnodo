@@ -1,4 +1,4 @@
-import type { Category, ListGroup, ListPref, Member, Step, Task, TaskList } from '../api/types.ts'
+import type { Attachment, Category, ListGroup, ListPref, Member, Step, Task, TaskList } from '../api/types.ts'
 
 /**
  * Rows for the tests, as the server sends them.
@@ -78,6 +78,24 @@ export function aStep(fields: Partial<Step> & { id: string, taskId: string }): S
 		title: 'Oat',
 		done: false,
 		position: 'a0',
+		seq: 1,
+		deletedAt: null,
+		...fields,
+	}
+}
+
+/**
+ * A file of a task.
+ *
+ * @param fields the fields that differ from a plain file
+ */
+export function anAttachment(fields: Partial<Attachment> & { id: string, taskId: string }): Attachment {
+	return {
+		name: 'receipt.pdf',
+		mimeType: 'application/pdf',
+		size: 2048,
+		uploadedBy: 'anna',
+		createdAt: '2026-12-01T09:00:00.000Z',
 		seq: 1,
 		deletedAt: null,
 		...fields,

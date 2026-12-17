@@ -2,7 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Task } from '../api/types.ts'
 
-import { mdiBellOutline, mdiCalendarOutline, mdiNoteTextOutline, mdiRepeat, mdiStar, mdiStarOutline, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiBellOutline, mdiCalendarOutline, mdiNoteTextOutline, mdiPaperclip, mdiRepeat, mdiStar, mdiStarOutline, mdiWhiteBalanceSunny } from '@mdi/js'
 import { t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -22,7 +22,7 @@ import { listName } from './listName.ts'
  * another place in the list, to another list or to My Day in the navigation. With the setting Show
  * right-click menus, right-clicking it opens its menu where the pointer is. Under the title:
  * whether it is in My Day, its list in a smart list, whom it is assigned to, how many of its steps
- * are done, the due date, whether it repeats, whether it has a note, and its categories.
+ * are done, the due date, whether it repeats, whether it has files or a note, and its categories.
  */
 const props = defineProps<{
 	task: Task
@@ -50,8 +50,10 @@ const listText = computed(() => {
 })
 const steps = computed(() => store.stepCount(props.task.id))
 const reminderAt = computed(() => store.reminderAt(props.task.id))
+const hasFiles = computed(() => store.hasAttachments(props.task.id))
 const hasMeta = computed(() => (inMyDay.value && !props.hideMyDay) || listText.value !== null || props.task.assigneeId !== null || steps.value !== null
-	|| props.task.dueDate !== null || reminderAt.value !== null || props.task.repeat !== null || props.task.note !== '' || props.task.categories.length > 0)
+	|| props.task.dueDate !== null || reminderAt.value !== null || props.task.repeat !== null || hasFiles.value || props.task.note !== ''
+	|| props.task.categories.length > 0)
 
 /** Where the task was right-clicked, while its menu is open there. */
 const contextAt = ref<{ x: number, y: number } | null>(null)
@@ -121,6 +123,11 @@ function openMenuAt(event: MouseEvent): void {
 					:path="mdiRepeat"
 					:size="16"
 					:name="t('minnodo', 'Repeats')" />
+				<NcIconSvgWrapper
+					v-if="hasFiles"
+					:path="mdiPaperclip"
+					:size="16"
+					:name="t('minnodo', 'Files attached')" />
 				<NcIconSvgWrapper
 					v-if="task.note !== ''"
 					:path="mdiNoteTextOutline"

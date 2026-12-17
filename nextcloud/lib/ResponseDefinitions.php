@@ -8,7 +8,7 @@ namespace OCA\Minnodo;
  * The shapes of the API, for Psalm and for openapi.json. See docs/api.md.
  *
  * @psalm-type MinnodoError = array{
- *     error: 'invalid'|'defaultList'|'forbidden'|'notFound',
+ *     error: 'invalid'|'defaultList'|'forbidden'|'notFound'|'tooLarge'|'quotaExceeded',
  *     message: string,
  * }
  *
@@ -101,6 +101,18 @@ namespace OCA\Minnodo;
  *     deletedAt: ?string,
  * }
  *
+ * @psalm-type MinnodoAttachment = array{
+ *     id: string,
+ *     taskId: string,
+ *     name: string,
+ *     mimeType: string,
+ *     size: int,
+ *     uploadedBy: string,
+ *     createdAt: string,
+ *     seq: int,
+ *     deletedAt: ?string,
+ * }
+ *
  * @psalm-type MinnodoTaskPref = array{
  *     taskId: string,
  *     myDayDate: ?string,
@@ -159,6 +171,7 @@ namespace OCA\Minnodo;
  *     listGroups: list<MinnodoListGroup>,
  *     tasks: list<MinnodoTask>,
  *     steps: list<MinnodoStep>,
+ *     attachments: list<MinnodoAttachment>,
  *     taskPrefs: list<MinnodoTaskPref>,
  *     categories: list<MinnodoCategory>,
  *     settings: list<MinnodoSetting>,
@@ -174,6 +187,7 @@ namespace OCA\Minnodo;
  *     listPrefs: list<MinnodoListPref>,
  *     tasks: list<MinnodoTask>,
  *     steps: list<MinnodoStep>,
+ *     attachments: list<MinnodoAttachment>,
  *     taskPrefs: list<MinnodoTaskPref>,
  *     people: list<MinnodoPerson>,
  * }

@@ -9,11 +9,15 @@ use OCA\Minnodo\Db\EventStore;
 use OCA\Minnodo\Db\RowStore;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Db\TaskMoveStore;
+use OCA\Minnodo\Service\AttachmentService;
 use OCA\Minnodo\Service\MutationService;
 use OCA\Minnodo\Service\ShareService;
 use OCA\Minnodo\Service\SyncService;
 use OCA\Minnodo\Sync\Uuid;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\Files\AppData\IAppDataFactory;
+use OCP\Files\IAppData;
+use OCP\Files\NotFoundException;
 use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IUserManager;
@@ -179,6 +183,31 @@ abstract class SyncTestCase extends TestCase {
 		$this->fail("No row with ID $id");
 	}
 
+	/**
+	 * Removes these files from the app's folder of attachments, if they are there.
+	 *
+	 * @param array<array-key, mixed> $ids
+	 */
+	protected function removeAttachmentFiles(array $ids): void {
+		try {
+			$folder = self::appData()->getFolder(AttachmentService::FOLDER);
+		} catch (NotFoundException) {
+			return;
+		}
+		foreach ($ids as $id) {
+			if (is_string($id) && $folder->fileExists($id)) {
+				$folder->getFile($id)->delete();
+			}
+		}
+	}
+
+	/**
+	 * The app's data folder, where the files of attachments are.
+	 */
+	protected static function appData(): IAppData {
+		return Server::get(IAppDataFactory::class)->get('minnodo');
+	}
+
 	private function removeTestData(): void {
 		$db = Server::get(IDBConnection::class);
 		$users = [...self::USERS, self::DORA];
@@ -202,9 +231,15 @@ abstract class SyncTestCase extends TestCase {
 			$taskIds = $qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN);
 			foreach (array_chunk($taskIds, 500) as $chunk) {
 				$qb = $db->getQueryBuilder();
-				$qb->delete(Tables::steps()->name)
+				$qb->select('id')->from(Tables::attachments()->name)
 					->where($qb->expr()->in('task_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
-				$qb->executeStatement();
+				$this->removeAttachmentFiles($qb->executeQuery()->fetchAll(\PDO::FETCH_COLUMN));
+				foreach ([Tables::steps(), Tables::attachments()] as $children) {
+					$qb = $db->getQueryBuilder();
+					$qb->delete($children->name)
+						->where($qb->expr()->in('task_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_STR_ARRAY)));
+					$qb->executeStatement();
+				}
 			}
 
 			$qb = $db->getQueryBuilder();
