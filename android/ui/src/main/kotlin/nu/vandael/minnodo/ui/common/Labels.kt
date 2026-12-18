@@ -6,20 +6,27 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import nu.vandael.minnodo.model.Dates
+import nu.vandael.minnodo.model.Repeat
+import nu.vandael.minnodo.model.Repeats
+import nu.vandael.minnodo.model.SmartLists.PlannedFilter
 import nu.vandael.minnodo.model.SmartLists.PlannedGroup
 import nu.vandael.minnodo.model.SmartLists.SmartList
+import nu.vandael.minnodo.model.SmartLists.SuggestionGroup
 import nu.vandael.minnodo.ui.R
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 /*
- * How dates and the smart lists are named, in the user's language, as in the web client's
- * components/dates.ts and components/smartLists.ts.
+ * How dates, repeat rules and the smart lists are named, in the user's language, as in the web
+ * client's components/dates.ts, components/repeat.ts and components/smartLists.ts.
  */
 
 @Composable
@@ -45,10 +52,71 @@ internal fun reminderLabel(
     timeZone: String,
 ): String {
     val moment = Instant.parse(reminderAt).atZone(ZoneId.of(timeZone))
+    return "${dateLabel(moment.toLocalDate().toString(), today)} ${timeLabel(reminderAt, timeZone)}"
+}
+
+/** The time of a moment in a time zone, on the phone's clock. */
+@Composable
+internal fun timeLabel(
+    moment: String,
+    timeZone: String,
+): String {
     val skeleton = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
     val locale = locale()
-    val time = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(moment)
-    return "${dateLabel(moment.toLocalDate().toString(), today)} $time"
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Instant.parse(moment).atZone(ZoneId.of(timeZone)))
+}
+
+/** The short day of the week and the time of a moment, such as Mon 09:00. */
+@Composable
+internal fun dayAndTimeLabel(
+    moment: String,
+    timeZone: String,
+): String {
+    val day = Instant.parse(moment).atZone(ZoneId.of(timeZone)).dayOfWeek
+    return "${day.getDisplayName(TextStyle.SHORT, locale())} ${timeLabel(moment, timeZone)}"
+}
+
+/** The days of the choice Weekdays. */
+internal val WORKDAYS = listOf("mo", "tu", "we", "th", "fr")
+
+/** Whether a rule is To Do's Weekdays: every week, Monday to Friday. */
+internal fun isWorkdays(rule: Repeat): Boolean = rule.frequency == "weekly" && rule.interval == 1 && rule.weekdays.orEmpty().toSet() == WORKDAYS.toSet()
+
+/**
+ * The days of the week in the order of the user's week, from their first day of the week in
+ * Nextcloud (0 for Sunday).
+ */
+internal fun weekdaysFrom(firstDayOfWeek: Int): List<String> {
+    val start = Repeats.WEEKDAYS.indexOf(Repeats.weekStartOf(firstDayOfWeek))
+    return Repeats.WEEKDAYS.drop(start) + Repeats.WEEKDAYS.take(start)
+}
+
+/** The short name of a day of the week, `mo` to `su`, in the user's language. */
+@Composable
+internal fun weekdayName(weekday: String): String = DayOfWeek.of(Repeats.WEEKDAYS.indexOf(weekday) + 1).getDisplayName(TextStyle.SHORT, locale())
+
+/**
+ * A repeat rule in words: To Do's names where it has one, otherwise such as "Every 2 weeks on
+ * Mon, Wed", its days in the order of the user's week.
+ */
+@Composable
+internal fun repeatLabel(
+    rule: Repeat,
+    firstDayOfWeek: Int,
+): String {
+    if (isWorkdays(rule)) return stringResource(R.string.minnodo_weekdays)
+    val once = rule.interval == 1
+    val every =
+        when (rule.frequency) {
+            "daily" -> if (once) stringResource(R.string.minnodo_daily) else pluralStringResource(R.plurals.minnodo_every_days, rule.interval, rule.interval)
+            "weekly" -> if (once) stringResource(R.string.minnodo_weekly) else pluralStringResource(R.plurals.minnodo_every_weeks, rule.interval, rule.interval)
+            "monthly" -> if (once) stringResource(R.string.minnodo_monthly) else pluralStringResource(R.plurals.minnodo_every_months, rule.interval, rule.interval)
+            "yearly" -> if (once) stringResource(R.string.minnodo_yearly) else pluralStringResource(R.plurals.minnodo_every_years, rule.interval, rule.interval)
+            else -> stringResource(R.string.minnodo_repeats)
+        }
+    val days = if (rule.frequency == "weekly") weekdaysFrom(firstDayOfWeek).filter { it in rule.weekdays.orEmpty() } else emptyList()
+    if (days.isEmpty()) return every
+    return stringResource(R.string.minnodo_repeat_on, every, days.map { weekdayName(it) }.joinToString(", "))
 }
 
 /** Today as My Day shows it: the day of the week, the day and the month. */
@@ -102,4 +170,21 @@ internal fun PlannedGroup.nameRes(): Int = when (this) {
     PlannedGroup.LATER_THIS_WEEK -> R.string.minnodo_planned_later_this_week
     PlannedGroup.NEXT_WEEK -> R.string.minnodo_planned_next_week
     PlannedGroup.LATER -> R.string.minnodo_planned_later
+}
+
+@StringRes
+internal fun PlannedFilter.nameRes(): Int = when (this) {
+    PlannedFilter.ALL -> R.string.minnodo_all_planned
+    PlannedFilter.OVERDUE -> R.string.minnodo_overdue
+    PlannedFilter.TODAY -> R.string.minnodo_today
+    PlannedFilter.TOMORROW -> R.string.minnodo_tomorrow
+    PlannedFilter.THIS_WEEK -> R.string.minnodo_this_week
+}
+
+@StringRes
+internal fun SuggestionGroup.nameRes(): Int = when (this) {
+    SuggestionGroup.OVERDUE -> R.string.minnodo_overdue
+    SuggestionGroup.DUE_SOON -> R.string.minnodo_due_soon
+    SuggestionGroup.EARLIER_IN_MY_DAY -> R.string.minnodo_earlier_in_my_day
+    SuggestionGroup.RECENTLY_ADDED -> R.string.minnodo_recently_added
 }

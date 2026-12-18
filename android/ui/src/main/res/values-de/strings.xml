@@ -120,4 +120,61 @@
     <string name="minnodo_sorted_created_at">Nach Erstellungsdatum sortiert</string>
     <string name="minnodo_reverse_sort">Sortierreihenfolge umkehren</string>
     <string name="minnodo_remove_sort">Sortierung entfernen</string>
+
+    <!-- Due date, reminder and repeat -->
+    <string name="minnodo_add_due_date">Fälligkeitsdatum hinzufügen</string>
+    <string name="minnodo_due_on">Fällig: %1$s</string>
+    <string name="minnodo_next_week">Nächste Woche</string>
+    <string name="minnodo_remind_me">Erinnere mich</string>
+    <string name="minnodo_remind_me_at">Erinnere mich: %1$s</string>
+    <string name="minnodo_later_today">Später heute</string>
+    <string name="minnodo_pick_date_time">Datum und Uhrzeit auswählen</string>
+    <string name="minnodo_remove_reminder">Erinnerung entfernen</string>
+    <string name="minnodo_repeat">Wiederholen</string>
+    <string name="minnodo_daily">Täglich</string>
+    <string name="minnodo_weekdays">Wochentags</string>
+    <string name="minnodo_weekly">Wöchentlich</string>
+    <string name="minnodo_monthly">Monatlich</string>
+    <string name="minnodo_yearly">Jährlich</string>
+    <string name="minnodo_custom">Benutzerdefiniert</string>
+    <string name="minnodo_stop_repeating">Nicht mehr wiederholen</string>
+    <string name="minnodo_every">Alle</string>
+    <string name="minnodo_days">Tage</string>
+    <string name="minnodo_weeks">Wochen</string>
+    <string name="minnodo_months">Monate</string>
+    <string name="minnodo_years">Jahre</string>
+    <string name="minnodo_on_these_days">An diesen Tagen</string>
+    <string name="minnodo_save">Speichern</string>
+    <string name="minnodo_repeat_on">%1$s am %2$s</string>
+    <plurals name="minnodo_every_days">
+        <item quantity="one">Jeden Tag</item>
+        <item quantity="other">Alle %d Tage</item>
+    </plurals>
+    <plurals name="minnodo_every_weeks">
+        <item quantity="one">Jede Woche</item>
+        <item quantity="other">Alle %d Wochen</item>
+    </plurals>
+    <plurals name="minnodo_every_months">
+        <item quantity="one">Jeden Monat</item>
+        <item quantity="other">Alle %d Monate</item>
+    </plurals>
+    <plurals name="minnodo_every_years">
+        <item quantity="one">Jedes Jahr</item>
+        <item quantity="other">Alle %d Jahre</item>
+    </plurals>
+
+    <!-- My Day's suggestions -->
+    <string name="minnodo_suggestions">Vorschläge</string>
+    <string name="minnodo_suggestions_text">Aufgaben für „Mein Tag“</string>
+    <string name="minnodo_overdue">Überfällig</string>
+    <string name="minnodo_due_soon">Heute und morgen fällig</string>
+    <string name="minnodo_earlier_in_my_day">Früher in „Mein Tag“</string>
+    <string name="minnodo_recently_added">Kürzlich hinzugefügt</string>
+    <string name="minnodo_add_title_to_my_day">„%1$s“ zu „Mein Tag“ hinzufügen</string>
+    <string name="minnodo_no_suggestions">Gerade keine Vorschläge</string>
+    <string name="minnodo_no_suggestions_text">Überfällige Aufgaben, bald fällige Aufgaben und Aufgaben, die du kürzlich hinzugefügt hast, erscheinen hier.</string>
+
+    <!-- Planned's filter -->
+    <string name="minnodo_all_planned">Alle geplanten</string>
+    <string name="minnodo_this_week">Diese Woche</string>
 </resources>

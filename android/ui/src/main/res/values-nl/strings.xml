@@ -120,4 +120,61 @@
     <string name="minnodo_sorted_created_at">Gesorteerd op aanmaakdatum</string>
     <string name="minnodo_reverse_sort">Sorteervolgorde omdraaien</string>
     <string name="minnodo_remove_sort">Sortering weghalen</string>
+
+    <!-- Due date, reminder and repeat -->
+    <string name="minnodo_add_due_date">Vervaldatum toevoegen</string>
+    <string name="minnodo_due_on">Vervaldatum: %1$s</string>
+    <string name="minnodo_next_week">Volgende week</string>
+    <string name="minnodo_remind_me">Herinner me</string>
+    <string name="minnodo_remind_me_at">Herinner me: %1$s</string>
+    <string name="minnodo_later_today">Later vandaag</string>
+    <string name="minnodo_pick_date_time">Datum en tijd kiezen</string>
+    <string name="minnodo_remove_reminder">Herinnering verwijderen</string>
+    <string name="minnodo_repeat">Herhalen</string>
+    <string name="minnodo_daily">Dagelijks</string>
+    <string name="minnodo_weekdays">Werkdagen</string>
+    <string name="minnodo_weekly">Wekelijks</string>
+    <string name="minnodo_monthly">Maandelijks</string>
+    <string name="minnodo_yearly">Jaarlijks</string>
+    <string name="minnodo_custom">Aangepast</string>
+    <string name="minnodo_stop_repeating">Niet meer herhalen</string>
+    <string name="minnodo_every">Elke</string>
+    <string name="minnodo_days">Dagen</string>
+    <string name="minnodo_weeks">Weken</string>
+    <string name="minnodo_months">Maanden</string>
+    <string name="minnodo_years">Jaren</string>
+    <string name="minnodo_on_these_days">Op deze dagen</string>
+    <string name="minnodo_save">Opslaan</string>
+    <string name="minnodo_repeat_on">%1$s op %2$s</string>
+    <plurals name="minnodo_every_days">
+        <item quantity="one">Elke dag</item>
+        <item quantity="other">Elke %d dagen</item>
+    </plurals>
+    <plurals name="minnodo_every_weeks">
+        <item quantity="one">Elke week</item>
+        <item quantity="other">Elke %d weken</item>
+    </plurals>
+    <plurals name="minnodo_every_months">
+        <item quantity="one">Elke maand</item>
+        <item quantity="other">Elke %d maanden</item>
+    </plurals>
+    <plurals name="minnodo_every_years">
+        <item quantity="one">Elk jaar</item>
+        <item quantity="other">Elke %d jaar</item>
+    </plurals>
+
+    <!-- My Day's suggestions -->
+    <string name="minnodo_suggestions">Suggesties</string>
+    <string name="minnodo_suggestions_text">Taken om aan Mijn dag toe te voegen</string>
+    <string name="minnodo_overdue">Te laat</string>
+    <string name="minnodo_due_soon">Vervalt vandaag of morgen</string>
+    <string name="minnodo_earlier_in_my_day">Eerder in Mijn dag</string>
+    <string name="minnodo_recently_added">Onlangs toegevoegd</string>
+    <string name="minnodo_add_title_to_my_day">“%1$s” toevoegen aan Mijn dag</string>
+    <string name="minnodo_no_suggestions">Op dit moment geen suggesties</string>
+    <string name="minnodo_no_suggestions_text">Taken die te laat zijn, binnenkort vervallen of die je onlangs hebt toegevoegd, komen hier te staan.</string>
+
+    <!-- Planned's filter -->
+    <string name="minnodo_all_planned">Alle geplande</string>
+    <string name="minnodo_this_week">Deze week</string>
 </resources>

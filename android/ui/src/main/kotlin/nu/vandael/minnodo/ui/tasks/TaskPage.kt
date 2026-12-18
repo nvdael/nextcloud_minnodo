@@ -59,8 +59,8 @@ internal fun TaskPage(
     titleColor: Color = Color.Unspecified,
     backdrop: @Composable (Modifier) -> Unit = { Box(it.background(MaterialTheme.colorScheme.surface)) },
     actions: @Composable RowScope.() -> Unit = {},
-    /** Adds a task with the title typed; null where no task can be added. */
-    onAdd: ((String) -> Unit)? = null,
+    /** The bar to add a task at the bottom; null where no task can be added. */
+    addBar: (@Composable () -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
@@ -93,7 +93,7 @@ internal fun TaskPage(
                     scrollBehavior = scrollBehavior,
                 )
             },
-            bottomBar = { if (onAdd != null) AddTaskBar(onAdd) },
+            bottomBar = { addBar?.invoke() },
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

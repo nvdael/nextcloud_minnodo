@@ -223,10 +223,15 @@ notifications, and refreshes widgets.
 | Settings | The user's settings, categories, exact alarms, account and logout, and the licences of the libraries used. |
 
 So far the app has the start screen, the lists and smart lists, and search. There a task can be
-added, ticked, starred, swiped, dragged into place and deleted, its menu has all its items, and
-the lists and smart lists can be sorted. The list's other actions and the task, share and
-settings screens are still to come; until then the start screen's menu has only *Log out*.
+added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged into place
+and deleted; its menu has all its items, the lists and smart lists can be sorted, My Day has its
+suggestions and Planned its filter. A reminder is kept and synced, but does not ring until the
+app has its alarms. The list's other actions and the task, share and settings screens are still
+to come; until then the start screen's menu has only *Log out*.
 
+- The bar to add a task shows its buttons for the due date, the reminder and the repeat while
+  its title has the focus, or once something is typed or set.
+- My Day's suggestions open in a sheet from the bottom.
 - Swipe a task to the right to add it to My Day or remove it, to the left to delete it.
 - In a list in its own order, and in My Day in its own order, a long press picks an open task up
   to drag it to another place; let go without moving, it opens the task's menu instead. With

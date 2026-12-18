@@ -77,7 +77,7 @@ internal fun ListScreen(
             SortMenu(LIST_SORT_ORDERS, sortBy) { scope.launch { session.setSort(listId, it) } }
             ListMenu(showCompleted = pref.showCompleted, onShowCompleted = { scope.launch { session.setShowCompleted(listId, it) } })
         },
-        onAdd = { title -> scope.launch { session.addTask(listId, title) } },
+        addBar = { AddTaskBar(overview, onAdd = { title, extras -> scope.launch { session.addTask(listId, title, extras) } }) },
         listState = listState,
     ) {
         if (sortBy == SortBy.MANUAL) {

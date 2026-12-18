@@ -20,9 +20,12 @@
         android:theme="@style/Minnodo.Theme"
         tools:ignore="UnusedAttribute">
 
+        <!-- adjustResize: the screens leave room for the keyboard themselves (WindowInsets.ime),
+             so the window must not also slide up. -->
         <activity
             android:name=".MinnodoActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
