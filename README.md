@@ -18,7 +18,8 @@ keyboard shortcuts, sharing with notifications of what others do, and settings, 
 shows My Day on its dashboard, finds tasks in its search and has an administration page for
 Minnodo; the Android app logs in, works offline, and shows the lists and smart lists, where you
 add tasks with a due date, reminder and repeat, tick, star, swipe, drag, sort and delete them and
-use their menu, and My Day has its suggestions, while its other screens are still to come.
+use their menu, and My Day has its suggestions; you arrange and manage its lists and groups,
+while its other screens are still to come.
 
 ## Documentation
 

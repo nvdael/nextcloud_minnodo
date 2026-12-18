@@ -1,7 +1,5 @@
 package nu.vandael.minnodo.ui.tasks
 
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -19,14 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.unit.dp
 import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.Task
+import nu.vandael.minnodo.ui.common.PressTravel
+import nu.vandael.minnodo.ui.common.longPressDragHandle
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -147,14 +143,6 @@ internal class TaskDrag(
 )
 
 /**
- * Whether the finger moved during a press on a task. It is measured apart from the task, which
- * follows the finger once it is picked up.
- */
-internal class DragTravel {
-    var far = false
-}
-
-/**
  * Makes a task the handle to drag it with a long press. A long press that is let go without
  * moving calls [onLongPress] instead.
  *
@@ -164,34 +152,19 @@ internal class DragTravel {
  */
 internal fun Modifier.taskDragHandle(
     drag: TaskDrag,
-    travel: DragTravel,
+    travel: PressTravel,
     task: () -> Task,
     onStarted: () -> Unit,
     onLongPress: () -> Unit,
-): Modifier = then(
-    with(drag.scope) {
-        Modifier
-            .pointerInput(travel) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    var total = Offset.Zero
-                    travel.far = false
-                    do {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                        total += change.positionChangeIgnoreConsumed()
-                        if (total.getDistance() > viewConfiguration.touchSlop) travel.far = true
-                    } while (change.pressed)
-                }
-            }.longPressDraggableHandle(
-                onDragStarted = {
-                    onStarted()
-                    drag.reorder.start(task())
-                },
-                onDragStopped = {
-                    if (!drag.reorder.stop(task().id) && !travel.far) onLongPress()
-                },
-            )
+): Modifier = longPressDragHandle(
+    drag.scope,
+    travel,
+    onStarted = {
+        onStarted()
+        drag.reorder.start(task())
     },
+    onStopped = { drag.reorder.stop(task().id) },
+    onLongPress = onLongPress,
 )
 
 /** A task that can be dragged to another place, as an item of a page of tasks. */

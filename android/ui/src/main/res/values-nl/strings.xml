@@ -20,6 +20,8 @@
     <string name="minnodo_login_error_no_browser">Er is geen browser op dit apparaat om mee in te loggen.</string>
     <string name="minnodo_login_error_failed">Inloggen is niet gelukt. Probeer het opnieuw.</string>
     <string name="minnodo_login_error_local_network">Je Nextcloud staat op je lokale netwerk. Sta toegang tot apparaten in de buurt toe om hem te bereiken.</string>
+    <string name="minnodo_login_local_network_why">Je Nextcloud staat op je lokale netwerk. Om hem te bereiken heeft %1$s toegang nodig tot wat Android apparaten in de buurt noemt. De app gebruikt dit alleen om verbinding te maken met je Nextcloud.</string>
+    <string name="minnodo_continue">Doorgaan</string>
     <string name="minnodo_cancel">Annuleren</string>
 
     <!-- The start screen -->
@@ -177,4 +179,36 @@
     <!-- Planned's filter -->
     <string name="minnodo_all_planned">Alle geplande</string>
     <string name="minnodo_this_week">Deze week</string>
+
+    <!-- Managing lists and groups -->
+    <string name="minnodo_rename_list">Lijst hernoemen</string>
+    <string name="minnodo_delete_list">Lijst verwijderen</string>
+    <string name="minnodo_delete_list_message">“%1$s” en de taken erin worden definitief verwijderd.</string>
+    <string name="minnodo_change_theme">Thema wijzigen</string>
+    <string name="minnodo_colors">Kleuren</string>
+    <string name="minnodo_backgrounds">Achtergronden</string>
+    <string name="minnodo_color_blue">Blauw</string>
+    <string name="minnodo_color_purple">Paars</string>
+    <string name="minnodo_color_pink">Roze</string>
+    <string name="minnodo_color_red">Rood</string>
+    <string name="minnodo_color_orange">Oranje</string>
+    <string name="minnodo_color_yellow">Geel</string>
+    <string name="minnodo_color_green">Groen</string>
+    <string name="minnodo_color_teal">Blauwgroen</string>
+    <string name="minnodo_color_gray">Grijs</string>
+    <string name="minnodo_color_brown">Bruin</string>
+    <string name="minnodo_background_sunrise">Zonsopgang</string>
+    <string name="minnodo_background_ocean">Oceaan</string>
+    <string name="minnodo_background_forest">Bos</string>
+    <string name="minnodo_background_bubbles">Bellen</string>
+    <string name="minnodo_background_dusk">Schemering</string>
+    <string name="minnodo_background_autumn">Herfst</string>
+    <string name="minnodo_duplicate_list">Lijst dupliceren</string>
+    <string name="minnodo_list_copy">%1$s (kopie)</string>
+    <string name="minnodo_print_list">Lijst afdrukken</string>
+    <string name="minnodo_group">Groep</string>
+    <string name="minnodo_no_group">Geen groep</string>
+    <string name="minnodo_rename_group">Groep hernoemen</string>
+    <string name="minnodo_ungroup">Groep opheffen</string>
+    <string name="minnodo_group_options">Groepsopties</string>
 </resources>

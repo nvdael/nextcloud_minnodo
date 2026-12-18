@@ -2,7 +2,7 @@ package nu.vandael.minnodo.ui.start
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,14 +29,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,35 +43,50 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import nu.vandael.minnodo.data.LocalNetwork
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.data.SyncStatus
 import nu.vandael.minnodo.data.createGroup
 import nu.vandael.minnodo.data.createList
-import nu.vandael.minnodo.model.Lists
-import nu.vandael.minnodo.model.Navigation
+import nu.vandael.minnodo.data.moveGroup
+import nu.vandael.minnodo.data.moveList
+import nu.vandael.minnodo.model.ListGroup
 import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.SmartLists
 import nu.vandael.minnodo.model.SmartLists.SmartList
 import nu.vandael.minnodo.model.TaskList
 import nu.vandael.minnodo.model.Themes
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.common.PressTravel
 import nu.vandael.minnodo.ui.common.iconRes
 import nu.vandael.minnodo.ui.common.listName
+import nu.vandael.minnodo.ui.common.longPressDragHandle
+import nu.vandael.minnodo.ui.common.longPressMenu
 import nu.vandael.minnodo.ui.common.nameRes
+import nu.vandael.minnodo.ui.lists.GroupMenuItems
+import nu.vandael.minnodo.ui.lists.ListDialog
+import nu.vandael.minnodo.ui.lists.ListDialogs
+import nu.vandael.minnodo.ui.lists.ListMenuItems
+import nu.vandael.minnodo.ui.lists.NameDialog
+import nu.vandael.minnodo.ui.lists.RenameGroupDialog
 import nu.vandael.minnodo.ui.openAppSettings
 import nu.vandael.minnodo.ui.theme.accent
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
 
 /** What the start screen can open. */
 internal sealed interface Place {
@@ -89,7 +102,9 @@ internal sealed interface Place {
 /**
  * The start screen: the account with search and its menu, the state of the sync, the smart lists,
  * the default list, the user's lists and groups in their own order, and New list and New group at
- * the bottom (docs/spec.md#android-app). As the web client's components/ListNavigation.vue.
+ * the bottom (docs/spec.md#android-app). A long press on a list or group picks it up to drag it
+ * (docs/spec.md#list-groups), and opens its menu when it is let go without moving. As the web
+ * client's components/ListNavigation.vue.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,6 +122,19 @@ internal fun StartScreen(
     val context = LocalContext.current
     var collapsed by remember { mutableStateOf(CollapsedGroups.read(context)) }
     var creating by rememberSaveable { mutableStateOf<Creating?>(null) }
+    val entries = overview.navigation.entries
+    val rows = remember(entries, collapsed) { NavRows.of(entries, collapsed) }
+    val listState = rememberLazyListState()
+    val reorder =
+        rememberNavReorder(listState, rows) { row, place ->
+            scope.launch {
+                when (row) {
+                    is NavRow.OfList -> session.moveList(row.key, place.groupId, place.index)
+                    is NavRow.OfGroup -> session.moveGroup(row.key, place.index)
+                }
+            }
+        }
+    val lists = ListContext(session, scope, overview, selected, onOpen)
     val openSmartList = (selected as? Place.OfSmartList)?.smartList
     val shown =
         SmartLists.shown(
@@ -144,7 +172,11 @@ internal fun StartScreen(
             }
         },
     ) { padding ->
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 8.dp)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 8.dp),
+        ) {
             item(key = "status") { SyncState(session, status) }
             for (smartList in shown) {
                 item(key = smartList.name) {
@@ -158,13 +190,23 @@ internal fun StartScreen(
                 }
             }
             overview.defaultList?.let { list ->
-                item(key = list.id) { ListItem(list, overview, selected, onOpen) }
+                item(key = list.id) { ListItem(list, lists) }
             }
-            if (overview.navigation.entries.isNotEmpty()) item(key = "divider") { HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)) }
-            entries(overview, selected, collapsed, onOpen) { groupId ->
-                val groupIds = overview.view.listGroups.keys
-                collapsed = (if (groupId in collapsed) collapsed - groupId else collapsed + groupId).filterTo(HashSet()) { it in groupIds }
-                CollapsedGroups.write(context, collapsed)
+            if (entries.isNotEmpty()) item(key = "divider") { HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)) }
+            items(reorder.order(rows), key = { it.key }) { row ->
+                ReorderableItem(reorder.state, key = row.key) { dragging ->
+                    val drag = RowDrag(this, reorder, dragging)
+                    when (row) {
+                        is NavRow.OfList -> ListItem(row.list, lists, indent = row.groupId != null, drag = drag)
+
+                        is NavRow.OfGroup ->
+                            GroupItem(row.group, row.open, lists, drag) { groupId ->
+                                val groupIds = overview.view.listGroups.keys
+                                collapsed = (if (groupId in collapsed) collapsed - groupId else collapsed + groupId).filterTo(HashSet()) { it in groupIds }
+                                CollapsedGroups.write(context, collapsed)
+                            }
+                    }
+                }
             }
         }
     }
@@ -202,70 +244,155 @@ private fun count(
     SmartList.COMPLETED -> 0
 }
 
-private fun LazyListScope.entries(
-    overview: Overview,
-    selected: Place?,
-    collapsed: Set<String>,
-    onOpen: (Place) -> Unit,
-    onToggle: (String) -> Unit,
-) {
-    for (entry in overview.navigation.entries) {
-        when (entry) {
-            is Navigation.Entry.OfList -> item(key = entry.id) { ListItem(entry.list, overview, selected, onOpen) }
+/** What the rows of lists need from the start screen. */
+private class ListContext(
+    val session: Session,
+    /** Where changes run: the screen's, which outlives a row and its menu. */
+    val scope: CoroutineScope,
+    val overview: Overview,
+    val selected: Place?,
+    val onOpen: (Place) -> Unit,
+)
 
-            is Navigation.Entry.OfGroup -> {
-                val open = entry.id !in collapsed
-                item(key = entry.id) {
-                    Item(
-                        label = entry.group.name,
-                        icon = { Icon(painterResource(R.drawable.minnodo_ic_group), contentDescription = null) },
-                        count = 0,
-                        selected = false,
-                        onClick = { onToggle(entry.id) },
-                        trailing = {
-                            Icon(
-                                painterResource(if (open) R.drawable.minnodo_ic_expand else R.drawable.minnodo_ic_collapsed),
-                                contentDescription = stringResource(if (open) R.string.minnodo_collapse else R.string.minnodo_expand),
-                            )
-                        },
-                    )
-                }
-                if (open) {
-                    for (list in entry.lists) {
-                        item(key = list.id) { ListItem(list, overview, selected, onOpen, indent = true) }
-                    }
-                }
-            }
-        }
-    }
-}
+/** What a row needs to be dragged: the item it is in, and the screen's reordering. */
+private class RowDrag(
+    val scope: ReorderableCollectionItemScope,
+    val reorder: NavReorder,
+    val dragging: Boolean,
+)
 
+/**
+ * A list: tapping opens it, and a long press opens its menu. One of the user's own lists is picked
+ * up by the long press too, to drag it; let go without moving, its menu opens.
+ */
 @Composable
 private fun ListItem(
     list: TaskList,
-    overview: Overview,
-    selected: Place?,
-    onOpen: (Place) -> Unit,
+    lists: ListContext,
     indent: Boolean = false,
+    drag: RowDrag? = null,
 ) {
+    val overview = lists.overview
+    val haptics = LocalHapticFeedback.current
+    var menuOpen by remember { mutableStateOf(false) }
+    var dialog by rememberSaveable(list.id) { mutableStateOf<ListDialog?>(null) }
+    val travel = remember { PressTravel() }
     val name = listName(list)
     val color = if (list.isDefault) Color.Unspecified else accent(Themes.of(list.theme).accent)
-    Item(
-        label = name.text,
-        labelColor = color,
-        icon = {
-            val emoji = name.emoji
-            when {
-                emoji != null -> Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) { Text(emoji) }
-                list.isDefault -> Icon(painterResource(R.drawable.minnodo_ic_home), contentDescription = null)
-                else -> Icon(painterResource(R.drawable.minnodo_ic_list), contentDescription = null, tint = color)
+    val press =
+        if (drag != null) {
+            Modifier.longPressDragHandle(
+                drag.scope,
+                travel,
+                onStarted = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    drag.reorder.start(list.id)
+                },
+                onStopped = { drag.reorder.stop(list.id) },
+                onLongPress = { menuOpen = true },
+            )
+        } else {
+            Modifier.longPressMenu(travel) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                menuOpen = true
             }
-        },
-        count = overview.openCount(list.id),
-        selected = (selected as? Place.OfList)?.listId == list.id,
-        onClick = { onOpen(Place.OfList(list.id)) },
-        indent = indent,
-    )
+        }
+    val optionsLabel = stringResource(R.string.minnodo_list_options)
+    Box {
+        Item(
+            label = name.text,
+            labelColor = color,
+            icon = {
+                val emoji = name.emoji
+                when {
+                    emoji != null -> Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) { Text(emoji) }
+                    list.isDefault -> Icon(painterResource(R.drawable.minnodo_ic_home), contentDescription = null)
+                    else -> Icon(painterResource(R.drawable.minnodo_ic_list), contentDescription = null, tint = color)
+                }
+            },
+            count = overview.openCount(list.id),
+            selected = (lists.selected as? Place.OfList)?.listId == list.id,
+            // Not when a long press picked it up or opened its menu.
+            onClick = { if (!travel.pickedUp) lists.onOpen(Place.OfList(list.id)) },
+            indent = indent,
+            lifted = drag?.dragging == true,
+            modifier =
+            press.semantics {
+                onLongClick(optionsLabel) {
+                    menuOpen = true
+                    true
+                }
+            },
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            ListMenuItems(
+                session = lists.session,
+                scope = lists.scope,
+                overview = overview,
+                list = list,
+                close = { menuOpen = false },
+                onOpen = { dialog = it },
+                onDuplicated = { lists.onOpen(Place.OfList(it)) },
+            )
+        }
+    }
+    ListDialogs(lists.session, lists.scope, overview, list, dialog, onClose = { dialog = null })
+}
+
+/**
+ * A group: tapping collapses or expands it, and a long press picks it up to drag it. Let go
+ * without moving, its menu opens.
+ */
+@Composable
+private fun GroupItem(
+    group: ListGroup,
+    open: Boolean,
+    lists: ListContext,
+    drag: RowDrag,
+    onToggle: (String) -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    var menuOpen by remember { mutableStateOf(false) }
+    var renaming by rememberSaveable(group.id) { mutableStateOf(false) }
+    val travel = remember { PressTravel() }
+    val optionsLabel = stringResource(R.string.minnodo_group_options)
+    Box {
+        Item(
+            label = group.name,
+            icon = { Icon(painterResource(R.drawable.minnodo_ic_group), contentDescription = null) },
+            count = 0,
+            selected = false,
+            onClick = { if (!travel.pickedUp) onToggle(group.id) },
+            lifted = drag.dragging,
+            trailing = {
+                Icon(
+                    painterResource(if (open) R.drawable.minnodo_ic_expand else R.drawable.minnodo_ic_collapsed),
+                    contentDescription = stringResource(if (open) R.string.minnodo_collapse else R.string.minnodo_expand),
+                )
+            },
+            modifier =
+            Modifier
+                .longPressDragHandle(
+                    drag.scope,
+                    travel,
+                    onStarted = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        drag.reorder.start(group.id)
+                    },
+                    onStopped = { drag.reorder.stop(group.id) },
+                    onLongPress = { menuOpen = true },
+                ).semantics {
+                    onLongClick(optionsLabel) {
+                        menuOpen = true
+                        true
+                    }
+                },
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            GroupMenuItems(lists.session, lists.scope, group, close = { menuOpen = false }, onRename = { renaming = true })
+        }
+    }
+    if (renaming) RenameGroupDialog(lists.session, lists.scope, group, onClose = { renaming = false })
 }
 
 @Composable
@@ -275,17 +402,35 @@ private fun Item(
     count: Int,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     labelColor: Color = Color.Unspecified,
     indent: Boolean = false,
+    /** Whether it is being dragged. */
+    lifted: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    // A list dragged into or out of a group slides along.
+    val start by animateDpAsState(if (indent) 24.dp else 0.dp, label = "indent")
+    val elevation by animateDpAsState(if (lifted) 6.dp else 0.dp, label = "lift")
     NavigationDrawerItem(
         label = { Text(label, color = labelColor, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         icon = icon,
         badge = trailing ?: { if (count > 0) Text(count.toString()) },
         selected = selected,
         onClick = onClick,
-        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding).padding(start = if (indent) 24.dp else 0.dp),
+        modifier =
+        Modifier
+            .padding(NavigationDrawerItemDefaults.ItemPadding)
+            .padding(start = start)
+            .shadow(elevation, CircleShape)
+            .then(modifier),
+        // Not see-through while it is dragged over the others.
+        colors =
+        if (lifted) {
+            NavigationDrawerItemDefaults.colors(unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        } else {
+            NavigationDrawerItemDefaults.colors()
+        },
     )
 }
 
@@ -359,34 +504,4 @@ private fun SyncState(
             )
         }
     }
-}
-
-/** A dialog that asks for a name: of a new list or a new group. */
-@Composable
-private fun NameDialog(
-    @StringRes title: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf("") }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(Lists.LIST_NAME_LENGTH) },
-                modifier = Modifier.focusRequester(focus),
-                label = { Text(stringResource(R.string.minnodo_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.minnodo_create)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.minnodo_cancel)) } },
-    )
 }

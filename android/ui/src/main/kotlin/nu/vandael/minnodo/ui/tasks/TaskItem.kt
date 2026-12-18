@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +33,8 @@ import kotlinx.coroutines.launch
 import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.Task
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.common.PressTravel
+import nu.vandael.minnodo.ui.lists.ConfirmDialog
 
 /** How far a task must be swiped, as a part of its width, to act when let go. */
 private const val SWIPE_THRESHOLD = 0.35f
@@ -92,7 +92,7 @@ internal fun TaskItem(
     }
 
     val currentTask by rememberUpdatedState(task)
-    val travel = remember { DragTravel() }
+    val travel = remember { PressTravel() }
     val dragHandle =
         drag?.let {
             Modifier.taskDragHandle(
@@ -140,8 +140,10 @@ internal fun TaskItem(
         DueDateDialog(task.dueDate, overview.today, onPick = { actions.setDueDate(task.id, it) }, onDismiss = { pickingDate = false })
     }
     if (confirming) {
-        DeleteTaskDialog(
-            title = task.title,
+        ConfirmDialog(
+            title = stringResource(R.string.minnodo_delete_task),
+            message = stringResource(R.string.minnodo_delete_task_message, task.title),
+            confirm = stringResource(R.string.minnodo_delete_task),
             onConfirm = {
                 confirming = false
                 actions.delete(task.id)
@@ -186,20 +188,4 @@ private fun SwipeBackground(
         Text(stringResource(text), style = MaterialTheme.typography.labelLarge, color = content)
         if (!toMyDay) Icon(painterResource(R.drawable.minnodo_ic_delete), contentDescription = null, tint = content)
     }
-}
-
-/** Asks whether to delete a task, for the setting Confirm before deleting. */
-@Composable
-private fun DeleteTaskDialog(
-    title: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.minnodo_delete_task)) },
-        text = { Text(stringResource(R.string.minnodo_delete_task_message, title)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.minnodo_delete_task)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.minnodo_cancel)) } },
-    )
 }

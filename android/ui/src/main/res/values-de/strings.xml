@@ -20,6 +20,8 @@
     <string name="minnodo_login_error_no_browser">Auf diesem Gerät gibt es keinen Browser für die Anmeldung.</string>
     <string name="minnodo_login_error_failed">Die Anmeldung hat nicht geklappt. Versuche es noch einmal.</string>
     <string name="minnodo_login_error_local_network">Deine Nextcloud ist in deinem lokalen Netzwerk. Erlaube den Zugriff auf Geräte in der Nähe, um sie zu erreichen.</string>
+    <string name="minnodo_login_local_network_why">Deine Nextcloud ist in deinem lokalen Netzwerk. Um sie zu erreichen, braucht %1$s Zugriff auf das, was Android Geräte in der Nähe nennt. Die App nutzt ihn nur, um sich mit deiner Nextcloud zu verbinden.</string>
+    <string name="minnodo_continue">Weiter</string>
     <string name="minnodo_cancel">Abbrechen</string>
 
     <!-- The start screen -->
@@ -177,4 +179,36 @@
     <!-- Planned's filter -->
     <string name="minnodo_all_planned">Alle geplanten</string>
     <string name="minnodo_this_week">Diese Woche</string>
+
+    <!-- Managing lists and groups -->
+    <string name="minnodo_rename_list">Liste umbenennen</string>
+    <string name="minnodo_delete_list">Liste löschen</string>
+    <string name="minnodo_delete_list_message">„%1$s“ und die Aufgaben darin werden endgültig gelöscht.</string>
+    <string name="minnodo_change_theme">Design ändern</string>
+    <string name="minnodo_colors">Farben</string>
+    <string name="minnodo_backgrounds">Hintergründe</string>
+    <string name="minnodo_color_blue">Blau</string>
+    <string name="minnodo_color_purple">Lila</string>
+    <string name="minnodo_color_pink">Rosa</string>
+    <string name="minnodo_color_red">Rot</string>
+    <string name="minnodo_color_orange">Orange</string>
+    <string name="minnodo_color_yellow">Gelb</string>
+    <string name="minnodo_color_green">Grün</string>
+    <string name="minnodo_color_teal">Petrol</string>
+    <string name="minnodo_color_gray">Grau</string>
+    <string name="minnodo_color_brown">Braun</string>
+    <string name="minnodo_background_sunrise">Sonnenaufgang</string>
+    <string name="minnodo_background_ocean">Ozean</string>
+    <string name="minnodo_background_forest">Wald</string>
+    <string name="minnodo_background_bubbles">Blasen</string>
+    <string name="minnodo_background_dusk">Dämmerung</string>
+    <string name="minnodo_background_autumn">Herbst</string>
+    <string name="minnodo_duplicate_list">Liste duplizieren</string>
+    <string name="minnodo_list_copy">%1$s (Kopie)</string>
+    <string name="minnodo_print_list">Liste drucken</string>
+    <string name="minnodo_group">Gruppe</string>
+    <string name="minnodo_no_group">Keine Gruppe</string>
+    <string name="minnodo_rename_group">Gruppe umbenennen</string>
+    <string name="minnodo_ungroup">Gruppe auflösen</string>
+    <string name="minnodo_group_options">Gruppenoptionen</string>
 </resources>

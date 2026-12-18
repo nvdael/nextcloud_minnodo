@@ -36,7 +36,7 @@ internal class TaskActions(
     private val deletedMessage: String,
     private val undoLabel: String,
     /** Opens a list, as the start screen does. */
-    private val openList: (String) -> Unit,
+    val openList: (String) -> Unit,
 ) {
     /** Completes a task or makes it active again; completing it plays the completion sound if set. */
     fun setCompleted(

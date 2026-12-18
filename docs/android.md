@@ -101,8 +101,8 @@ What the libraries promise, so that this keeps working:
 Login uses Nextcloud's Login Flow v2:
 
 1. The user enters the server address. The app adds `https://` when no scheme is given. When the
-   server is on the local network and the app may not reach it yet, it first asks for that (see
-   [The local network](#the-local-network)).
+   server is on the local network and the app may not reach it yet, it first says why it needs
+   that and then asks (see [The local network](#the-local-network)).
 2. The app calls `POST <server>/index.php/login/v2` and gets a login URL and a poll endpoint with
    a token.
 3. It opens the login URL in a Custom Tab. The user logs in there, two-factor authentication
@@ -214,8 +214,8 @@ notifications, and refreshes widgets.
 | Screen | Contents |
 |---|---|
 | Login | Server address, then the browser, then the first sync. |
-| Start | The account at the top (with search and settings), the smart lists, the lists and groups, and *New list* and *New group* at the bottom. |
-| List | The theme as a header, the tasks with a collapsible *Completed* section, the bar to add a task at the bottom; the sort button, and the menu with theme, share, print, duplicate, rename and delete. |
+| Start | The account at the top (with search and settings), the smart lists, the lists and groups, and *New list* and *New group* at the bottom. A long press drags a list or group, or opens its menu. |
+| List | The theme as a header, the tasks with a collapsible *Completed* section, the bar to add a task at the bottom; the sort button, and the menu with rename, theme, duplicate, print, show or hide completed tasks, the group, share and delete. |
 | My Day | Like a list, with the suggestions behind a button. |
 | Task | All fields from the [specification](spec.md#tasks); steps can be reordered by dragging. |
 | Share | Members, inviting users and groups, the link, *Stop sharing*, *Leave list*. |
@@ -225,9 +225,10 @@ notifications, and refreshes widgets.
 So far the app has the start screen, the lists and smart lists, and search. There a task can be
 added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged into place
 and deleted; its menu has all its items, the lists and smart lists can be sorted, My Day has its
-suggestions and Planned its filter. A reminder is kept and synced, but does not ring until the
-app has its alarms. The list's other actions and the task, share and settings screens are still
-to come; until then the start screen's menu has only *Log out*.
+suggestions and Planned its filter. Lists and groups can be dragged into place, and their menus
+have all their items but sharing. A reminder is kept and synced, but does not ring until the app
+has its alarms. The task, share and settings screens are still to come; until then the start
+screen's menu has only *Log out*.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -237,11 +238,18 @@ to come; until then the start screen's menu has only *Log out*.
   to drag it to another place; let go without moving, it opens the task's menu instead. With
   *Move starred tasks to top* a task moves only among those that are starred as it is, or not.
   Elsewhere a long press opens the menu.
+- On the start screen a long press picks a list or group up in the same way; let go without
+  moving, it opens its menu instead. A list dropped right below an open group's name, or between
+  two of its lists, joins that group; dropped right below a group's last list, it stays in the
+  group or out of it as it was. While a group is dragged, every group folds shut, since groups do
+  not go inside groups. *Tasks* stays at the top; its menu has only *Duplicate list*.
+- A group's menu has *Rename group* and *Ungroup lists*.
 - Deleting a task shows a message with *Undo* for ten seconds, below the screen that is open. A
   second deletion replaces the message, and sends the first.
 - The completion sound is made in code, as on the web, so there is no sound file. It plays as a
   system sound, so it follows the phone's volume and silent mode.
-- *Print list* uses Android's print framework.
+- *Print list* lays the list out as a page, as the web client prints it, and hands it to
+  Android's print framework.
 - Navigation uses Navigation 3. On a large screen Material 3 Adaptive's list-detail layout puts
   the start screen on the left and the list it opened on the right; on a phone each fills the
   screen. What the start screen opens replaces what it opened before, so Back returns to it.
@@ -275,7 +283,6 @@ to come; until then the start screen's menu has only *Log out*.
 | `POST_NOTIFICATIONS` | Reminders and activity (asked for at runtime). |
 | `SCHEDULE_EXACT_ALARM` | Reminders on time (granted by the user). |
 | `RECEIVE_BOOT_COMPLETED` | Setting alarms again after a reboot. |
-
 | `ACCESS_LOCAL_NETWORK` | Reaching a server on the local network, from Android 17 on (asked for only then; see below). |
 
 No other permissions.
@@ -294,9 +301,10 @@ server's name leads to an address there. Most users never see the question.
   broadcast, fe80::/10, fc00::/7 and ff00::/8, and every address in a prefix of the network the
   phone is on, unless a VPN is on. Not loopback. With a VPN on, 100.64.0.0/10 counts as the VPN's
   (Tailscale uses it) and not as local.
-- **When logging in**, the app asks right after the user enters the address. If they refuse, the
-  login screen says why the app needs it and offers the app's settings, since Android asks twice
-  at most.
+- **When logging in**, right after the user enters the address, the login screen first says why
+  the app needs access to nearby devices, with *Continue*, which asks, and *Cancel*. If they
+  refuse, it says that the access is needed and offers the app's settings, since Android asks
+  twice at most.
 - **When syncing**, the app checks before each sync, so that it does not wait for a timeout. Then
   the start screen says that the server is on the local network, with *Allow*, which asks; after a
   refusal it opens the app's settings instead. This happens when the user refused before, took the

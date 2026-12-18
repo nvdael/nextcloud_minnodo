@@ -24,6 +24,8 @@
     <string name="minnodo_login_error_no_browser">There is no browser on this device to log in with.</string>
     <string name="minnodo_login_error_failed">Logging in did not work. Try again.</string>
     <string name="minnodo_login_error_local_network">Your Nextcloud is on your local network. To reach it, allow access to nearby devices.</string>
+    <string name="minnodo_login_local_network_why">Your Nextcloud is on your local network. To reach it, %1$s needs access to what Android calls nearby devices. It uses this only to connect to your Nextcloud.</string>
+    <string name="minnodo_continue">Continue</string>
     <string name="minnodo_cancel">Cancel</string>
 
     <!-- The start screen -->
@@ -181,4 +183,36 @@
     <!-- Planned's filter -->
     <string name="minnodo_all_planned">All planned</string>
     <string name="minnodo_this_week">This week</string>
+
+    <!-- Managing lists and groups -->
+    <string name="minnodo_rename_list">Rename list</string>
+    <string name="minnodo_delete_list">Delete list</string>
+    <string name="minnodo_delete_list_message">“%1$s” and its tasks will be permanently deleted.</string>
+    <string name="minnodo_change_theme">Change theme</string>
+    <string name="minnodo_colors">Colors</string>
+    <string name="minnodo_backgrounds">Backgrounds</string>
+    <string name="minnodo_color_blue">Blue</string>
+    <string name="minnodo_color_purple">Purple</string>
+    <string name="minnodo_color_pink">Pink</string>
+    <string name="minnodo_color_red">Red</string>
+    <string name="minnodo_color_orange">Orange</string>
+    <string name="minnodo_color_yellow">Yellow</string>
+    <string name="minnodo_color_green">Green</string>
+    <string name="minnodo_color_teal">Teal</string>
+    <string name="minnodo_color_gray">Gray</string>
+    <string name="minnodo_color_brown">Brown</string>
+    <string name="minnodo_background_sunrise">Sunrise</string>
+    <string name="minnodo_background_ocean">Ocean</string>
+    <string name="minnodo_background_forest">Forest</string>
+    <string name="minnodo_background_bubbles">Bubbles</string>
+    <string name="minnodo_background_dusk">Dusk</string>
+    <string name="minnodo_background_autumn">Autumn</string>
+    <string name="minnodo_duplicate_list">Duplicate list</string>
+    <string name="minnodo_list_copy">%1$s (copy)</string>
+    <string name="minnodo_print_list">Print list</string>
+    <string name="minnodo_group">Group</string>
+    <string name="minnodo_no_group">No group</string>
+    <string name="minnodo_rename_group">Rename group</string>
+    <string name="minnodo_ungroup">Ungroup lists</string>
+    <string name="minnodo_group_options">Group options</string>
 </resources>

@@ -68,16 +68,14 @@ internal fun LoginScreen(
         }
     }
     val localNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), model::answeredForLocalNetwork)
-    if (state is LoginState.LocalNetwork && !state.asked) {
-        LaunchedEffect(state.server) {
-            model.askedForLocalNetwork()
-            localNetwork.launch(LocalNetwork.PERMISSION)
-        }
-    }
     LoginContent(
         state = state,
         revoked = revoked,
         onLogIn = model::logIn,
+        onAllowLocalNetwork = {
+            model.askedForLocalNetwork()
+            localNetwork.launch(LocalNetwork.PERMISSION)
+        },
         onOpenAgain = { if (state is LoginState.Waiting && !openBrowser(context, state.url)) model.noBrowser() },
         onCancel = model::cancel,
         onOpenSettings = { openAppSettings(context) },
@@ -89,6 +87,7 @@ private fun LoginContent(
     state: LoginState,
     revoked: AccountState.NeedsLogin?,
     onLogIn: (String) -> Unit,
+    onAllowLocalNetwork: () -> Unit,
     onOpenAgain: () -> Unit,
     onCancel: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -132,10 +131,20 @@ private fun LoginContent(
                         }
                     }
 
-                    LoginState.Busy, is LoginState.LocalNetwork -> {
-                        CircularProgressIndicator()
-                        Text(stringResource(R.string.minnodo_login_checking))
-                    }
+                    LoginState.Busy -> Checking()
+
+                    // First why the app needs nearby devices, then Android's question.
+                    is LoginState.LocalNetwork ->
+                        if (state.asked) {
+                            Checking()
+                        } else {
+                            Text(
+                                stringResource(R.string.minnodo_login_local_network_why, stringResource(R.string.minnodo_app_name)),
+                                textAlign = TextAlign.Center,
+                            )
+                            Button(onClick = onAllowLocalNetwork, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.minnodo_continue)) }
+                            TextButton(onClick = onCancel) { Text(stringResource(R.string.minnodo_cancel)) }
+                        }
 
                     is LoginState.Waiting -> {
                         CircularProgressIndicator()
@@ -147,6 +156,12 @@ private fun LoginContent(
             }
         }
     }
+}
+
+@Composable
+private fun Checking() {
+    CircularProgressIndicator()
+    Text(stringResource(R.string.minnodo_login_checking))
 }
 
 private fun LoginError.message() = when (this) {
@@ -175,6 +190,6 @@ private fun openBrowser(
 @Composable
 private fun LoginPreview() {
     MinnodoTheme {
-        LoginContent(LoginState.Idle(LoginError.UNREACHABLE), revoked = null, onLogIn = {}, onOpenAgain = {}, onCancel = {}, onOpenSettings = {})
+        LoginContent(LoginState.Idle(LoginError.UNREACHABLE), revoked = null, onLogIn = {}, onAllowLocalNetwork = {}, onOpenAgain = {}, onCancel = {}, onOpenSettings = {})
     }
 }

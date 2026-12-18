@@ -42,9 +42,10 @@ sealed interface LoginState {
     data object Busy : LoginState
 
     /**
-     * Asking the user to allow the app to reach the local network, where the server is.
+     * Asking the user to allow the app to reach the local network, where the server is: first the
+     * app's own explanation, then Android's question.
      *
-     * @param asked whether the question was asked, so that it is asked once
+     * @param asked whether Android's question was asked, so that it is asked once
      */
     data class LocalNetwork(
         val server: String,
@@ -88,7 +89,7 @@ class LoginViewModel(
             }
     }
 
-    /** The question to allow the local network was asked. */
+    /** Android's question to allow the local network was asked. */
     fun askedForLocalNetwork() {
         (state as? LoginState.LocalNetwork)?.let { state = it.copy(asked = true) }
     }

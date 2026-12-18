@@ -3,10 +3,8 @@ package nu.vandael.minnodo.ui.tasks
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,13 +20,15 @@ import kotlinx.coroutines.launch
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.data.addTask
 import nu.vandael.minnodo.data.moveTask
-import nu.vandael.minnodo.data.setShowCompleted
 import nu.vandael.minnodo.data.setSort
 import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.SortBy
 import nu.vandael.minnodo.model.Themes
 import nu.vandael.minnodo.ui.R
 import nu.vandael.minnodo.ui.common.listName
+import nu.vandael.minnodo.ui.lists.ListDialog
+import nu.vandael.minnodo.ui.lists.ListDialogs
+import nu.vandael.minnodo.ui.lists.ListMenuItems
 import nu.vandael.minnodo.ui.theme.ThemeBackdrop
 import nu.vandael.minnodo.ui.theme.accent
 import nu.vandael.minnodo.ui.theme.tint
@@ -36,7 +36,8 @@ import nu.vandael.minnodo.ui.theme.tint
 /**
  * A list on its theme: its name, the bar to add a task, its open tasks, and its completed tasks
  * under their own heading (docs/spec.md#showing-a-list). In its own order its open tasks can be
- * dragged to another place. As the web client's views/ListView.vue.
+ * dragged to another place. Its menu has what the user can do with the list
+ * (docs/spec.md#your-own-lists). As the web client's views/ListView.vue.
  */
 @Composable
 internal fun ListScreen(
@@ -62,6 +63,7 @@ internal fun ListScreen(
     val sortBy = SortBy.of(pref.sortBy) ?: SortBy.MANUAL
     // Whether the completed tasks are folded open; on this device only.
     var completedOpen by rememberSaveable(listId) { mutableStateOf(true) }
+    var dialog by rememberSaveable(listId) { mutableStateOf<ListDialog?>(null) }
     val listState = rememberLazyListState()
     val reorder = rememberTaskReorder(listState, open, overview.settings.starredToTop) { taskId, index -> scope.launch { session.moveTask(taskId, index) } }
 
@@ -75,7 +77,19 @@ internal fun ListScreen(
         backdrop = { ThemeBackdrop(theme, it) },
         actions = {
             SortMenu(LIST_SORT_ORDERS, sortBy) { scope.launch { session.setSort(listId, it) } }
-            ListMenu(showCompleted = pref.showCompleted, onShowCompleted = { scope.launch { session.setShowCompleted(listId, it) } })
+            ListMenu { close ->
+                ListMenuItems(
+                    session = session,
+                    scope = scope,
+                    overview = overview,
+                    list = list,
+                    close = close,
+                    onOpen = { dialog = it },
+                    onDuplicated = actions.openList,
+                    onScreen = true,
+                    showCompleted = pref.showCompleted,
+                )
+            }
         },
         addBar = { AddTaskBar(overview, onAdd = { title, extras -> scope.launch { session.addTask(listId, title, extras) } }) },
         listState = listState,
@@ -103,28 +117,17 @@ internal fun ListScreen(
             item(key = EMPTY) { EmptyState(R.drawable.minnodo_ic_list, R.string.minnodo_empty_list, R.string.minnodo_empty_list_text) }
         }
     }
+    ListDialogs(session, scope, overview, list, dialog, onClose = { dialog = null })
 }
 
-/** The list's menu. More comes with the list's other actions. */
+/** The button with the list's menu. The items get the function that closes it. */
 @Composable
-private fun ListMenu(
-    showCompleted: Boolean,
-    onShowCompleted: (Boolean) -> Unit,
-) {
+private fun ListMenu(items: @Composable (close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
         Icon(painterResource(R.drawable.minnodo_ic_more), contentDescription = stringResource(R.string.minnodo_list_options))
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        DropdownMenuItem(
-            text = { Text(stringResource(if (showCompleted) R.string.minnodo_hide_completed else R.string.minnodo_show_completed)) },
-            leadingIcon = { Icon(painterResource(R.drawable.minnodo_ic_completed), contentDescription = null) },
-            onClick = {
-                open = false
-                onShowCompleted(!showCompleted)
-            },
-        )
-    }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) { items { open = false } }
 }
 
 private const val SORT = "sort"
