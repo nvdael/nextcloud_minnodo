@@ -221,12 +221,17 @@ notifications, and refreshes widgets.
 | Search | Search field and results grouped by list; works offline. |
 | Settings | The user's settings, categories, exact alarms, account and logout, and the licences of the libraries used. |
 
-So far the app has the start screen, the lists and smart lists, where tasks can be added, ticked
-and starred, and search. Swiping, the menus, sorting, dragging and the task, share and settings
-screens are still to come; until then the start screen's menu has only *Log out*.
+So far the app has the start screen, the lists and smart lists, and search. There a task can be
+added, ticked, starred, swiped and deleted, and its menu has all its items. Sorting, dragging, the
+list's other actions and the task, share and settings screens are still to come; until then the
+start screen's menu has only *Log out*.
 
 - Swipe a task to the right to add it to My Day or remove it, to the left to delete it.
 - Long press opens the task's menu; drag to reorder.
+- Deleting a task shows a message with *Undo* for ten seconds, below the screen that is open. A
+  second deletion replaces the message, and sends the first.
+- The completion sound is made in code, as on the web, so there is no sound file. It plays as a
+  system sound, so it follows the phone's volume and silent mode.
 - *Print list* uses Android's print framework.
 - Navigation uses Navigation 3. On a large screen Material 3 Adaptive's list-detail layout puts
   the start screen on the left and the list it opened on the right; on a phone each fills the
@@ -305,9 +310,9 @@ server's name leads to an address there. Most users never see the question.
   `MockWebServer`), with the database replaced by one in memory. What needs Android itself, such
   as Room, the Keystore and logging in and out, is tested by instrumented tests on an emulator or
   a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
-- **`ui`**: instrumented tests of what needs Android itself, such as finding the emoji at the
-  start of a list's name (with the same cases as the web client), and Compose UI tests for the main
-  screens.
+- **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples;
+  instrumented tests of what does, such as finding the emoji at the start of a list's name (with
+  the same cases as the web client); and Compose UI tests for the main screens.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

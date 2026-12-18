@@ -88,4 +88,21 @@
     <string name="minnodo_empty_all_text">Alle Aufgaben, die nicht erledigt sind, erscheinen hier.</string>
     <string name="minnodo_empty_completed">Keine erledigten Aufgaben</string>
     <string name="minnodo_empty_completed_text">Aufgaben, die du erledigst, erscheinen hier.</string>
+
+    <!-- A task's menu -->
+    <string name="minnodo_task_options">Aufgabenoptionen</string>
+    <string name="minnodo_add_to_my_day">Zu „Mein Tag“ hinzufügen</string>
+    <string name="minnodo_remove_from_my_day">Aus „Mein Tag“ entfernen</string>
+    <string name="minnodo_due_today">Heute fällig</string>
+    <string name="minnodo_due_tomorrow">Morgen fällig</string>
+    <string name="minnodo_pick_date">Datum auswählen</string>
+    <string name="minnodo_remove_due_date">Fälligkeitsdatum entfernen</string>
+    <string name="minnodo_move_task_to">Aufgabe verschieben nach…</string>
+    <string name="minnodo_copy_task_to">Aufgabe kopieren nach…</string>
+    <string name="minnodo_list_from_task">Neue Liste aus dieser Aufgabe erstellen</string>
+    <string name="minnodo_delete_task">Aufgabe löschen</string>
+    <string name="minnodo_delete_task_message">„%1$s“ wird endgültig gelöscht.</string>
+    <string name="minnodo_task_deleted">Aufgabe gelöscht</string>
+    <string name="minnodo_undo">Rückgängig</string>
+    <string name="minnodo_ok">OK</string>
 </resources>

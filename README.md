@@ -17,7 +17,8 @@ Day, the smart lists, steps, repeating tasks, reminders, themes, categories, fil
 keyboard shortcuts, sharing with notifications of what others do, and settings, and Nextcloud
 shows My Day on its dashboard, finds tasks in its search and has an administration page for
 Minnodo; the Android app logs in, works offline, and shows the lists and smart lists, where you
-add, tick and star tasks, while its other screens are still to come.
+add, tick, star, swipe and delete tasks and use their menu, while its other screens are still to
+come.
 
 ## Documentation
 

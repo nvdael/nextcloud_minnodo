@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,11 +35,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.Search
 import nu.vandael.minnodo.ui.R
 import nu.vandael.minnodo.ui.common.listName
+import nu.vandael.minnodo.ui.tasks.TaskActions
 import nu.vandael.minnodo.ui.tasks.TaskItem
 
 /**
@@ -50,13 +49,12 @@ import nu.vandael.minnodo.ui.tasks.TaskItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SearchScreen(
-    session: Session,
     overview: Overview,
+    actions: TaskActions,
     onBack: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val found = remember(overview, query) { Search.find(overview.view, query) }
-    val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val direction = LocalLayoutDirection.current
@@ -110,7 +108,7 @@ internal fun SearchScreen(
                     Heading(listOfNotNull(name.emoji, name.text).joinToString(" "))
                 }
                 items(tasks, key = { it.id }) { task ->
-                    TaskItem(task, session, overview, scope, color = MaterialTheme.colorScheme.surfaceContainerLow)
+                    TaskItem(task, overview, actions, color = MaterialTheme.colorScheme.surfaceContainerLow)
                 }
             }
         }

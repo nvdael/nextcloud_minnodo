@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -46,6 +47,7 @@ import nu.vandael.minnodo.ui.start.Place
 import nu.vandael.minnodo.ui.start.StartScreen
 import nu.vandael.minnodo.ui.tasks.ListScreen
 import nu.vandael.minnodo.ui.tasks.SmartListScreen
+import nu.vandael.minnodo.ui.tasks.TaskActions
 
 /** The screens, as entries of the back stack. */
 @Serializable
@@ -94,6 +96,10 @@ internal fun MainScreen(
         backStack.retainAll { it == StartKey }
         backStack.add(key)
     }
+    val scope = rememberCoroutineScope()
+    val deleted = stringResource(R.string.minnodo_task_deleted)
+    val undo = stringResource(R.string.minnodo_undo)
+    val actions = remember(session, deleted, undo) { TaskActions(session, scope, snackbar, deleted, undo, openList = { open(ListKey(it)) }) }
     val back = { backStack.removeLastOrNull() }
     val selected =
         when (val key = backStack.lastOrNull()) {
@@ -128,13 +134,13 @@ internal fun MainScreen(
                     )
                 }
                 entry<ListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                    ListScreen(session, overview, key.listId, showBack = !twoPanes, onBack = { back() })
+                    ListScreen(session, overview, actions, key.listId, showBack = !twoPanes, onBack = { back() })
                 }
                 entry<SmartListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                    SmartListScreen(session, overview, key.smartList, showBack = !twoPanes, onBack = { back() })
+                    SmartListScreen(session, overview, actions, key.smartList, showBack = !twoPanes, onBack = { back() })
                 }
                 entry<SearchKey>(metadata = ListDetailSceneStrategy.detailPane()) {
-                    SearchScreen(session, overview, onBack = { back() })
+                    SearchScreen(overview, actions, onBack = { back() })
                 }
             },
         )

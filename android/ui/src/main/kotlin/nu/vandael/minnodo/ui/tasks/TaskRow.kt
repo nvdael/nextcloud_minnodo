@@ -1,6 +1,7 @@
 package nu.vandael.minnodo.ui.tasks
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -34,7 +35,7 @@ import nu.vandael.minnodo.ui.common.reminderLabel
 import nu.vandael.minnodo.ui.theme.labelColors
 
 /**
- * One task in a list: tick it, star it. Under the title: whether it is in My Day, its list in a
+ * One task in a list: tick it, star it, press it long. Under the title: whether it is in My Day, its list in a
  * smart list, whom it is assigned to, how many of its steps are done, the due date, the reminder,
  * whether it repeats, whether it has files or a note, and its categories. As the web client's
  * components/TaskItem.vue.
@@ -45,6 +46,8 @@ internal fun TaskRow(
     overview: Overview,
     onCompleted: (Boolean) -> Unit,
     onImportant: (Boolean) -> Unit,
+    /** Opens the task's menu. */
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surface,
     /** Whether to show the name of its list, in a smart list. */
@@ -54,8 +57,13 @@ internal fun TaskRow(
 ) {
     val completed = task.completedAt != null
     val markLabel = stringResource(if (completed) R.string.minnodo_mark_not_completed else R.string.minnodo_mark_completed)
+    val optionsLabel = stringResource(R.string.minnodo_task_options)
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color) {
-        Row(modifier = Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            // Tapping opens the task once it has a screen of its own.
+            modifier = Modifier.combinedClickable(onClick = {}, onLongClickLabel = optionsLabel, onLongClick = onLongClick).heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Checkbox(
                 checked = completed,
                 onCheckedChange = onCompleted,

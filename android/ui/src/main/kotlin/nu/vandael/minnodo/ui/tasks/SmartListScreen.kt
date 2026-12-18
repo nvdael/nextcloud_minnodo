@@ -40,6 +40,7 @@ private class Section(
 internal fun SmartListScreen(
     session: Session,
     overview: Overview,
+    actions: TaskActions,
     smartList: SmartList,
     showBack: Boolean,
     onBack: () -> Unit,
@@ -69,7 +70,7 @@ internal fun SmartListScreen(
             }
             if (section.key !in collapsed) {
                 items(section.tasks, key = { it.id }) { task ->
-                    TaskItem(task, session, overview, scope, Modifier.animateItem(), color, section.showList, hideMyDay = smartList == SmartList.MY_DAY)
+                    TaskItem(task, overview, actions, Modifier.animateItem(), color, section.showList, hideMyDay = smartList == SmartList.MY_DAY)
                 }
             }
         }
@@ -79,7 +80,7 @@ internal fun SmartListScreen(
             }
             if (completedOpen) {
                 items(completed, key = { it.id }) { task ->
-                    TaskItem(task, session, overview, scope, Modifier.animateItem(), color, showList = true, hideMyDay = true)
+                    TaskItem(task, overview, actions, Modifier.animateItem(), color, showList = true, hideMyDay = true)
                 }
             }
         }

@@ -37,6 +37,7 @@ import nu.vandael.minnodo.ui.theme.tint
 internal fun ListScreen(
     session: Session,
     overview: Overview,
+    actions: TaskActions,
     listId: String,
     showBack: Boolean,
     onBack: () -> Unit,
@@ -69,12 +70,12 @@ internal fun ListScreen(
         },
         onAdd = { title -> scope.launch { session.addTask(listId, title) } },
     ) {
-        items(open, key = { it.id }) { task -> TaskItem(task, session, overview, scope, Modifier.animateItem()) }
+        items(open, key = { it.id }) { task -> TaskItem(task, overview, actions, Modifier.animateItem()) }
         if (pref.showCompleted && completed.isNotEmpty()) {
             item(key = COMPLETED) {
                 SectionHeading(stringResource(R.string.minnodo_completed), completed.size, completedOpen, { completedOpen = !completedOpen }, Modifier.animateItem())
             }
-            if (completedOpen) items(completed, key = { it.id }) { task -> TaskItem(task, session, overview, scope, Modifier.animateItem()) }
+            if (completedOpen) items(completed, key = { it.id }) { task -> TaskItem(task, overview, actions, Modifier.animateItem()) }
         }
         if (open.isEmpty() && completed.isEmpty()) {
             item(key = EMPTY) { EmptyState(R.drawable.minnodo_ic_list, R.string.minnodo_empty_list, R.string.minnodo_empty_list_text) }
