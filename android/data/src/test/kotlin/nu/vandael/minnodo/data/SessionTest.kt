@@ -1,0 +1,239 @@
+package nu.vandael.minnodo.data
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import nu.vandael.minnodo.data.account.Account
+import nu.vandael.minnodo.data.api.MinnodoApi
+import nu.vandael.minnodo.data.api.minnodoHttpClient
+import nu.vandael.minnodo.model.Access
+import nu.vandael.minnodo.model.Changes
+import nu.vandael.minnodo.model.Mutation
+import nu.vandael.minnodo.model.Person
+import nu.vandael.minnodo.model.Snapshot
+import nu.vandael.minnodo.model.Task
+import nu.vandael.minnodo.model.TaskList
+import nu.vandael.minnodo.model.View
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The sync engine against a fake server, with the database in memory (docs/sync.md). */
+class SessionTest {
+    private val server = FakeServer()
+    private val local = MemoryStore()
+    private val unauthorized = CompletableDeferred<Session>()
+
+    /** The device's clock: ten minutes behind the server's. */
+    private val now = SERVER_MILLIS - 600_000
+
+    private fun session() = Session(
+        account = Account("a1", server.address, "anna", "anna", "Anna"),
+        api = MinnodoApi(minnodoHttpClient("Minnodo Test (Android)"), server.loginFor()),
+        local = local,
+        onUnauthorized = { unauthorized.complete(it) },
+        now = { now },
+        // The tests sync themselves.
+        sendDelayMillis = 600_000,
+    )
+
+    private fun page(
+        cursor: String,
+        hasMore: Boolean = false,
+        lists: List<TaskList> = emptyList(),
+        access: List<Access> = emptyList(),
+        tasks: List<Task> = emptyList(),
+    ) = Changes(cursor = cursor, hasMore = hasMore, serverTime = FakeServer.SERVER_TIME, lists = lists, access = access, tasks = tasks)
+
+    private fun Session.awaitView(predicate: (View) -> Boolean) = runBlocking { withTimeout(5000) { view.first(predicate) } }
+
+    private fun Session.awaitUnsent(count: Int) = runBlocking { withTimeout(5000) { status.first { it.unsent == count } } }
+
+    @After
+    fun closeServer() = server.close()
+
+    @Test
+    fun `gets everything at the first sync, page by page, and keeps it`() = runBlocking {
+        server.pages += page("c1", hasMore = true, lists = listOf(list("l1")), access = listOf(owner("l1")), tasks = listOf(task("t1", "l1")))
+        server.pages +=
+            Changes(
+                cursor = "c2",
+                serverTime = FakeServer.SERVER_TIME,
+                steps = listOf(step("s1", "t1")),
+                people = listOf(Person("anna", "Anna de Vries")),
+            )
+        val session = session()
+        session.sync()
+        assertEquals(listOf("", "c1"), server.cursors)
+        assertEquals(listOf("l1"), session.view.value.lists.keys.toList())
+        assertEquals(listOf("t1"), session.view.value.tasks.keys.toList())
+        assertEquals(listOf("s1"), session.view.value.steps.keys.toList())
+        assertTrue(session.status.value.complete)
+        // A first sync gets everything, so it needs no snapshot of the lists it was given.
+        assertFalse(server.requests.any { it.endsWith("/snapshot") })
+        session.close()
+
+        val again = session()
+        again.sync()
+        assertEquals("c2", server.cursors.last())
+        assertEquals(listOf("t1"), again.view.value.tasks.keys.toList())
+        assertEquals("Anna de Vries", again.view.value.people["anna"])
+        assertTrue(again.status.value.complete)
+        again.close()
+    }
+
+    @Test
+    fun `shows a change at once and sends it, stamped in the server's time`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")), tasks = listOf(task("t1", "l1")))
+        val session = session()
+        session.sync()
+        session.mutate("task", Mutation.UPSERT, "t1", buildJsonObject { put("important", true) })
+        session.awaitView { it.tasks["t1"]?.important == true }
+        session.awaitUnsent(1)
+
+        server.pages += page("c2", tasks = listOf(task("t1", "l1", important = true, seq = 5)))
+        session.sync()
+        val mutation = server.batches.single().single()
+        assertEquals("t1", mutation.id)
+        assertEquals(JsonPrimitive(true), mutation.fields?.get("important"))
+        assertEquals(SERVER_MILLIS, mutation.clock)
+        assertTrue(Regex("^[0-9a-f-]{36}$").matches(server.deviceIds.single()))
+        assertTrue(local.outbox.isEmpty())
+        assertEquals(0, session.status.value.unsent)
+        assertEquals(true, session.view.value.tasks["t1"]?.important)
+        session.close()
+    }
+
+    @Test
+    fun `keeps showing a sent change until a sync after it has completed`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")), tasks = listOf(task("t1", "l1")))
+        val session = session()
+        session.sync()
+        session.mutate("task", Mutation.UPSERT, "t1", buildJsonObject { put("title", "Bread") })
+        session.awaitUnsent(1)
+
+        server.pullStatus = 503
+        session.sync()
+        assertEquals(1, server.batches.size)
+        assertTrue(session.status.value.offline)
+        assertEquals(listOf(true), local.outbox.values.map { it.sent })
+        assertEquals("Bread", session.view.value.tasks["t1"]?.title)
+
+        server.pullStatus = null
+        server.pages += page("c2", tasks = listOf(task("t1", "l1", title = "Bread", seq = 5)))
+        session.sync()
+        assertEquals(1, server.batches.size)
+        assertTrue(local.outbox.isEmpty())
+        assertFalse(session.status.value.offline)
+        assertEquals("Bread", session.view.value.tasks["t1"]?.title)
+        session.close()
+    }
+
+    @Test
+    fun `undoes a change the server refuses, and says so`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")), tasks = listOf(task("t1", "l1")))
+        val session = session()
+        session.sync()
+        val problem = async(start = CoroutineStart.UNDISPATCHED) { session.problems.first() }
+        session.mutate("task", Mutation.UPSERT, "t1", buildJsonObject { put("title", "Bread") })
+        session.awaitUnsent(1)
+        server.results += listOf("rejected")
+        session.sync()
+        assertEquals(Problem.REJECTED, withTimeout(5000) { problem.await() })
+        assertEquals("Milk", session.view.value.tasks["t1"]?.title)
+        assertTrue(local.outbox.isEmpty())
+        session.close()
+    }
+
+    @Test
+    fun `keeps changes while the server cannot be reached, and sends them later`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")), tasks = listOf(task("t1", "l1")))
+        val session = session()
+        session.sync()
+        server.status = 503
+        val problem = async(start = CoroutineStart.UNDISPATCHED) { session.problems.first() }
+        session.mutate("task", Mutation.UPSERT, "t1", buildJsonObject { put("title", "Bread") })
+        session.awaitUnsent(1)
+        session.sync()
+        assertEquals(Problem.OFFLINE, withTimeout(5000) { problem.await() })
+        assertTrue(session.status.value.offline)
+        assertEquals(1, session.status.value.unsent)
+        assertEquals("Bread", session.view.value.tasks["t1"]?.title)
+
+        server.status = null
+        session.sync()
+        assertFalse(session.status.value.offline)
+        assertEquals(0, session.status.value.unsent)
+        assertEquals("Bread", server.batches.single().single().fields?.get("title")?.let { (it as JsonPrimitive).content })
+        session.close()
+    }
+
+    @Test
+    fun `sends at most 500 changes at a time`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")))
+        val session = session()
+        session.sync()
+        repeat(501) { session.mutate("step", Mutation.DELETE, "s$it") }
+        session.awaitUnsent(501)
+        session.sync()
+        assertEquals(listOf(500, 1), server.batches.map { it.size })
+        assertTrue(local.outbox.isEmpty())
+        session.close()
+    }
+
+    @Test
+    fun `hands over when the server refuses the app password`() = runBlocking {
+        val session = session()
+        server.status = 401
+        session.sync()
+        assertSame(session, withTimeout(5000) { unauthorized.await() })
+        session.close()
+    }
+
+    @Test
+    fun `starts over when the server asks`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")))
+        val session = session()
+        session.sync()
+        server.pages += Changes(cursor = "c1", resyncRequired = true, serverTime = FakeServer.SERVER_TIME)
+        server.pages += page("c3", lists = listOf(list("l2")))
+        session.sync()
+        assertEquals(listOf("", "c1", ""), server.cursors)
+        assertEquals(listOf("l2"), session.view.value.lists.keys.toList())
+        assertEquals(listOf("l2"), local.ids("list"))
+        assertTrue(session.status.value.complete)
+        session.close()
+    }
+
+    @Test
+    fun `gets everything of a list the user was given`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")), access = listOf(owner("l1")))
+        val session = session()
+        session.sync()
+        server.snapshots["l2"] =
+            Snapshot(serverTime = FakeServer.SERVER_TIME, lists = listOf(list("l2", ownerId = "carl")), tasks = listOf(task("t2", "l2")))
+        // l3 is gone again by the time the app asks for it.
+        server.pages += page("c2", access = listOf(Access("l2", "member", true, 9), Access("l3", "member", true, 10)))
+        session.sync()
+        assertEquals(listOf("l1", "l2"), session.view.value.lists.keys.toList())
+        assertEquals(listOf("t2"), session.view.value.tasks.keys.toList())
+        assertTrue("GET /ocs/v2.php/apps/minnodo/api/v1/lists/l3/snapshot" in server.requests)
+        assertEquals("", local.syncState?.snapshotsDue)
+        assertEquals(listOf("l1", "l2"), local.ids("list"))
+        session.close()
+    }
+
+    private companion object {
+        /** FakeServer.SERVER_TIME in milliseconds. */
+        const val SERVER_MILLIS = 1_797_240_600_000L
+    }
+}

@@ -1,46 +1,20 @@
 package nu.vandael.minnodo.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import nu.vandael.minnodo.ui.theme.MinnodoTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nu.vandael.minnodo.data.AccountState
+import nu.vandael.minnodo.data.Minnodo
+import nu.vandael.minnodo.ui.home.HomeScreen
+import nu.vandael.minnodo.ui.login.LoginScreen
 
+/** The login screen without an account that works, the app with one. */
 @Composable
-internal fun MinnodoApp() {
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.minnodo_app_name),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                text = stringResource(R.string.minnodo_tasks_placeholder),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun MinnodoAppPreview() {
-    MinnodoTheme {
-        MinnodoApp()
+internal fun MinnodoApp(minnodo: Minnodo) {
+    val state by minnodo.state.collectAsStateWithLifecycle()
+    when (val current = state) {
+        AccountState.None -> LoginScreen(minnodo, revoked = null)
+        is AccountState.NeedsLogin -> LoginScreen(minnodo, revoked = current)
+        is AccountState.LoggedIn -> HomeScreen(current.session, onLogOut = { minnodo.logOut() })
     }
 }

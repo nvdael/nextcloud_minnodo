@@ -2,5 +2,41 @@
 <resources>
     <!-- An app built from these libraries overrides the name. -->
     <string name="minnodo_app_name" translatable="false">Minnodo</string>
-    <string name="minnodo_tasks_placeholder">Your tasks will appear here.</string>
+
+    <!-- Logging in -->
+    <string name="minnodo_login_title">Log in to your Nextcloud</string>
+    <string name="minnodo_login_server">Server address</string>
+    <string name="minnodo_login_server_example" translatable="false">cloud.example.com</string>
+    <string name="minnodo_login_button">Log in</string>
+    <string name="minnodo_login_waiting">Log in with your browser and grant access. Then come back here.</string>
+    <string name="minnodo_login_open_again">Open the browser again</string>
+    <string name="minnodo_login_checking">Checking your server…</string>
+    <string name="minnodo_login_revoked">You were logged out. Log in again to go on.</string>
+    <plurals name="minnodo_login_unsent">
+        <item quantity="one">Your change will be sent once you have logged in.</item>
+        <item quantity="other">Your %d changes will be sent once you have logged in.</item>
+    </plurals>
+    <string name="minnodo_login_error_address">Enter the address of your Nextcloud.</string>
+    <string name="minnodo_login_error_unreachable">The server cannot be reached. Check the address and your connection.</string>
+    <string name="minnodo_login_error_not_nextcloud">No Nextcloud was found at this address.</string>
+    <string name="minnodo_login_error_no_minnodo">Minnodo is not installed on this server, or not enabled for you. Ask the server\'s administrator.</string>
+    <string name="minnodo_login_error_expired">Logging in took too long. Try again.</string>
+    <string name="minnodo_login_error_no_browser">There is no browser on this device to log in with.</string>
+    <string name="minnodo_login_error_failed">Logging in did not work. Try again.</string>
+    <string name="minnodo_cancel">Cancel</string>
+
+    <!-- The start screen -->
+    <string name="minnodo_log_out">Log out</string>
+    <string name="minnodo_first_sync">Getting your tasks…</string>
+    <string name="minnodo_offline">No connection to the server. Changes will be sent once it is back.</string>
+    <plurals name="minnodo_unsent">
+        <item quantity="one">%d change not sent yet</item>
+        <item quantity="other">%d changes not sent yet</item>
+    </plurals>
+    <string name="minnodo_rejected">A change could not be saved.</string>
+    <string name="minnodo_lists">Lists</string>
+    <string name="minnodo_list_default">Tasks</string>
+    <string name="minnodo_search">Search</string>
+    <string name="minnodo_search_nothing">Nothing found</string>
+    <string name="minnodo_important">Important</string>
 </resources>

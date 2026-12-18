@@ -112,9 +112,15 @@ as `custom_apps/minnodo/testdata`; CI copies them there.
 
 Open the folder `android/` in Android Studio and run the configuration **app-dev** (Minnodo Dev).
 
-- **Emulator**: log in to `http://10.0.2.2:8080`.
-- **A phone on USB**: run `adb reverse tcp:8080 tcp:8080` and log in to `http://localhost:8080`.
-  Minnodo Dev allows plain HTTP only for these two addresses; the libraries require HTTPS.
+- **A phone on USB, or an emulator**: run `adb reverse tcp:8080 tcp:8080` and log in to
+  `http://localhost:8080`.
+- **An emulator with Android 16 or older**: `http://10.0.2.2:8080` works as well. From Android 17
+  on, an app needs the permission for the local network to reach `10.0.2.2` or another private
+  address; `localhost` through `adb reverse` does not.
+
+Minnodo Dev allows plain HTTP only for these two addresses; the libraries require HTTPS. Airplane
+mode does not cut the connection through `adb reverse`: to try the app offline, run
+`adb reverse --remove tcp:8080` instead.
 
 From the command line, in `android/`:
 
@@ -122,7 +128,11 @@ From the command line, in `android/`:
 ./gradlew assembleDebug test   # build everything, Minnodo Dev included, and run the unit tests
 ./gradlew lintDebug ktlintCheck
 ./gradlew ktlintFormat         # fix the code style
+./gradlew :data:connectedDebugAndroidTest   # the instrumented tests, on the running emulator or phone
 ```
+
+The instrumented tests bring their own fake server and do not need the development server. CI
+cannot run them, because it has no emulator: run them before pushing a change to `data`.
 
 Check performance on a low-spec emulator (little memory, a slow CPU), not only on a fast phone.
 

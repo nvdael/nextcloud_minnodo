@@ -161,7 +161,9 @@ The server and web client use Nextcloud's `l10n` files; Android uses string reso
 - **Android:** apps built from this repository may be closed source, so every Android dependency
   must allow that. Allowed: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause and ISC. Not allowed:
   GPL, LGPL and AGPL in any version, and proprietary SDKs such as Google Play Services or
-  Firebase. Ask the user before adding anything under another licence.
+  Firebase. Ask the user before adding anything under another licence. Dependencies used only
+  by the tests never end up in an app, so they may have another open-source licence: JUnit 4
+  (EPL-1.0) is used that way.
 - **Server and web client:** dependencies must be open source and compatible with distributing
   the app. The web client uses `@nextcloud/vue`, which is AGPL-3.0: our own code stays MIT, but
   the built JavaScript in a release contains AGPL code. That is fine for a Nextcloud app, which is

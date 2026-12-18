@@ -1,4 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="minnodo_tasks_placeholder">Hier erscheinen deine Aufgaben.</string>
+    <!-- Logging in -->
+    <string name="minnodo_login_title">Melde dich bei deiner Nextcloud an</string>
+    <string name="minnodo_login_server">Serveradresse</string>
+    <string name="minnodo_login_button">Anmelden</string>
+    <string name="minnodo_login_waiting">Melde dich in deinem Browser an und erlaube den Zugriff. Komm danach hierher zurück.</string>
+    <string name="minnodo_login_open_again">Browser erneut öffnen</string>
+    <string name="minnodo_login_checking">Dein Server wird geprüft …</string>
+    <string name="minnodo_login_revoked">Du wurdest abgemeldet. Melde dich erneut an, um weiterzumachen.</string>
+    <plurals name="minnodo_login_unsent">
+        <item quantity="one">Deine Änderung wird gesendet, sobald du angemeldet bist.</item>
+        <item quantity="other">Deine %d Änderungen werden gesendet, sobald du angemeldet bist.</item>
+    </plurals>
+    <string name="minnodo_login_error_address">Gib die Adresse deiner Nextcloud ein.</string>
+    <string name="minnodo_login_error_unreachable">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="minnodo_login_error_not_nextcloud">Unter dieser Adresse wurde keine Nextcloud gefunden.</string>
+    <string name="minnodo_login_error_no_minnodo">Minnodo ist auf diesem Server nicht installiert oder für dich nicht aktiviert. Wende dich an die Administration des Servers.</string>
+    <string name="minnodo_login_error_expired">Die Anmeldung hat zu lange gedauert. Versuche es noch einmal.</string>
+    <string name="minnodo_login_error_no_browser">Auf diesem Gerät gibt es keinen Browser für die Anmeldung.</string>
+    <string name="minnodo_login_error_failed">Die Anmeldung hat nicht geklappt. Versuche es noch einmal.</string>
+    <string name="minnodo_cancel">Abbrechen</string>
+
+    <!-- The start screen -->
+    <string name="minnodo_log_out">Abmelden</string>
+    <string name="minnodo_first_sync">Deine Aufgaben werden geladen …</string>
+    <string name="minnodo_offline">Keine Verbindung zum Server. Änderungen werden gesendet, sobald sie wieder besteht.</string>
+    <plurals name="minnodo_unsent">
+        <item quantity="one">%d Änderung noch nicht gesendet</item>
+        <item quantity="other">%d Änderungen noch nicht gesendet</item>
+    </plurals>
+    <string name="minnodo_rejected">Eine Änderung konnte nicht gespeichert werden.</string>
+    <string name="minnodo_lists">Listen</string>
+    <string name="minnodo_list_default">Aufgaben</string>
+    <string name="minnodo_search">Suchen</string>
+    <string name="minnodo_search_nothing">Nichts gefunden</string>
+    <string name="minnodo_important">Wichtig</string>
 </resources>

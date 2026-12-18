@@ -1,4 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="minnodo_tasks_placeholder">Hier komen je taken te staan.</string>
+    <!-- Logging in -->
+    <string name="minnodo_login_title">Log in op je Nextcloud</string>
+    <string name="minnodo_login_server">Serveradres</string>
+    <string name="minnodo_login_button">Inloggen</string>
+    <string name="minnodo_login_waiting">Log in via je browser en geef toegang. Kom daarna hier terug.</string>
+    <string name="minnodo_login_open_again">Browser opnieuw openen</string>
+    <string name="minnodo_login_checking">Je server wordt gecontroleerd…</string>
+    <string name="minnodo_login_revoked">Je bent uitgelogd. Log opnieuw in om verder te gaan.</string>
+    <plurals name="minnodo_login_unsent">
+        <item quantity="one">Je wijziging wordt verstuurd zodra je bent ingelogd.</item>
+        <item quantity="other">Je %d wijzigingen worden verstuurd zodra je bent ingelogd.</item>
+    </plurals>
+    <string name="minnodo_login_error_address">Vul het adres van je Nextcloud in.</string>
+    <string name="minnodo_login_error_unreachable">De server is niet bereikbaar. Controleer het adres en je verbinding.</string>
+    <string name="minnodo_login_error_not_nextcloud">Op dit adres is geen Nextcloud gevonden.</string>
+    <string name="minnodo_login_error_no_minnodo">Minnodo is niet geïnstalleerd op deze server, of niet voor jou ingeschakeld. Vraag het de beheerder van de server.</string>
+    <string name="minnodo_login_error_expired">Inloggen duurde te lang. Probeer het opnieuw.</string>
+    <string name="minnodo_login_error_no_browser">Er is geen browser op dit apparaat om mee in te loggen.</string>
+    <string name="minnodo_login_error_failed">Inloggen is niet gelukt. Probeer het opnieuw.</string>
+    <string name="minnodo_cancel">Annuleren</string>
+
+    <!-- The start screen -->
+    <string name="minnodo_log_out">Uitloggen</string>
+    <string name="minnodo_first_sync">Je taken worden opgehaald…</string>
+    <string name="minnodo_offline">Geen verbinding met de server. Wijzigingen worden verstuurd zodra die er weer is.</string>
+    <plurals name="minnodo_unsent">
+        <item quantity="one">%d wijziging nog niet verstuurd</item>
+        <item quantity="other">%d wijzigingen nog niet verstuurd</item>
+    </plurals>
+    <string name="minnodo_rejected">Een wijziging kon niet worden opgeslagen.</string>
+    <string name="minnodo_lists">Lijsten</string>
+    <string name="minnodo_list_default">Taken</string>
+    <string name="minnodo_search">Zoeken</string>
+    <string name="minnodo_search_nothing">Niets gevonden</string>
+    <string name="minnodo_important">Belangrijk</string>
 </resources>

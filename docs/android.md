@@ -44,8 +44,8 @@ Dependencies point one way: `app-dev` → `ui` → `data` → `model`.
   missing. The code is compiled for Java 17.
 - ktlint checks the code style, the Kotlin coding conventions (`ktlint_code_style = intellij_idea`
   in the repository's `.editorconfig`).
-- Libraries: Room, WorkManager, OkHttp, kotlinx.serialization, kotlinx.coroutines, Navigation for
-  Compose, Glance, Coil, AndroidX Browser (Custom Tabs). Each new dependency must pass the
+- Libraries: Room, WorkManager, OkHttp, kotlinx.serialization, kotlinx.coroutines, Lifecycle,
+  Navigation for Compose, Glance, Coil, AndroidX Browser (Custom Tabs). Each new dependency must pass the
   [licence rule](architecture.md#dependencies-and-licences): Apache-2.0, MIT, BSD or ISC only.
   No Google Play Services and no Firebase.
 
@@ -103,9 +103,16 @@ Login uses Nextcloud's Login Flow v2:
    server, and logs out again.
 6. It stores the account and starts the first sync, showing progress.
 
+While the browser is in front, Android may freeze the app; the polling goes on when the user
+comes back to it.
+
+Logging in with another account (another server or another user) first logs the previous one
+out. The same account logs in to its own database again.
+
 Logging out deletes the app password on the server (`DELETE /ocs/v2.php/core/apppassword`),
 then the account's database, cache and alarms. A `401` from the server (the app password was
-revoked) leads to the login screen, keeping the outbox until the same account logs in again.
+revoked) leads to the login screen, which says so and how many changes were not sent yet. The
+outbox stays until the same account logs in again, and is then sent.
 
 The app trusts the certificate authorities the user installed on the phone, so servers with
 their own certificates work.
@@ -114,14 +121,23 @@ their own certificates work.
 
 - One Room database **per account** (`minnodo-<account ID>.db`). The first version supports one
   account, but nothing assumes there is only one: a second account later is a second database.
-- The tables mirror the server's (see [data-model.md](data-model.md)) with the server state of
-  each row, plus:
-  - `outbox`: the mutations not yet acknowledged, in order, and files waiting to be uploaded;
-  - `sync_state`: the cursor, the clock offset, the last clock and the device ID.
-- Screens read flows from repositories that combine the server state with the outbox, as
-  described in [sync.md](sync.md#local-state-on-android).
-- Repositories and the sync engine live in the account's scope and are shared by screens, widget
-  and workers.
+- Its tables:
+  - `server_rows`: the server state, one entry per row as last received, kept as JSON in the
+    shape of the API (`kind`, `id`, `seq`, `json`). The rules in `model` work on the API's types,
+    so a field the server adds needs no new column. An app update that starts reading such a
+    field clears `server_rows` and the cursor in its Room migration, so that the next sync fetches
+    everything again.
+  - `outbox`: the mutations not yet acknowledged, in order, and later the files waiting to be
+    uploaded. `sent` marks those the server applied, which stay until a pull has brought them back
+    (see [sync.md](sync.md#local-state-on-android)).
+  - `sync_state`: the cursor, whether the first sync is complete, the clock offset, the last
+    clock, the device ID, the first day of the week and the lists waiting for a snapshot.
+- The schema is exported to `android/data/schemas/`, so that migrations can be checked against
+  it.
+- A `Session` per account loads the database into memory when it opens and shows the server
+  state with the outbox on top, as described in
+  [sync.md](sync.md#local-state-on-android), as a flow. It does all its work on one thread, so
+  memory and database never disagree. Screens, widget and workers share it.
 
 ## Syncing
 
@@ -184,6 +200,10 @@ notifications, and refreshes widgets.
 | Search | Search field and results grouped by list; works offline. |
 | Settings | The user's settings, categories, exact alarms, account and logout, and the licences of the libraries used. |
 
+Until these screens are built, Minnodo Dev shows a temporary start screen: the account with *Log
+out*, the state of the sync, the lists with their number of open tasks, and the search, where a
+star marks a task important.
+
 - Swipe a task to the right to add it to My Day or remove it, to the left to delete it.
 - Long press opens the task's menu; drag to reorder.
 - *Print list* uses Android's print framework.
@@ -233,8 +253,10 @@ No other permissions.
 
 - **`model`**: plain JUnit tests, including the shared cases in `testdata/` that the web client
   runs too.
-- **`data`**: tests of the sync engine against a fake server (OkHttp's `MockWebServer`) and Room
-  in memory.
+- **`data`**: tests of the sync engine and the API client against a fake server (OkHttp's
+  `MockWebServer`), with the database replaced by one in memory. What needs Android itself, such
+  as Room, the Keystore and logging in and out, is tested by instrumented tests on an emulator or
+  a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
 - **`ui`**: Compose UI tests for the main screens.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 

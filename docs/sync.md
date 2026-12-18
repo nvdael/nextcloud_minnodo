@@ -198,7 +198,9 @@ A clock is a moment in milliseconds since 1970, made by the device, plus the dev
 ## Local state on Android
 
 - The local database holds the **server state**: the rows as last received.
-- The **outbox** holds the mutations not yet acknowledged, in order.
+- The **outbox** holds the mutations not yet acknowledged, in order. One the server applied stays
+  until a pull that started after the server answered has finished: by then the server rows
+  include it.
 - Screens show the server state with the outbox applied on top. When new server rows arrive, the
   view is rebuilt from them plus the remaining outbox, so a local change never flickers away
   while it is on its way.
