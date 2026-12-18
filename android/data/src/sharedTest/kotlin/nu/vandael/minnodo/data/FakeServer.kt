@@ -12,6 +12,8 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import kotlinx.serialization.builtins.ListSerializer
+import nu.vandael.minnodo.data.api.ListUser
 import nu.vandael.minnodo.data.api.Login
 import nu.vandael.minnodo.model.Changes
 import nu.vandael.minnodo.model.MinnodoJson
@@ -38,6 +40,9 @@ class FakeServer : Closeable {
 
     /** The snapshots of lists; a list without one gets 404. */
     val snapshots = ConcurrentHashMap<String, Snapshot>()
+
+    /** Who has each list, for `GET /lists/{listId}/users`; a list without them gets 404. */
+    val listUsers = ConcurrentHashMap<String, List<ListUser>>()
 
     /** The batches the app sent. */
     val batches = CopyOnWriteArrayList<List<Mutation>>()
@@ -141,6 +146,14 @@ class FakeServer : Closeable {
                     error(404)
                 } else {
                     ocs(MinnodoJson.encodeToJsonElement(Snapshot.serializer(), snapshot))
+                }
+            }
+            path.startsWith("/ocs/v2.php/apps/minnodo/api/v1/lists/") && path.endsWith("/users") -> {
+                val users = listUsers[path.split('/')[8]]
+                if (users == null) {
+                    error(404)
+                } else {
+                    ocs(MinnodoJson.encodeToJsonElement(ListSerializer(ListUser.serializer()), users))
                 }
             }
             else -> MockResponse(code = 404)

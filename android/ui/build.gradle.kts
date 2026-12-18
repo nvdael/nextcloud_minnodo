@@ -35,6 +35,11 @@ android {
         // Every text is in English, Dutch and German; see docs/translations.md.
         error += listOf("MissingTranslation", "ExtraTranslation")
     }
+
+    // The screens are tested against the fake server of the data module; see docs/development.md.
+    sourceSets {
+        named("androidTest") { kotlin.directories += "../data/src/sharedTest/kotlin" }
+    }
 }
 
 dependencies {
@@ -62,4 +67,9 @@ dependencies {
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    // In the test app only: a library's tests run in an app of their own.
+    androidTestImplementation(libs.androidx.compose.ui.test.manifest)
 }

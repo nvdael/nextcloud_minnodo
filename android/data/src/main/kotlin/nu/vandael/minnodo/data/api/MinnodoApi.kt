@@ -1,6 +1,7 @@
 package nu.vandael.minnodo.data.api
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -37,6 +38,15 @@ data class Capabilities(
     /** Seconds between syncs while the app is visible. */
     val pollInterval: Int = 5,
     val maxAttachmentSize: Long = 0,
+)
+
+/** Someone who has a list: whom a task in it can be assigned to (docs/api.md#sharing). */
+@Serializable
+data class ListUser(
+    val id: String,
+    val displayName: String = "",
+    /** `owner` or `member`. */
+    val role: String = "member",
 )
 
 /** The user an app password belongs to. */
@@ -84,6 +94,12 @@ class MinnodoApi(
     suspend fun snapshot(listId: String): Snapshot {
         val url = api.newBuilder().addPathSegment("lists").addPathSegment(listId).addPathSegment("snapshot").build()
         return call(request(url).get()).ocsData().decode(Snapshot.serializer())
+    }
+
+    /** Everyone who has a list, the owner first: `GET /lists/{listId}/users`. */
+    suspend fun listUsers(listId: String): List<ListUser> {
+        val url = api.newBuilder().addPathSegment("lists").addPathSegment(listId).addPathSegment("users").build()
+        return call(request(url).get()).ocsData().decode(ListSerializer(ListUser.serializer()))
     }
 
     /** Minnodo's capabilities, or null when Minnodo is not installed or not enabled for the user. */

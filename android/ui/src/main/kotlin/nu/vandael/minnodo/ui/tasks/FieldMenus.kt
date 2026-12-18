@@ -70,12 +70,13 @@ import java.time.ZonedDateTime
 
 /*
  * The menus that set a task's due date, reminder and repeat, each with the button that opens it.
- * Used in the bar to add a task, and in the task's screen once it has one. As the web client's
+ * Used in the bar to add a task, and in the task's screen. As the web client's
  * components/DueDateMenu.vue, ReminderMenu.vue, RepeatMenu.vue and RepeatDialog.vue.
  *
  * Each takes what its button says, or its accessible name when it shows only its icon; whether it
  * shows that label next to its icon; whether its menu also offers to remove what is set; and is
- * told, through onActive, while its menu or dialog is open.
+ * told, through onActive, while its menu or dialog is open. A screen can give a button of its own,
+ * which gets the function that opens the menu.
  */
 
 private const val MILLIS_PER_DAY = 86_400_000L
@@ -100,6 +101,7 @@ internal fun DueDateMenu(
     showLabel: Boolean = false,
     removable: Boolean = false,
     onActive: (Boolean) -> Unit = {},
+    button: @Composable (open: () -> Unit) -> Unit = { FieldButton(R.drawable.minnodo_ic_due, label, showLabel, it) },
 ) {
     var open by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
@@ -111,7 +113,7 @@ internal fun DueDateMenu(
     }
 
     Box(modifier) {
-        FieldButton(R.drawable.minnodo_ic_due, label, showLabel) { open = true }
+        button { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             MenuItem(R.string.minnodo_today, R.drawable.minnodo_ic_due, onClick = choose(today))
             MenuItem(R.string.minnodo_tomorrow, R.drawable.minnodo_ic_due_tomorrow, onClick = choose(Dates.addDays(today, 1)))
@@ -143,6 +145,7 @@ internal fun ReminderMenu(
     showLabel: Boolean = false,
     removable: Boolean = false,
     onActive: (Boolean) -> Unit = {},
+    button: @Composable (open: () -> Unit) -> Unit = { FieldButton(R.drawable.minnodo_ic_reminder, label, showLabel, it) },
 ) {
     var open by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
@@ -155,7 +158,7 @@ internal fun ReminderMenu(
     }
 
     Box(modifier) {
-        FieldButton(R.drawable.minnodo_ic_reminder, label, showLabel) { open = true }
+        button { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             choices.laterToday?.let {
                 MenuItem(R.string.minnodo_later_today, R.drawable.minnodo_ic_later_today, trailing = timeLabel(it, timeZone), onClick = choose(it))
@@ -194,6 +197,7 @@ internal fun RepeatMenu(
     showLabel: Boolean = false,
     removable: Boolean = false,
     onActive: (Boolean) -> Unit = {},
+    button: @Composable (open: () -> Unit) -> Unit = { FieldButton(R.drawable.minnodo_ic_repeat, label, showLabel, it) },
 ) {
     var open by remember { mutableStateOf(false) }
     var custom by remember { mutableStateOf(false) }
@@ -205,7 +209,7 @@ internal fun RepeatMenu(
     }
 
     Box(modifier) {
-        FieldButton(R.drawable.minnodo_ic_repeat, label, showLabel) { open = true }
+        button { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             MenuItem(R.string.minnodo_daily, R.drawable.minnodo_ic_repeat_daily, onClick = choose(Repeat("daily")))
             MenuItem(R.string.minnodo_weekdays, R.drawable.minnodo_ic_repeat_weekdays, onClick = choose(Repeat("weekly", weekdays = WORKDAYS)))

@@ -40,11 +40,11 @@ import nu.vandael.minnodo.ui.lists.ConfirmDialog
 private const val SWIPE_THRESHOLD = 0.35f
 
 /**
- * A task in a list, a smart list or search, with what the user can do with it there: tick and star
- * it, swipe it to the right to add it to My Day or remove it, to the left to delete it, and press
- * it long for its menu (docs/spec.md#working-with-tasks). Deleting asks first when the setting
- * Confirm before deleting is on. Where it can be dragged, a long press picks it up, and opens the
- * menu when it is let go without moving.
+ * A task in a list, a smart list or search, with what the user can do with it there: tap it to open
+ * it, tick and star it, swipe it to the right to add it to My Day or remove it, to the left to
+ * delete it, and press it long for its menu (docs/spec.md#working-with-tasks). Deleting asks first
+ * when the setting Confirm before deleting is on. Where it can be dragged, a long press picks it
+ * up, and opens the menu when it is let go without moving.
  */
 @Composable
 internal fun TaskItem(
@@ -117,6 +117,8 @@ internal fun TaskItem(
                 overview = overview,
                 onCompleted = { actions.setCompleted(task, it, overview.settings) },
                 onImportant = { actions.setImportant(task.id, it) },
+                // Letting go of a long press is no tap.
+                onClick = { if (!travel.pickedUp) actions.openTask(task.id) },
                 onLongClick = { menuOpen = true },
                 dragHandle = dragHandle,
                 lifted = drag?.dragging == true,

@@ -48,6 +48,7 @@ import nu.vandael.minnodo.ui.start.StartScreen
 import nu.vandael.minnodo.ui.tasks.ListScreen
 import nu.vandael.minnodo.ui.tasks.SmartListScreen
 import nu.vandael.minnodo.ui.tasks.TaskActions
+import nu.vandael.minnodo.ui.tasks.TaskScreen
 
 /** The screens, as entries of the back stack. */
 @Serializable
@@ -66,12 +67,18 @@ internal data class SmartListKey(
 @Serializable
 internal data object SearchKey : NavKey
 
+@Serializable
+internal data class TaskKey(
+    val taskId: String,
+) : NavKey
+
 /** Room above the bar at the bottom of a screen, for a message. */
 private val BOTTOM_BAR_HEIGHT = 72.dp
 
 /**
- * The app once logged in: the start screen, and the list, smart list or search it opens. On a
- * large screen they show side by side, the start screen on the left (docs/android.md#screens).
+ * The app once logged in: the start screen, the list, smart list or search it opens, and the task
+ * opened there. On a large screen they show side by side, the start screen on the left, or the
+ * list on the left of its task (docs/android.md#screens).
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -96,13 +103,25 @@ internal fun MainScreen(
         backStack.retainAll { it == StartKey }
         backStack.add(key)
     }
+    // A task opens on top of what it was opened from, in place of another task.
+    val openTask: (String) -> Unit = { taskId ->
+        backStack.removeAll { it is TaskKey }
+        backStack.add(TaskKey(taskId))
+    }
+    // Closes a screen and what it opened, if it is still open: a list that is gone closes with its task.
+    val close = { key: NavKey ->
+        val index = backStack.indexOf(key)
+        if (index >= 0) while (backStack.size > index) backStack.removeAt(backStack.lastIndex)
+    }
     val scope = rememberCoroutineScope()
     val deleted = stringResource(R.string.minnodo_task_deleted)
     val undo = stringResource(R.string.minnodo_undo)
-    val actions = remember(session, deleted, undo) { TaskActions(session, scope, snackbar, deleted, undo, openList = { open(ListKey(it)) }) }
-    val back = { backStack.removeLastOrNull() }
+    val actions =
+        remember(session, deleted, undo) {
+            TaskActions(session, scope, snackbar, deleted, undo, openList = { open(ListKey(it)) }, openTask = openTask)
+        }
     val selected =
-        when (val key = backStack.lastOrNull()) {
+        when (val key = backStack.lastOrNull { it !is TaskKey }) {
             is ListKey -> Place.OfList(key.listId)
             is SmartListKey -> Place.OfSmartList(key.smartList)
             else -> null
@@ -111,7 +130,7 @@ internal fun MainScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         NavDisplay(
             backStack = backStack,
-            onBack = { back() },
+            onBack = { backStack.removeLastOrNull() },
             sceneStrategies = listOf(strategy),
             entryProvider =
             entryProvider {
@@ -134,13 +153,16 @@ internal fun MainScreen(
                     )
                 }
                 entry<ListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                    ListScreen(session, overview, actions, key.listId, showBack = !twoPanes, onBack = { back() })
+                    ListScreen(session, overview, actions, key.listId, showBack = !twoPanes, onBack = { close(key) })
                 }
                 entry<SmartListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                    SmartListScreen(session, overview, actions, key.smartList, showBack = !twoPanes, onBack = { back() })
+                    SmartListScreen(session, overview, actions, key.smartList, showBack = !twoPanes, onBack = { close(key) })
                 }
                 entry<SearchKey>(metadata = ListDetailSceneStrategy.detailPane()) {
-                    SearchScreen(overview, actions, onBack = { back() })
+                    SearchScreen(overview, actions, onBack = { close(SearchKey) })
+                }
+                entry<TaskKey>(metadata = ListDetailSceneStrategy.extraPane()) { key ->
+                    TaskScreen(session, overview, actions, key.taskId, onClose = { close(key) })
                 }
             },
         )

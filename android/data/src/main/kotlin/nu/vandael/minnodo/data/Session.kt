@@ -34,6 +34,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import nu.vandael.minnodo.data.account.Account
 import nu.vandael.minnodo.data.api.HttpException
+import nu.vandael.minnodo.data.api.ListUser
 import nu.vandael.minnodo.data.api.MinnodoApi
 import nu.vandael.minnodo.data.api.UnauthorizedException
 import nu.vandael.minnodo.data.db.LocalStore
@@ -342,6 +343,14 @@ class Session internal constructor(
             delay(pollIntervalSeconds * 1000L)
         }
     }
+
+    /**
+     * Everyone who has a list, the owner first, asked from the server each time: the members of a
+     * group are the server's to know (docs/spec.md#assigning).
+     *
+     * @throws IOException when the server cannot be reached or refuses
+     */
+    suspend fun listUsers(listId: String): List<ListUser> = api.listUsers(listId)
 
     /** Stops syncing and closes the database. The data stays. */
     suspend fun close() {

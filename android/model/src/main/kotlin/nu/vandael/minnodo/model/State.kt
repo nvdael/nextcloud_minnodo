@@ -59,6 +59,8 @@ data class View(
     val categories: Map<String, Category> = emptyMap(),
     val settings: Map<String, Setting> = emptyMap(),
     val people: Map<String, String> = emptyMap(),
+    /** The members of the lists, by member ID, as the server sent them: only the server changes them. */
+    val members: Map<String, Member> = emptyMap(),
 )
 
 /**
@@ -182,7 +184,7 @@ fun ServerState.applyMutations(
     userId: String,
 ): View {
     if (mutations.isEmpty()) {
-        return View(lists, listPrefs, listGroups, tasks, steps, attachments, taskPrefs, categories, settings, people)
+        return View(lists, listPrefs, listGroups, tasks, steps, attachments, taskPrefs, categories, settings, people, members)
     }
     val lists = lists.toMutableMap()
     val listPrefs = listPrefs.toMutableMap()
@@ -252,7 +254,7 @@ fun ServerState.applyMutations(
                 }
         }
     }
-    return View(lists, listPrefs, listGroups, tasks, steps, attachments, taskPrefs, categories, settings, people)
+    return View(lists, listPrefs, listGroups, tasks, steps, attachments, taskPrefs, categories, settings, people, members)
 }
 
 /** A moment as the server writes it: ISO 8601 in UTC, with milliseconds. */

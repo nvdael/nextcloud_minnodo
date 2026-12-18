@@ -38,7 +38,7 @@ import nu.vandael.minnodo.ui.common.reminderLabel
 import nu.vandael.minnodo.ui.theme.labelColors
 
 /**
- * One task in a list: tick it, star it, press it long. Under the title: whether it is in My Day,
+ * One task in a list: tick it, star it, tap it to open it, press it long. Under the title: whether it is in My Day,
  * its list in a smart list, whom it is assigned to, how many of its steps are done, the due date,
  * the reminder, whether it repeats, whether it has files or a note, and its categories. As the web
  * client's components/TaskItem.vue.
@@ -49,6 +49,8 @@ internal fun TaskRow(
     overview: Overview,
     onCompleted: (Boolean) -> Unit,
     onImportant: (Boolean) -> Unit,
+    /** Opens the task's screen. */
+    onClick: () -> Unit,
     /** Opens the task's menu. */
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -68,14 +70,14 @@ internal fun TaskRow(
     val completed = task.completedAt != null
     val markLabel = stringResource(if (completed) R.string.minnodo_mark_not_completed else R.string.minnodo_mark_completed)
     val optionsLabel = stringResource(R.string.minnodo_task_options)
+    val openLabel = stringResource(R.string.minnodo_open_task)
     val elevation by animateDpAsState(if (lifted) 6.dp else 0.dp, label = "lift")
-    // Tapping opens the task once it has a screen of its own.
     val press =
         if (dragHandle == null) {
-            Modifier.combinedClickable(onClick = {}, onLongClickLabel = optionsLabel, onLongClick = onLongClick)
+            Modifier.combinedClickable(onClickLabel = openLabel, onClick = onClick, onLongClickLabel = optionsLabel, onLongClick = onLongClick)
         } else {
             dragHandle
-                .combinedClickable(onClick = {})
+                .combinedClickable(onClickLabel = openLabel, onClick = onClick)
                 .semantics {
                     onLongClick(optionsLabel) {
                         onLongClick()

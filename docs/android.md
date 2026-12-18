@@ -217,18 +217,18 @@ notifications, and refreshes widgets.
 | Start | The account at the top (with search and settings), the smart lists, the lists and groups, and *New list* and *New group* at the bottom. A long press drags a list or group, or opens its menu. |
 | List | The theme as a header, the tasks with a collapsible *Completed* section, the bar to add a task at the bottom; the sort button, and the menu with rename, theme, duplicate, print, show or hide completed tasks, the group, share and delete. |
 | My Day | Like a list, with the suggestions behind a button. |
-| Task | All fields from the [specification](spec.md#tasks); steps can be reordered by dragging. |
+| Task | The title, the steps, My Day, the reminder, the due date and the repeat, the assignee in a shared list, the categories, the note and the files, as the [specification](spec.md#tasks) has them; at the bottom when it was created and completed, and *Delete task*. |
 | Share | Members, inviting users and groups, the link, *Stop sharing*, *Leave list*. |
 | Search | Search field and results grouped by list; works offline. |
 | Settings | The user's settings, categories, exact alarms, account and logout, and the licences of the libraries used. |
 
-So far the app has the start screen, the lists and smart lists, and search. There a task can be
-added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged into place
-and deleted; its menu has all its items, the lists and smart lists can be sorted, My Day has its
-suggestions and Planned its filter. Lists and groups can be dragged into place, and their menus
-have all their items but sharing. A reminder is kept and synced, but does not ring until the app
-has its alarms. The task, share and settings screens are still to come; until then the start
-screen's menu has only *Log out*.
+So far the app has the start screen, the lists and smart lists, search and the task screen. A
+task can be added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged
+into place and deleted; its menu has all its items, and tapping it opens it with all its fields
+but its files. The lists and smart lists can be sorted, My Day has its suggestions and Planned
+its filter. Lists and groups can be dragged into place, and their menus have all their items but
+sharing. A reminder is kept and synced, but does not ring until the app has its alarms. The share
+and settings screens are still to come; until then the start screen's menu has only *Log out*.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -246,13 +246,26 @@ screen's menu has only *Log out*.
 - A group's menu has *Rename group* and *Ungroup lists*.
 - Deleting a task shows a message with *Undo* for ten seconds, below the screen that is open. A
   second deletion replaces the message, and sends the first.
+- Tapping a task opens it. Its title, its steps and its note are changed in place, and saved when
+  they lose the focus or the screen closes; the keyboard's Done key ends typing in a title, and a
+  title left empty goes back to what it was. Links in the note can be tapped; tapping elsewhere in
+  it starts typing.
+- A step is dragged by its handle, so that its title can still be selected; its menu has *Promote
+  to task* and *Delete step*. After a step is added the field stays, for the next one.
+- *Assign to* shows in a shared list, or while the task is assigned. It lists who has the list,
+  which it asks the server, so it needs the connection.
+- *Pick a category* opens a sheet with the categories and a field to make a new one.
+- The bottom of the task screen says who created and completed the task only in a shared list, or
+  when it was someone else.
 - The completion sound is made in code, as on the web, so there is no sound file. It plays as a
   system sound, so it follows the phone's volume and silent mode.
 - *Print list* lays the list out as a page, as the web client prints it, and hands it to
   Android's print framework.
 - Navigation uses Navigation 3. On a large screen Material 3 Adaptive's list-detail layout puts
   the start screen on the left and the list it opened on the right; on a phone each fills the
-  screen. What the start screen opens replaces what it opened before, so Back returns to it.
+  screen. What the start screen opens replaces what it opened before, so Back returns to it. A
+  task opens as the layout's extra pane: on a large screen next to the list it was opened from,
+  on a phone over it. Opening another task replaces it.
 - The groups folded shut in the start screen, and the *Completed* sections folded shut, are kept
   on the phone only.
 
@@ -329,7 +342,9 @@ server's name leads to an address there. Most users never see the question.
   a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
 - **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples;
   instrumented tests of what does, such as finding the emoji at the start of a list's name (with
-  the same cases as the web client); and Compose UI tests for the main screens.
+  the same cases as the web client); and Compose UI tests of the main screens against the fake
+  server of `data`, logged in as the app is: they open a list and a task, and change its title,
+  steps, note and assignee, and delete it.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

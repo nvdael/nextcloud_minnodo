@@ -44,6 +44,13 @@ class ApiTest {
     }
 
     @Test
+    fun `reads who has a list`() = runBlocking {
+        server.listUsers["l1"] = listOf(ListUser("anna", "Anna", "owner"), ListUser("bram", "Bram"))
+        assertEquals(listOf(ListUser("anna", "Anna", "owner"), ListUser("bram", "Bram", "member")), api.listUsers("l1"))
+        assertEquals(404, assertThrows<HttpException> { api.listUsers("l2") }.status)
+    }
+
+    @Test
     fun `turns error statuses into exceptions`() = runBlocking {
         server.status = 401
         assertThrows<UnauthorizedException> { api.changes("") }

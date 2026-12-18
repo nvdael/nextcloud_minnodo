@@ -66,6 +66,17 @@ internal fun timeLabel(
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Instant.parse(moment).atZone(ZoneId.of(timeZone)))
 }
 
+/** A moment as its date and time, such as 14 Dec 2026, 09:00, in the phone's time zone and on its clock. */
+@Composable
+internal fun momentLabel(
+    moment: String,
+    timeZone: String,
+): String {
+    val skeleton = if (DateFormat.is24HourFormat(LocalContext.current)) "yMMMdHm" else "yMMMdhm"
+    val locale = locale()
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Instant.parse(moment).atZone(ZoneId.of(timeZone)))
+}
+
 /** The short day of the week and the time of a moment, such as Mon 09:00. */
 @Composable
 internal fun dayAndTimeLabel(

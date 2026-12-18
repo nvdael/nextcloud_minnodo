@@ -215,4 +215,34 @@
     <string name="minnodo_rename_group">Rename group</string>
     <string name="minnodo_ungroup">Ungroup lists</string>
     <string name="minnodo_group_options">Group options</string>
+
+    <!-- The task screen -->
+    <string name="minnodo_open_task">Open</string>
+    <string name="minnodo_title">Title</string>
+    <string name="minnodo_steps">Steps</string>
+    <string name="minnodo_add_step">Add step</string>
+    <string name="minnodo_next_step">Next step</string>
+    <string name="minnodo_step">Step</string>
+    <string name="minnodo_step_options">Step options</string>
+    <string name="minnodo_drag_to_move">Drag to move</string>
+    <string name="minnodo_promote_to_task">Promote to task</string>
+    <string name="minnodo_delete_step">Delete step</string>
+    <string name="minnodo_added_to_my_day">Added to My Day</string>
+    <string name="minnodo_assign_to">Assign to</string>
+    <string name="minnodo_assigned_to">Assigned to %1$s</string>
+    <string name="minnodo_remove_assignment">Remove assignment</string>
+    <string name="minnodo_name_you">%1$s (you)</string>
+    <string name="minnodo_loading">Loading…</string>
+    <string name="minnodo_no_connection">No connection to the server. Try again later.</string>
+    <string name="minnodo_pick_category">Pick a category</string>
+    <string name="minnodo_new_category">New category</string>
+    <string name="minnodo_remove_category">Remove category %1$s</string>
+    <string name="minnodo_created_on">Created on %1$s</string>
+    <string name="minnodo_created_by">Created by %1$s on %2$s</string>
+    <string name="minnodo_completed_on">Completed on %1$s</string>
+    <string name="minnodo_completed_by">Completed by %1$s on %2$s</string>
+    <plurals name="minnodo_steps_full">
+        <item quantity="one">A task has at most %d step.</item>
+        <item quantity="other">A task has at most %d steps.</item>
+    </plurals>
 </resources>

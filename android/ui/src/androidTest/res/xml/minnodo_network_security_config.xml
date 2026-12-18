@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For the tests only: they talk to the fake server on the device itself, over plain HTTP. It
+     takes the place of the libraries' configuration in the test app. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

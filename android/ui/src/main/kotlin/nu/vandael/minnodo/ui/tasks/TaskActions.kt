@@ -23,8 +23,8 @@ import nu.vandael.minnodo.model.Settings
 import nu.vandael.minnodo.model.Task
 
 /**
- * What the user does with a task in a list, a smart list or search: the session's actions, with
- * what the screen adds to them, the completion sound and the message to undo a deletion
+ * What the user does with a task in a list, a smart list, search or its own screen: the session's
+ * actions, with what the screen adds to them, the completion sound and the message to undo a deletion
  * (docs/spec.md#working-with-tasks). One for all the screens, so that a message outlives the
  * screen it came from.
  */
@@ -37,7 +37,17 @@ internal class TaskActions(
     private val undoLabel: String,
     /** Opens a list, as the start screen does. */
     val openList: (String) -> Unit,
+    /** Opens a task's screen. */
+    val openTask: (String) -> Unit,
 ) {
+    /**
+     * Makes a change that needs nothing of the screen. It is made also when the screen that asked
+     * for it closes meanwhile, as a title being typed when the task's screen closes.
+     */
+    fun change(action: suspend Session.() -> Unit) {
+        scope.launch { session.action() }
+    }
+
     /** Completes a task or makes it active again; completing it plays the completion sound if set. */
     fun setCompleted(
         task: Task,

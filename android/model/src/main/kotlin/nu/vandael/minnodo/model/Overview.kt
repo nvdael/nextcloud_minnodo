@@ -40,6 +40,12 @@ class Overview(
     private val stepCounts by lazy { Lists.stepCounts(view.steps.values) }
     private val openCounts by lazy { view.tasks.values.filter { it.completedAt == null }.groupingBy { it.listId }.eachCount() }
     private val tasksWithFiles by lazy { view.attachments.values.mapTo(HashSet()) { it.taskId } }
+    private val membersByList by lazy {
+        view.members.values
+            .filter { it.state == "member" }
+            .sortedWith(compareBy<Member>({ it.createdAt }, { it.seq }))
+            .groupBy { it.listId }
+    }
 
     private val smartData by lazy {
         SmartLists.Data(
@@ -126,6 +132,12 @@ class Overview(
 
     /** The user's reminder on a task, in ISO 8601. */
     fun reminderAt(taskId: String): String? = view.taskPrefs[taskId]?.reminderAt
+
+    /** The users and groups who have a list besides its owner, in the order they were added; not those who left. */
+    fun membersOf(listId: String): List<Member> = membersByList[listId].orEmpty()
+
+    /** Whether a list has members besides its owner: then its tasks can be assigned. */
+    fun isShared(listId: String): Boolean = membersOf(listId).isNotEmpty()
 
     /** Whether the user owns a list: only the owner renames or deletes it. */
     fun isOwner(listId: String): Boolean = list(listId)?.ownerId == userId

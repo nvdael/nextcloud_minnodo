@@ -125,6 +125,25 @@ class OverviewTest {
     }
 
     @Test
+    fun `knows which lists are shared, not counting who left`() {
+        val view =
+            View(
+                lists = mapOf("l1" to aList("l1", isDefault = true), "l2" to aList("l2"), "l3" to aList("l3")),
+                members =
+                listOf(
+                    aMember("m1", "l2", principal = "dirk", seq = 2),
+                    aMember("m2", "l2", principal = "bram"),
+                    aMember("m3", "l3", principal = "carl").copy(state = "left"),
+                ).associateBy { it.id },
+            )
+        val overview = overviewOf(view)
+        assertEquals(listOf("bram", "dirk"), overview.membersOf("l2").map { it.principal })
+        assertTrue(overview.isShared("l2"))
+        assertFalse(overview.isShared("l3"))
+        assertFalse(overview.isShared("l1"))
+    }
+
+    @Test
     fun `finds the places in the navigation, and the group a list shows in`() {
         val view =
             View(
