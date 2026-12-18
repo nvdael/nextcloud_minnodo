@@ -93,7 +93,7 @@ data class Repeat(
 
 @Serializable
 data class Task(
-    val id: String,
+    override val id: String,
     val listId: String = "",
     val title: String = "",
     val note: String = "",
@@ -103,7 +103,7 @@ data class Task(
     val repeat: Repeat? = null,
     val categories: List<String> = emptyList(),
     val assigneeId: String? = null,
-    val position: String = "",
+    override val position: String = "",
     val completedAt: String? = null,
     val completedBy: String? = null,
     val previousId: String? = null,
@@ -111,19 +111,19 @@ data class Task(
     val createdBy: String = "",
     val seq: Long = 0,
     val deletedAt: String? = null,
-)
+) : Positions.Positioned
 
 /** An item of the checklist inside a task. */
 @Serializable
 data class Step(
-    val id: String,
+    override val id: String,
     val taskId: String = "",
     val title: String = "",
     val done: Boolean = false,
-    val position: String = "",
+    override val position: String = "",
     val seq: Long = 0,
     val deletedAt: String? = null,
-)
+) : Positions.Positioned
 
 /** A file of a task. Only the server makes them. */
 @Serializable

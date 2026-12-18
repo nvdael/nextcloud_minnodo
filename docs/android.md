@@ -25,12 +25,19 @@ apps are built from these libraries in other repositories.
 
 | Module | Kind | Package | Holds |
 |---|---|---|---|
-| `model` | Kotlin (JVM) library | `nu.vandael.minnodo.model` | Types and rules without Android: smart lists, My Day suggestions, sorting, repeat rules, positions, clocks, merging. |
+| `model` | Kotlin (JVM) library | `nu.vandael.minnodo.model` | Types and rules without Android: smart lists, My Day suggestions, sorting, repeat rules, reminders, positions, the order of lists and groups, settings, categories, themes, search, clocks, merging. |
 | `data` | Android library | `nu.vandael.minnodo.data` | Room database, API client, Login Flow v2, sync engine and outbox, account storage, attachment cache. |
 | `ui` | Android library | `nu.vandael.minnodo.ui` | Compose screens and navigation, theme, notifications, alarms, widget, share target, shortcuts, and the activity that starts it all. |
 | `app-dev` | Android app | `nu.vandael.minnodo.dev` | Minnodo Dev: depends on `ui`, adds its own name and icon. |
 
 Dependencies point one way: `app-dev` → `ui` → `data` → `model`.
+
+The rules in `model` follow those of the web client in `nextcloud/src/model/`, file by file and
+with the same tests, so that both clients show the same tasks in the same order. `model` is
+tested on the JVM but runs on the phone, from Android 12 on. So it uses only the parts of the JDK
+that Android 12 has (`java.time` without `LocalDate.ofInstant`, for one), and only regular
+expressions that Android's ICU engine understands (no `(?U)`). What needs Android itself, such as
+finding the emoji at the start of a list name, belongs in `ui`.
 
 ### Fixed choices
 
