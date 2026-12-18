@@ -112,11 +112,11 @@ as `custom_apps/minnodo/testdata`; CI copies them there.
 
 Open the folder `android/` in Android Studio and run the configuration **app-dev** (Minnodo Dev).
 
+- **An emulator**: log in to `http://10.0.2.2:8080`. From Android 17 on, Minnodo Dev first asks
+  for access to nearby devices, because `10.0.2.2` is on the local network (see
+  [android.md](android.md#the-local-network)).
 - **A phone on USB, or an emulator**: run `adb reverse tcp:8080 tcp:8080` and log in to
-  `http://localhost:8080`.
-- **An emulator with Android 16 or older**: `http://10.0.2.2:8080` works as well. From Android 17
-  on, an app needs the permission for the local network to reach `10.0.2.2` or another private
-  address; `localhost` through `adb reverse` does not.
+  `http://localhost:8080`, which needs no permission.
 
 Minnodo Dev allows plain HTTP only for these two addresses; the libraries require HTTPS. Airplane
 mode does not cut the connection through `adb reverse`: to try the app offline, run

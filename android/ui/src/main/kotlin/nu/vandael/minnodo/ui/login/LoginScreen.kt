@@ -2,6 +2,8 @@ package nu.vandael.minnodo.ui.login
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nu.vandael.minnodo.data.AccountState
+import nu.vandael.minnodo.data.LocalNetwork
 import nu.vandael.minnodo.data.Minnodo
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.openAppSettings
 import nu.vandael.minnodo.ui.theme.MinnodoTheme
 
 /**
@@ -63,12 +67,20 @@ internal fun LoginScreen(
             if (openBrowser(context, state.url)) model.opened() else model.noBrowser()
         }
     }
+    val localNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), model::answeredForLocalNetwork)
+    if (state is LoginState.LocalNetwork && !state.asked) {
+        LaunchedEffect(state.server) {
+            model.askedForLocalNetwork()
+            localNetwork.launch(LocalNetwork.PERMISSION)
+        }
+    }
     LoginContent(
         state = state,
         revoked = revoked,
         onLogIn = model::logIn,
         onOpenAgain = { if (state is LoginState.Waiting && !openBrowser(context, state.url)) model.noBrowser() },
         onCancel = model::cancel,
+        onOpenSettings = { openAppSettings(context) },
     )
 }
 
@@ -79,6 +91,7 @@ private fun LoginContent(
     onLogIn: (String) -> Unit,
     onOpenAgain: () -> Unit,
     onCancel: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var address by rememberSaveable { mutableStateOf(revoked?.account?.server.orEmpty()) }
     Scaffold { padding ->
@@ -113,9 +126,13 @@ private fun LoginContent(
                         Button(onClick = { onLogIn(address) }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.minnodo_login_button))
                         }
+                        // Android asks twice at most; after that, only the settings can allow it.
+                        if (state.error == LoginError.LOCAL_NETWORK) {
+                            TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.minnodo_open_settings)) }
+                        }
                     }
 
-                    LoginState.Busy -> {
+                    LoginState.Busy, is LoginState.LocalNetwork -> {
                         CircularProgressIndicator()
                         Text(stringResource(R.string.minnodo_login_checking))
                     }
@@ -140,6 +157,7 @@ private fun LoginError.message() = when (this) {
     LoginError.EXPIRED -> R.string.minnodo_login_error_expired
     LoginError.NO_BROWSER -> R.string.minnodo_login_error_no_browser
     LoginError.FAILED -> R.string.minnodo_login_error_failed
+    LoginError.LOCAL_NETWORK -> R.string.minnodo_login_error_local_network
 }
 
 /** Opens the login page in a Custom Tab; false when there is no browser. */
@@ -157,6 +175,6 @@ private fun openBrowser(
 @Composable
 private fun LoginPreview() {
     MinnodoTheme {
-        LoginContent(LoginState.Idle(LoginError.UNREACHABLE), revoked = null, onLogIn = {}, onOpenAgain = {}, onCancel = {})
+        LoginContent(LoginState.Idle(LoginError.UNREACHABLE), revoked = null, onLogIn = {}, onOpenAgain = {}, onCancel = {}, onOpenSettings = {})
     }
 }

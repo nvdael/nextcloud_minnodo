@@ -23,12 +23,16 @@
     <string name="minnodo_login_error_expired">Logging in took too long. Try again.</string>
     <string name="minnodo_login_error_no_browser">There is no browser on this device to log in with.</string>
     <string name="minnodo_login_error_failed">Logging in did not work. Try again.</string>
+    <string name="minnodo_login_error_local_network">Your Nextcloud is on your local network. To reach it, allow access to nearby devices.</string>
     <string name="minnodo_cancel">Cancel</string>
 
     <!-- The start screen -->
     <string name="minnodo_log_out">Log out</string>
     <string name="minnodo_first_sync">Getting your tasks…</string>
     <string name="minnodo_offline">No connection to the server. Changes will be sent once it is back.</string>
+    <string name="minnodo_local_network">Your Nextcloud is on your local network. To sync with it, allow access to nearby devices.</string>
+    <string name="minnodo_allow">Allow</string>
+    <string name="minnodo_open_settings">Open settings</string>
     <plurals name="minnodo_unsent">
         <item quantity="one">%d change not sent yet</item>
         <item quantity="other">%d changes not sent yet</item>

@@ -19,12 +19,16 @@
     <string name="minnodo_login_error_expired">Inloggen duurde te lang. Probeer het opnieuw.</string>
     <string name="minnodo_login_error_no_browser">Er is geen browser op dit apparaat om mee in te loggen.</string>
     <string name="minnodo_login_error_failed">Inloggen is niet gelukt. Probeer het opnieuw.</string>
+    <string name="minnodo_login_error_local_network">Je Nextcloud staat op je lokale netwerk. Sta toegang tot apparaten in de buurt toe om hem te bereiken.</string>
     <string name="minnodo_cancel">Annuleren</string>
 
     <!-- The start screen -->
     <string name="minnodo_log_out">Uitloggen</string>
     <string name="minnodo_first_sync">Je taken worden opgehaald…</string>
     <string name="minnodo_offline">Geen verbinding met de server. Wijzigingen worden verstuurd zodra die er weer is.</string>
+    <string name="minnodo_local_network">Je Nextcloud staat op je lokale netwerk. Sta toegang tot apparaten in de buurt toe om ermee te synchroniseren.</string>
+    <string name="minnodo_allow">Toestaan</string>
+    <string name="minnodo_open_settings">Instellingen openen</string>
     <plurals name="minnodo_unsent">
         <item quantity="one">%d wijziging nog niet verstuurd</item>
         <item quantity="other">%d wijzigingen nog niet verstuurd</item>

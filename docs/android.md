@@ -68,9 +68,10 @@ An app built from this repository, in another repository, works like this:
 
 What the libraries promise, so that this keeps working:
 
-- The `ui` module's manifest declares everything the app needs: the launcher activity, the
-  receivers for alarms and boot, the widget, the share target, the WorkManager setup and the
-  `FileProvider`. A host app needs no manifest entries of its own.
+- The manifests of `data` and `ui` declare everything the app needs: the permissions (those for
+  the network in `data`, the rest in `ui`), the launcher activity, the receivers for alarms and
+  boot, the widget, the share target, the WorkManager setup and the `FileProvider`. A host app
+  needs no manifest entries of its own.
 - Nothing in the libraries depends on the application ID. Authorities use
   `${applicationId}` placeholders.
 - No name, icon, colour or text in the libraries belongs to one particular published app. The
@@ -91,7 +92,9 @@ What the libraries promise, so that this keeps working:
 
 Login uses Nextcloud's Login Flow v2:
 
-1. The user enters the server address. The app adds `https://` when no scheme is given.
+1. The user enters the server address. The app adds `https://` when no scheme is given. When the
+   server is on the local network and the app may not reach it yet, it first asks for that (see
+   [The local network](#the-local-network)).
 2. The app calls `POST <server>/index.php/login/v2` and gets a login URL and a poll endpoint with
    a token.
 3. It opens the login URL in a Custom Tab. The user logs in there, two-factor authentication
@@ -238,7 +241,31 @@ star marks a task important.
 | `SCHEDULE_EXACT_ALARM` | Reminders on time (granted by the user). |
 | `RECEIVE_BOOT_COMPLETED` | Setting alarms again after a reboot. |
 
+| `ACCESS_LOCAL_NETWORK` | Reaching a server on the local network, from Android 17 on (asked for only then; see below). |
+
 No other permissions.
+
+### The local network
+
+From Android 17 on, an app that targets it reaches addresses on the local network only with the
+runtime permission `ACCESS_LOCAL_NETWORK`, which Android shows as access to nearby devices. Without
+it, a connection there times out. Self-hosted Nextclouds are often on the local network, so the app
+asks for it, but only when it is needed: when it may not reach the local network yet, and the
+server's name leads to an address there. Most users never see the question.
+
+- **Local** are the addresses
+  [Android counts as the local network](https://developer.android.com/privacy-and-security/local-network-definition):
+  10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, multicast and
+  broadcast, fe80::/10, fc00::/7 and ff00::/8, and every address in a prefix of the network the
+  phone is on, unless a VPN is on. Not loopback. With a VPN on, 100.64.0.0/10 counts as the VPN's
+  (Tailscale uses it) and not as local.
+- **When logging in**, the app asks right after the user enters the address. If they refuse, the
+  login screen says why the app needs it and offers the app's settings, since Android asks twice
+  at most.
+- **When syncing**, the app checks before each sync, so that it does not wait for a timeout. Then
+  the start screen says that the server is on the local network, with *Allow*, which asks; after a
+  refusal it opens the app's settings instead. This happens when the user refused before, took the
+  permission back, or uses a name that leads to the local network only at home.
 
 ## Security and privacy
 

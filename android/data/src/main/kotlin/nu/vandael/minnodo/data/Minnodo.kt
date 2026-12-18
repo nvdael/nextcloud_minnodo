@@ -75,6 +75,9 @@ class Minnodo internal constructor(
     /** Login Flow v2, for the login screen. */
     val loginFlow = LoginFlow(http)
 
+    /** Whether the app may reach the user's server, when it is on the local network. */
+    val localNetwork = LocalNetwork(context)
+
     init {
         val account = accounts.account()
         val appPassword = accounts.appPassword()
@@ -156,6 +159,7 @@ class Minnodo internal constructor(
         local = RoomStore(openDatabase(account)),
         onUnauthorized = ::onUnauthorized,
         pollIntervalSeconds = pollIntervalSeconds,
+        blockedByLocalNetwork = { localNetwork.isNeededFor(account.server) },
     )
 
     private fun onUnauthorized(session: Session) {

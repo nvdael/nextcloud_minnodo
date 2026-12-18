@@ -19,12 +19,16 @@
     <string name="minnodo_login_error_expired">Die Anmeldung hat zu lange gedauert. Versuche es noch einmal.</string>
     <string name="minnodo_login_error_no_browser">Auf diesem Gerät gibt es keinen Browser für die Anmeldung.</string>
     <string name="minnodo_login_error_failed">Die Anmeldung hat nicht geklappt. Versuche es noch einmal.</string>
+    <string name="minnodo_login_error_local_network">Deine Nextcloud ist in deinem lokalen Netzwerk. Erlaube den Zugriff auf Geräte in der Nähe, um sie zu erreichen.</string>
     <string name="minnodo_cancel">Abbrechen</string>
 
     <!-- The start screen -->
     <string name="minnodo_log_out">Abmelden</string>
     <string name="minnodo_first_sync">Deine Aufgaben werden geladen …</string>
     <string name="minnodo_offline">Keine Verbindung zum Server. Änderungen werden gesendet, sobald sie wieder besteht.</string>
+    <string name="minnodo_local_network">Deine Nextcloud ist in deinem lokalen Netzwerk. Erlaube den Zugriff auf Geräte in der Nähe, um mit ihr zu synchronisieren.</string>
+    <string name="minnodo_allow">Zulassen</string>
+    <string name="minnodo_open_settings">Einstellungen öffnen</string>
     <plurals name="minnodo_unsent">
         <item quantity="one">%d Änderung noch nicht gesendet</item>
         <item quantity="other">%d Änderungen noch nicht gesendet</item>

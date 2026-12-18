@@ -4,8 +4,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Talking to the user's Nextcloud. See docs/android.md#permissions. -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The permissions for the network come from the data module's manifest. -->
 
     <!-- No backups: everything can be synced again, and the app password must not end up in one.
          The per-app language setting (localeConfig) exists from Android 13. -->

@@ -27,6 +27,9 @@ enum class LoginError {
     EXPIRED,
     NO_BROWSER,
     FAILED,
+
+    /** The server is on the local network, and the user did not allow the app to reach it. */
+    LOCAL_NETWORK,
 }
 
 /** Where a login stands (docs/android.md#logging-in). */
@@ -37,6 +40,16 @@ sealed interface LoginState {
 
     /** Asking the server to start a login, or checking it afterwards. */
     data object Busy : LoginState
+
+    /**
+     * Asking the user to allow the app to reach the local network, where the server is.
+     *
+     * @param asked whether the question was asked, so that it is asked once
+     */
+    data class LocalNetwork(
+        val server: String,
+        val asked: Boolean = false,
+    ) : LoginState
 
     /**
      * Waiting until the user has granted access in the browser.
@@ -67,32 +80,54 @@ class LoginViewModel(
         job =
             viewModelScope.launch {
                 state = LoginState.Busy
-                val start =
-                    try {
-                        minnodo.loginFlow.start(server)
-                    } catch (_: HttpException) {
-                        return@launch fail(LoginError.NOT_NEXTCLOUD)
-                    } catch (_: BadResponseException) {
-                        return@launch fail(LoginError.NOT_NEXTCLOUD)
-                    } catch (_: IOException) {
-                        return@launch fail(LoginError.UNREACHABLE)
-                    }
-                state = LoginState.Waiting(start.login)
-                val login = poll(start) ?: return@launch fail(LoginError.EXPIRED)
-                state = LoginState.Busy
-                try {
-                    minnodo.logIn(login)
-                    state = LoginState.Idle()
-                } catch (_: MinnodoMissingException) {
-                    fail(LoginError.NO_MINNODO)
-                } catch (_: HttpException) {
-                    fail(LoginError.FAILED)
-                } catch (_: BadResponseException) {
-                    fail(LoginError.FAILED)
-                } catch (_: IOException) {
-                    fail(LoginError.UNREACHABLE)
+                if (minnodo.localNetwork.isNeededFor(server)) {
+                    state = LoginState.LocalNetwork(server)
+                } else {
+                    logInTo(server)
                 }
             }
+    }
+
+    /** The question to allow the local network was asked. */
+    fun askedForLocalNetwork() {
+        (state as? LoginState.LocalNetwork)?.let { state = it.copy(asked = true) }
+    }
+
+    /** The user answered the question to allow the local network. */
+    fun answeredForLocalNetwork(allowed: Boolean) {
+        val asking = state as? LoginState.LocalNetwork ?: return
+        if (!allowed) return fail(LoginError.LOCAL_NETWORK)
+        job?.cancel()
+        job = viewModelScope.launch { logInTo(asking.server) }
+    }
+
+    private suspend fun logInTo(server: String) {
+        state = LoginState.Busy
+        val start =
+            try {
+                minnodo.loginFlow.start(server)
+            } catch (_: HttpException) {
+                return fail(LoginError.NOT_NEXTCLOUD)
+            } catch (_: BadResponseException) {
+                return fail(LoginError.NOT_NEXTCLOUD)
+            } catch (_: IOException) {
+                return fail(LoginError.UNREACHABLE)
+            }
+        state = LoginState.Waiting(start.login)
+        val login = poll(start) ?: return fail(LoginError.EXPIRED)
+        state = LoginState.Busy
+        try {
+            minnodo.logIn(login)
+            state = LoginState.Idle()
+        } catch (_: MinnodoMissingException) {
+            fail(LoginError.NO_MINNODO)
+        } catch (_: HttpException) {
+            fail(LoginError.FAILED)
+        } catch (_: BadResponseException) {
+            fail(LoginError.FAILED)
+        } catch (_: IOException) {
+            fail(LoginError.UNREACHABLE)
+        }
     }
 
     /** The browser was opened for the login. */

@@ -64,6 +64,11 @@ data class SyncStatus(
     val syncing: Boolean = false,
     /** The last sync did not reach the server. */
     val offline: Boolean = false,
+    /**
+     * The last sync did not reach the server because it is on the local network, which the app may
+     * not reach until the user allows it ([LocalNetwork]).
+     */
+    val localNetwork: Boolean = false,
     /** Changes the server has not answered yet. */
     val unsent: Int = 0,
 )
@@ -95,6 +100,8 @@ class Session internal constructor(
     private val now: () -> Long = System::currentTimeMillis,
     /** The pause after a change before it is sent, so that a burst of changes goes in one batch. */
     private val sendDelayMillis: Long = 1000,
+    /** Whether the server is on the local network, which the app may not reach yet. */
+    private val blockedByLocalNetwork: suspend () -> Boolean = { false },
 ) {
     private val store = Executors.newSingleThreadExecutor { Thread(it, "minnodo-store") }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -168,15 +175,22 @@ class Session internal constructor(
         scope.launch { syncOnce() }.join()
     }
 
-    /** Syncs while the caller is active: at once, then every [pollIntervalSeconds]. */
+    /**
+     * Syncs while the caller is active: at once, then every [pollIntervalSeconds], which the
+     * server says after the first sync that reaches it.
+     */
     suspend fun poll() {
-        try {
-            api.capabilities()?.let { pollIntervalSeconds = it.pollInterval.coerceAtLeast(1) }
-        } catch (_: IOException) {
-            // The sync below tells the user, or finds that the app password was revoked.
-        }
+        var intervalKnown = false
         while (true) {
             sync()
+            if (!intervalKnown && !mutableStatus.value.offline) {
+                try {
+                    api.capabilities()?.let { pollIntervalSeconds = it.pollInterval.coerceAtLeast(1) }
+                    intervalKnown = true
+                } catch (_: IOException) {
+                    // The next sync tells the user, or finds that the app password was revoked.
+                }
+            }
             delay(pollIntervalSeconds * 1000L)
         }
     }
@@ -193,18 +207,27 @@ class Session internal constructor(
         syncing.withLock {
             mutableStatus.update { it.copy(syncing = true) }
             try {
+                // Trying would only wait for a timeout.
+                if (blockedByLocalNetwork()) {
+                    offline(localNetwork = true)
+                    return@withLock
+                }
                 send()
                 pull()
-                mutableStatus.update { it.copy(offline = false) }
+                mutableStatus.update { it.copy(offline = false, localNetwork = false) }
             } catch (_: UnauthorizedException) {
                 onUnauthorized(this)
             } catch (_: IOException) {
-                if (!mutableStatus.value.offline) mutableProblems.tryEmit(Problem.OFFLINE)
-                mutableStatus.update { it.copy(offline = true) }
+                offline(localNetwork = false)
             } finally {
                 mutableStatus.update { it.copy(syncing = false) }
             }
         }
+    }
+
+    private fun offline(localNetwork: Boolean) {
+        if (!mutableStatus.value.offline) mutableProblems.tryEmit(Problem.OFFLINE)
+        mutableStatus.update { it.copy(offline = true, localNetwork = localNetwork) }
     }
 
     /** Sends the outbox, a batch at a time (docs/sync.md#sending-changes). */

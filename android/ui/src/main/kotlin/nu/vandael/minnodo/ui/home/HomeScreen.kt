@@ -1,5 +1,7 @@
 package nu.vandael.minnodo.ui.home
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,18 +27,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import nu.vandael.minnodo.data.LocalNetwork
 import nu.vandael.minnodo.data.Problem
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.model.Mutation
@@ -45,6 +51,7 @@ import nu.vandael.minnodo.model.Task
 import nu.vandael.minnodo.model.TaskList
 import nu.vandael.minnodo.model.View
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.openAppSettings
 import java.text.Collator
 
 /**
@@ -67,6 +74,14 @@ internal fun HomeScreen(
     val defaultName = stringResource(R.string.minnodo_list_default)
     val lists = remember(view) { sortedLists(view) }
     val found = remember(view, query) { Search.find(view, query) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // After the user said no once, Android may not ask again: then the settings are the way.
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val localNetwork =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+            if (allowed) scope.launch { session.sync() } else refused = true
+        }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -92,7 +107,14 @@ internal fun HomeScreen(
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(stringResource(R.string.minnodo_first_sync))
                     }
-                    if (status.offline) {
+                    if (status.localNetwork) {
+                        Text(stringResource(R.string.minnodo_local_network), color = MaterialTheme.colorScheme.error)
+                        if (refused) {
+                            TextButton(onClick = { openAppSettings(context) }) { Text(stringResource(R.string.minnodo_open_settings)) }
+                        } else {
+                            TextButton(onClick = { localNetwork.launch(LocalNetwork.PERMISSION) }) { Text(stringResource(R.string.minnodo_allow)) }
+                        }
+                    } else if (status.offline) {
                         Text(stringResource(R.string.minnodo_offline), color = MaterialTheme.colorScheme.error)
                     }
                     if (status.unsent > 0) {

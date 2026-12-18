@@ -36,6 +36,8 @@ class SessionTest {
     /** The device's clock: ten minutes behind the server's. */
     private val now = SERVER_MILLIS - 600_000
 
+    private var blockedByLocalNetwork = false
+
     private fun session() = Session(
         account = Account("a1", server.address, "anna", "anna", "Anna"),
         api = MinnodoApi(minnodoHttpClient("Minnodo Test (Android)"), server.loginFor()),
@@ -44,6 +46,7 @@ class SessionTest {
         now = { now },
         // The tests sync themselves.
         sendDelayMillis = 600_000,
+        blockedByLocalNetwork = { blockedByLocalNetwork },
     )
 
     private fun page(
@@ -135,6 +138,24 @@ class SessionTest {
         assertTrue(local.outbox.isEmpty())
         assertFalse(session.status.value.offline)
         assertEquals("Bread", session.view.value.tasks["t1"]?.title)
+        session.close()
+    }
+
+    @Test
+    fun `says when the server is on the local network, which the app may not reach`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")))
+        blockedByLocalNetwork = true
+        val session = session()
+        session.sync()
+        assertTrue(server.requests.isEmpty())
+        assertTrue(session.status.value.offline)
+        assertTrue(session.status.value.localNetwork)
+
+        blockedByLocalNetwork = false
+        session.sync()
+        assertEquals(listOf("l1"), session.view.value.lists.keys.toList())
+        assertFalse(session.status.value.offline)
+        assertFalse(session.status.value.localNetwork)
         session.close()
     }
 
