@@ -222,7 +222,7 @@ Events have no field clocks and are never deleted by clients, so they have no `f
 
 | Table | Holds |
 |---|---|
-| `minnodo_counter` | The change counter, and the highest change number removed by clean-up. See [sync.md](sync.md#change-numbers). |
+| `minnodo_counter` | The change counter, and the number up to which the clean-up removes tombstones. See [sync.md](sync.md#change-numbers) and [Tombstones](sync.md#tombstones-and-full-resync). |
 | `minnodo_task_moves` | Task ID, the list it left, and `seq`: tells members of the old list that a task is gone. See [sync.md](sync.md#tasks-that-leave-your-sight). |
 
 ## Columns every synced table has
@@ -231,7 +231,7 @@ Events have no field clocks and are never deleted by clients, so they have no `f
 |---|---|
 | `seq` | The change number: a 64-bit integer, higher for every write. See [sync.md](sync.md#change-numbers). |
 | `field_clock` | JSON: for each field, the clock (moment and device) of the change that last set it. See [sync.md](sync.md#merging-changes). |
-| `deleted_at`, `deleted_by` | Set when the row is deleted. The row is kept as a tombstone for 90 days, so every device learns about the deletion. |
+| `deleted_at`, `deleted_by` | Set when the row is deleted. The row is kept as a tombstone for at least 90 days, so every device learns about the deletion. |
 
 Tables with a user in their key (`list_prefs`, `task_prefs`, `settings`, `list_groups`,
 `categories`, `events`) also have `user_id`.

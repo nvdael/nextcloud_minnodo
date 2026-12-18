@@ -9,7 +9,7 @@ use OCP\IDBConnection;
 
 /**
  * The change counter (minnodo_counter): one row with the last change number handed out, and the
- * highest change number the clean-up removed. See docs/sync.md#change-numbers.
+ * number up to which the clean-up removes tombstones. See docs/sync.md#change-numbers.
  *
  * Taking a number updates the row, which locks it until the transaction ends. Writes therefore
  * take their numbers one transaction at a time and commit in that order, so every number up to
@@ -57,10 +57,24 @@ final class ChangeCounter {
 	}
 
 	/**
-	 * The highest change number of a row the clean-up removed.
+	 * The change number up to which the clean-up removes tombstones: a client whose copy is older
+	 * must sync anew.
 	 */
 	public function removed(): int {
 		return $this->read('removed_seq');
+	}
+
+	/**
+	 * Raises the number up to which the clean-up removes tombstones. It never goes down. Before
+	 * anything is written there is nothing to remove, and this does nothing.
+	 */
+	public function raiseRemoved(int $seq): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update(self::TABLE)
+			->set('removed_seq', $qb->createNamedParameter($seq, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter(self::ID, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->lt('removed_seq', $qb->createNamedParameter($seq, IQueryBuilder::PARAM_INT)));
+		$qb->executeStatement();
 	}
 
 	private function read(string $column): int {

@@ -58,35 +58,16 @@ final class SyncService {
 	 * @throws \InvalidArgumentException when the cursor is not valid
 	 */
 	public function changes(string $userId, string $cursor, int $limit): array {
-		$after = Cursor::decode($cursor);
+		$in = Cursor::read($cursor);
+		$after = $in->seq;
 		$this->newUser->ensure($userId);
 
 		// Every change number up to the committed counter belongs to a committed write (see
 		// ChangeCounter), so reading up to it misses nothing, even while others write.
 		$upTo = $this->counter->current();
 		$serverTime = Timestamp::toIso(Timestamp::now($this->time));
-		if ($after > $upTo || ($after > 0 && $after < $this->counter->removed())) {
-			return [
-				'cursor' => '',
-				'hasMore' => false,
-				'resyncRequired' => true,
-				'serverTime' => $serverTime,
-				'firstDayOfWeek' => $this->firstDayOfWeek($userId),
-				'lists' => [],
-				'members' => [],
-				'access' => [],
-				'listPrefs' => [],
-				'listGroups' => [],
-				'tasks' => [],
-				'steps' => [],
-				'attachments' => [],
-				'taskPrefs' => [],
-				'categories' => [],
-				'settings' => [],
-				'events' => [],
-				'taskMoves' => [],
-				'people' => [],
-			];
+		if ($after > $upTo || $this->missedCleanup($in)) {
+			return $this->resync($userId, $serverTime);
 		}
 
 		// Each table gives at most limit + 1 rows; together they tell whether there is more.
@@ -137,9 +118,15 @@ final class SyncService {
 			$events = array_values(array_filter($events, fn (array $row): bool => $row['seq'] <= $last));
 			$taskMoves = array_values(array_filter($taskMoves, fn (array $row): bool => $row['seq'] <= $last));
 		}
+		// The clean-up may have removed rows while they were read. It raises its number before it
+		// removes anything, so asking again now catches that.
+		if ($this->missedCleanup($in)) {
+			return $this->resync($userId, $serverTime);
+		}
 
 		return [
-			'cursor' => Cursor::encode($last),
+			// A client that is not done yet keeps where it started.
+			'cursor' => $hasMore ? Cursor::encode($last, $in->since) : Cursor::encode($last),
 			'hasMore' => $hasMore,
 			'resyncRequired' => false,
 			'serverTime' => $serverTime,
@@ -161,6 +148,44 @@ final class SyncService {
 				...array_column($events, 'actorId'),
 				...array_map(fn (Row $row): string => $row->string('uploadedBy'), $attachments),
 			]),
+		];
+	}
+
+	/**
+	 * Whether the clean-up removed deletions that a client reading from this cursor has yet to hear
+	 * of (docs/sync.md#tombstones-and-full-resync). A first sync never missed any: it started with
+	 * nothing, so it has no copy of a removed row to keep.
+	 */
+	private function missedCleanup(Cursor $cursor): bool {
+		return $cursor->since > 0 && $cursor->since < $this->counter->removed();
+	}
+
+	/**
+	 * Tells the client to throw away its copy and sync from the start.
+	 *
+	 * @return MinnodoChanges
+	 */
+	private function resync(string $userId, string $serverTime): array {
+		return [
+			'cursor' => '',
+			'hasMore' => false,
+			'resyncRequired' => true,
+			'serverTime' => $serverTime,
+			'firstDayOfWeek' => $this->firstDayOfWeek($userId),
+			'lists' => [],
+			'members' => [],
+			'access' => [],
+			'listPrefs' => [],
+			'listGroups' => [],
+			'tasks' => [],
+			'steps' => [],
+			'attachments' => [],
+			'taskPrefs' => [],
+			'categories' => [],
+			'settings' => [],
+			'events' => [],
+			'taskMoves' => [],
+			'people' => [],
 		];
 	}
 

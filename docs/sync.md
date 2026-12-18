@@ -258,11 +258,23 @@ A sync with nothing new returns an empty response quickly.
 
 ## Tombstones and full resync
 
-- The server deletes tombstones older than **90 days** in a daily background job, and remembers
-  the highest change number it removed. The same job deletes events older than **30 days**; clients
-  ignore older events themselves, so that deletion does not count towards the number.
-- A client whose cursor is older than that gets `resyncRequired: true`. It then throws away its
+- A deleted row stays as a **tombstone** for at least **90 days**, so that every device hears of
+  the deletion.
+- Every day the server's clean-up notes the change counter. It then removes for good every
+  tombstone with a number up to the one it noted 90 days before, with everything under it: a
+  list's tasks, members, access rows and list preferences; a task's steps, attachments, task moves
+  and task preferences. Access rows that no longer grant access, and task moves, up to that number
+  go too.
+- It goes by that number and not by `deletedAt`: a device that was offline sends the moment it
+  deleted something, which may be long ago, and its deletion gets a new number.
+- The server remembers the number it removes up to (`minnodo_counter`), and raises it before it
+  removes anything.
+- A client whose copy is older than that number gets `resyncRequired: true`. It then throws away its
   server state (keeping the outbox), syncs from an empty cursor, and sends its outbox again.
+- A client that pages through changes counts from where it started, which its cursor keeps: a
+  first sync is never told to start over, however old its pages are.
+- The same job deletes events older than **30 days**; clients ignore older events themselves, so
+  that deletion does not count towards the number.
 - A device that was offline for less than 90 days never needs this.
 
 ## Edge cases
@@ -276,3 +288,4 @@ A sync with nothing new returns an empty response quickly.
 | A list is deleted while a member adds tasks to it offline. | The new tasks are rejected; the list disappears. |
 | A task is moved to a list someone has no access to. | It disappears for them through a task move row. |
 | A phone's clock is an hour off. | The correction with `serverTime` makes its clocks right. |
+| A phone that was offline for more than 90 days changes a task that was deleted, and removed by the clean-up, meanwhile. | The change is rejected, as it lacks what a new task needs; the phone syncs anew and the task is gone. |

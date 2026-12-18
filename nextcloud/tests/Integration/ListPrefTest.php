@@ -33,7 +33,7 @@ final class ListPrefTest extends SyncTestCase {
 			'sortReversed' => false,
 			'showCompleted' => true,
 		], array_diff_key($pref, ['seq' => true]));
-		$this->assertGreaterThan(Cursor::decode($cursor), $pref['seq']);
+		$this->assertGreaterThan(Cursor::read($cursor)->seq, $pref['seq']);
 
 		// A member of the list has preferences of their own.
 		$this->assertSame([], $this->syncAs(self::BRAM)['listPrefs']);

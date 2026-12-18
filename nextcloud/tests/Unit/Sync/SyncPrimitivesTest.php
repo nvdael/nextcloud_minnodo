@@ -46,15 +46,27 @@ final class SyncPrimitivesTest extends TestCase {
 	}
 
 	public function testACursorComesBackAsItsNumber(): void {
-		$this->assertSame(0, Cursor::decode(''));
-		$this->assertSame(4821, Cursor::decode(Cursor::encode(4821)));
+		$this->assertSame(0, Cursor::read('')->seq);
+		$this->assertSame(4821, Cursor::read(Cursor::encode(4821))->seq);
 		$this->assertSame('c2VxOjQ4MjE', Cursor::encode(4821));
+	}
+
+	public function testACursorInTheMiddleOfThePagesKeepsWhereTheClientStarted(): void {
+		$first = Cursor::read('');
+		$this->assertSame([0, 0], [$first->seq, $first->since]);
+		$complete = Cursor::read(Cursor::encode(4821));
+		$this->assertSame([4821, 4821], [$complete->seq, $complete->since]);
+		$this->assertSame(Cursor::encode(4821), Cursor::encode(4821, 4821));
+		$page = Cursor::read(Cursor::encode(5000, 4821));
+		$this->assertSame([5000, 4821], [$page->seq, $page->since]);
+		$this->assertSame(5000, Cursor::read(Cursor::encode(5000, 0))->seq);
+		$this->assertSame(0, Cursor::read(Cursor::encode(5000, 0))->since);
 	}
 
 	#[DataProvider('invalidCursors')]
 	public function testAnInvalidCursorIsRefused(string $cursor): void {
 		$this->expectException(\InvalidArgumentException::class);
-		Cursor::decode($cursor);
+		Cursor::read($cursor);
 	}
 
 	/**
@@ -66,6 +78,8 @@ final class SyncPrimitivesTest extends TestCase {
 			'other text' => [rtrim(base64_encode('hello'), '=')],
 			'negative' => [rtrim(base64_encode('seq:-1'), '=')],
 			'leading zero' => [rtrim(base64_encode('seq:01'), '=')],
+			'started after it' => [rtrim(base64_encode('seq:5,since:6'), '=')],
+			'start without a number' => [rtrim(base64_encode('seq:5,since:'), '=')],
 		];
 	}
 

@@ -46,7 +46,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `AppInfo/` | `Application`, which registers everything with Nextcloud (`IBootstrap`): capabilities, notifier, dashboard widget, search provider and event listeners. |
 | `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `ListController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
 | `Service/` | The logic, see below. |
-| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the events of activity (`EventStore`); the reminders that are due (`ReminderStore`); the space a user's attachments take (`AttachmentStore`); the change counter (`ChangeCounter`); and the stored form of repeat rules and categories. See [Database](#database). |
+| `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the events of activity (`EventStore`); the reminders that are due (`ReminderStore`); the space a user's attachments take (`AttachmentStore`); the change counter (`ChangeCounter`); removing tombstones for good (`TombstoneStore`); and the stored form of repeat rules and categories. See [Database](#database). |
 | `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, the next due date of a repeating task (`Repeat`), moving a reminder (`ReminderTime`), and the reasons a mutation is rejected. Also rules the clients share that the server needs: which open tasks My Day shows and in which order (`MyDay`), and which tasks search finds (`Search`). |
 | `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
 | `Dashboard/` | `MyDayWidget`. |
@@ -62,7 +62,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 
 | Service | Does |
 |---|---|
-| `SyncService` | Reads changes for `GET /sync` and snapshots: queries each table above the cursor, filtered by access, merged by `seq`. |
+| `SyncService` | Reads changes for `GET /sync` and snapshots: queries each table above the cursor, filtered by access, merged by `seq`. Tells a client to sync anew when its copy is older than the clean-up. |
 | `MutationService` | Applies `POST /sync`, each mutation in a transaction of its own, and triggers the follow-up work below. It hands each mutation to the handler for its type (`ListMutations`, `TaskMutations`, …), which checks it, checks the permissions, merges it per field and applies the server's own rules (see [sync.md](sync.md#merging-changes)). |
 | `AccessService` | Rebuilds the rows of `minnodo_access` when members or groups change, and clears the assignments of whoever loses access. Who may see or change a list is read from those rows by `Db/AccessStore`. |
 | `ShareService` | Members, invite links, joining, leaving, stopping sharing, the users of a list; searching sharees with Nextcloud's collaborator search. Every step follows the server's sharing settings (`OCP\Share\IManager`), as Nextcloud's own shares do. |
@@ -75,6 +75,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `AttachmentService` | Stores, serves and deletes the files of tasks in the app's data folder (`IAppData`, folder `attachments`, each file named by its attachment's ID), and checks the largest attachment and the user's attachment quota. It deletes the files of a task that goes at once, and removes files without a live attachment for `CleanupJob`. |
 | `DirectoryService` | Follows Nextcloud's users and groups: rebuilds access when someone joins or leaves a group, removes a deleted group's member rows, and hands over or deletes the lists of a deleted user and removes the rest of their data. |
 | `NewUserService` | Creates what a user starts with the first time they sync: the default list *Tasks* and To Do's six categories, named in the user's language. |
+| `TombstoneService` | Notes the change counter on every run of `CleanupJob`, keeps the notes of the last 90 days in the app's configuration (`tombstone_counter_notes`), and removes the tombstones up to the number it noted 90 days before. See [sync.md](sync.md#tombstones-and-full-resync). |
 | `AdminSettings` | The administrator's settings, see [Administration settings](#administration-settings). |
 | `MyDayService` | A user's My Day on the server, for the [dashboard widget](#dashboard-widget). |
 | `ListName` | A list's name as the user sees it outside the app: the default list is *Tasks* in their language. |
@@ -156,7 +157,7 @@ notifications* is on, and *Reminders* or *Shared list activity*, as appropriate.
 | Job | Runs | Does |
 |---|---|---|
 | `ReminderJob` | Every 5 minutes (as often as Nextcloud's cron allows) | Posts a notification for every reminder that came due in the last 24 hours and was not handled yet, when the task is open, the user still has its list and both *Reminders* and *Also via Nextcloud notifications* are on. Each reminder is handled once, posted or not. |
-| `CleanupJob` | Daily | Deletes events older than 30 days, and attachment files more than a day old that have no live attachment, such as one whose upload broke off halfway. Deleting tombstones older than 90 days, with the highest change number it removed, is still to come. |
+| `CleanupJob` | Daily | Removes tombstones for good once every device has had 90 days to hear of them, with everything under them (`TombstoneService`, see [sync.md](sync.md#tombstones-and-full-resync)). Deletes events older than 30 days, and attachment files more than a day old that have no live attachment, such as one whose upload broke off halfway or whose attachment was removed. |
 
 Minnodo needs Nextcloud's background jobs to run with the system cron, as Nextcloud recommends.
 With AJAX or webcron, reminders on the web arrive late or not at all; Android is not affected.

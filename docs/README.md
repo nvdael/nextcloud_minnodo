@@ -45,6 +45,6 @@ Everything about Minnodo: what it does, how it is built, and how to work on it.
 | **Mutation** | One change a client sends: create or change a row, or delete it. |
 | **Clock** | The moment of a mutation, used to decide which change wins. |
 | **Outbox** | The mutations Android has made but the server has not yet acknowledged. |
-| **Tombstone** | A deleted row, kept for 90 days so every device hears of the deletion. |
+| **Tombstone** | A deleted row, kept for at least 90 days so every device hears of the deletion. |
 | **Minnodo Dev** | The development app in this repository. Never published. |
 | **An app built from this repository** | A finished Android app made in another repository from the libraries here. |

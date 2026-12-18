@@ -31,7 +31,7 @@ final class TaskPrefTest extends SyncTestCase {
 			'reminderAt' => null,
 			'reminderTimeZone' => null,
 		], array_diff_key($pref, ['seq' => true]));
-		$this->assertGreaterThan(Cursor::decode($cursor), $pref['seq']);
+		$this->assertGreaterThan(Cursor::read($cursor)->seq, $pref['seq']);
 
 		$this->assertSame([], $this->syncAs(self::BRAM)['taskPrefs']);
 		$this->assertSame([], $this->syncAs(self::ANNA, $changes['cursor'])['taskPrefs']);
