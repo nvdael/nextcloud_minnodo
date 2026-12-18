@@ -147,7 +147,6 @@ Check performance on a low-spec emulator (little memory, a slow CPU), not only o
 | `settings.json` | The user's settings and their defaults, and the sort choices each smart list offers. |
 | `sorting.json` | The order of a list's tasks with each sort choice, reversed or not. |
 | `smart-lists.json` | Which tasks a smart list and the My Day suggestions show. |
-| `merge.json` | Merging mutations per field, with clocks and deletions. |
 | `themes.json` | The palette, the fallback theme, and each background's accent and layers. |
 | `categories.json` | The colour a category name shows in, giving a task a category, renaming one on a task, and the colour of a new category. |
 | `search.json` | Which tasks a search finds: every word, without regard to capitals and accents, in the title, the note or a step. |
