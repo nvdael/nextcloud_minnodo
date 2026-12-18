@@ -128,11 +128,11 @@ From the command line, in `android/`:
 ./gradlew assembleDebug test   # build everything, Minnodo Dev included, and run the unit tests
 ./gradlew lintDebug ktlintCheck
 ./gradlew ktlintFormat         # fix the code style
-./gradlew :data:connectedDebugAndroidTest   # the instrumented tests, on the running emulator or phone
+./gradlew connectedDebugAndroidTest   # the instrumented tests, on the running emulator or phone
 ```
 
 The instrumented tests bring their own fake server and do not need the development server. CI
-cannot run them, because it has no emulator: run them before pushing a change to `data`.
+cannot run them, because it has no emulator: run them before pushing a change to `data` or `ui`.
 
 Check performance on a low-spec emulator (little memory, a slow CPU), not only on a fast phone.
 

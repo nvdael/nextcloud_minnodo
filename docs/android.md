@@ -52,7 +52,7 @@ finding the emoji at the start of a list name, belongs in `ui`.
 - ktlint checks the code style, the Kotlin coding conventions (`ktlint_code_style = intellij_idea`
   in the repository's `.editorconfig`).
 - Libraries: Room, WorkManager, OkHttp, kotlinx.serialization, kotlinx.coroutines, Lifecycle,
-  Navigation for Compose, Glance, Coil, AndroidX Browser (Custom Tabs). Each new dependency must pass the
+  Navigation 3 with Material 3 Adaptive, Glance, Coil, AndroidX Browser (Custom Tabs). Each new dependency must pass the
   [licence rule](architecture.md#dependencies-and-licences): Apache-2.0, MIT, BSD or ISC only.
   No Google Play Services and no Firebase.
 
@@ -153,7 +153,9 @@ their own certificates work.
   session's thread, sees every change before it, and saves its mutations in one transaction. An
   action finishes once begun, also when the screen that started it is gone.
 - What the screens show is worked out by `Overview` in `model`, from the view, today's date and
-  the user's first day of the week, as the getters of the web client's store do.
+  the user's first day of the week, as the getters of the web client's store do. The session
+  offers it as a flow that changes with the view, at midnight, and when the time zone or the first
+  day of the week changes.
 - A deleted task is held back while the user can still undo it, as on the web: the session leaves
   it out of the view, and puts the deletion in the outbox once the undo message is gone or the app
   goes to the background.
@@ -219,15 +221,18 @@ notifications, and refreshes widgets.
 | Search | Search field and results grouped by list; works offline. |
 | Settings | The user's settings, categories, exact alarms, account and logout, and the licences of the libraries used. |
 
-Until these screens are built, Minnodo Dev shows a temporary start screen: the account with *Log
-out*, the state of the sync, the lists with their number of open tasks, and the search, where a
-star marks a task important.
+So far the app has the start screen, the lists and smart lists, where tasks can be added, ticked
+and starred, and search. Swiping, the menus, sorting, dragging and the task, share and settings
+screens are still to come; until then the start screen's menu has only *Log out*.
 
 - Swipe a task to the right to add it to My Day or remove it, to the left to delete it.
 - Long press opens the task's menu; drag to reorder.
 - *Print list* uses Android's print framework.
-- Navigation uses Compose Navigation, with a two-pane layout on large screens (lists left, list
-  right).
+- Navigation uses Navigation 3. On a large screen Material 3 Adaptive's list-detail layout puts
+  the start screen on the left and the list it opened on the right; on a phone each fills the
+  screen. What the start screen opens replaces what it opened before, so Back returns to it.
+- The groups folded shut in the start screen, and the *Completed* sections folded shut, are kept
+  on the phone only.
 
 ## Widget, sharing and shortcuts
 
@@ -300,7 +305,9 @@ server's name leads to an address there. Most users never see the question.
   `MockWebServer`), with the database replaced by one in memory. What needs Android itself, such
   as Room, the Keystore and logging in and out, is tested by instrumented tests on an emulator or
   a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
-- **`ui`**: Compose UI tests for the main screens.
+- **`ui`**: instrumented tests of what needs Android itself, such as finding the emoji at the
+  start of a list's name (with the same cases as the web client), and Compose UI tests for the main
+  screens.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

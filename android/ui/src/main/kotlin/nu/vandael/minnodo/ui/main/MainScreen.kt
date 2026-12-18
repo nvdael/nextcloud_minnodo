@@ -1,0 +1,165 @@
+package nu.vandael.minnodo.ui.main
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import kotlinx.serialization.Serializable
+import nu.vandael.minnodo.data.Problem
+import nu.vandael.minnodo.data.Session
+import nu.vandael.minnodo.model.SmartLists.SmartList
+import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.search.SearchScreen
+import nu.vandael.minnodo.ui.start.Place
+import nu.vandael.minnodo.ui.start.StartScreen
+import nu.vandael.minnodo.ui.tasks.ListScreen
+import nu.vandael.minnodo.ui.tasks.SmartListScreen
+
+/** The screens, as entries of the back stack. */
+@Serializable
+internal data object StartKey : NavKey
+
+@Serializable
+internal data class ListKey(
+    val listId: String,
+) : NavKey
+
+@Serializable
+internal data class SmartListKey(
+    val smartList: SmartList,
+) : NavKey
+
+@Serializable
+internal data object SearchKey : NavKey
+
+/** Room above the bar at the bottom of a screen, for a message. */
+private val BOTTOM_BAR_HEIGHT = 72.dp
+
+/**
+ * The app once logged in: the start screen, and the list, smart list or search it opens. On a
+ * large screen they show side by side, the start screen on the left (docs/android.md#screens).
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+internal fun MainScreen(
+    session: Session,
+    onLogOut: () -> Unit,
+) {
+    val overview by session.overview.collectAsStateWithLifecycle()
+    val status by session.status.collectAsStateWithLifecycle()
+    val backStack = rememberNavBackStack(StartKey)
+    val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
+    val twoPanes = directive.maxHorizontalPartitions > 1
+    val strategy = rememberListDetailSceneStrategy<NavKey>(directive = directive)
+    val snackbar = remember { SnackbarHostState() }
+    val rejected = stringResource(R.string.minnodo_rejected)
+    LaunchedEffect(session) {
+        session.problems.collect { if (it == Problem.REJECTED) snackbar.showSnackbar(rejected) }
+    }
+
+    // What the start screen opens replaces what it opened before.
+    val open = { key: NavKey ->
+        backStack.retainAll { it == StartKey }
+        backStack.add(key)
+    }
+    val back = { backStack.removeLastOrNull() }
+    val selected =
+        when (val key = backStack.lastOrNull()) {
+            is ListKey -> Place.OfList(key.listId)
+            is SmartListKey -> Place.OfSmartList(key.smartList)
+            else -> null
+        }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavDisplay(
+            backStack = backStack,
+            onBack = { back() },
+            sceneStrategies = listOf(strategy),
+            entryProvider =
+            entryProvider {
+                entry<StartKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { Placeholder() })) {
+                    StartScreen(
+                        session = session,
+                        overview = overview,
+                        status = status,
+                        selected = if (twoPanes) selected else null,
+                        onOpen = { place ->
+                            open(
+                                when (place) {
+                                    is Place.OfList -> ListKey(place.listId)
+                                    is Place.OfSmartList -> SmartListKey(place.smartList)
+                                },
+                            )
+                        },
+                        onSearch = { open(SearchKey) },
+                        onLogOut = onLogOut,
+                    )
+                }
+                entry<ListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+                    ListScreen(session, overview, key.listId, showBack = !twoPanes, onBack = { back() })
+                }
+                entry<SmartListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+                    SmartListScreen(session, overview, key.smartList, showBack = !twoPanes, onBack = { back() })
+                }
+                entry<SearchKey>(metadata = ListDetailSceneStrategy.detailPane()) {
+                    SearchScreen(session, overview, onBack = { back() })
+                }
+            },
+        )
+        SnackbarHost(
+            snackbar,
+            modifier =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                .padding(bottom = BOTTOM_BAR_HEIGHT),
+        )
+    }
+}
+
+/** The right side of a large screen, while nothing is open there. */
+@Composable
+private fun Placeholder() {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            Icon(painterResource(R.drawable.minnodo_ic_list), contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.minnodo_choose_list), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

@@ -9,12 +9,18 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
@@ -141,11 +147,22 @@ class Session internal constructor(
     private val mutableView = MutableStateFlow(View())
     private val mutableStatus = MutableStateFlow(SyncStatus())
     private val mutableProblems = MutableSharedFlow<Problem>(extraBufferCapacity = 8)
+    private val firstDayOfWeek = MutableStateFlow(1)
 
     /** What the user sees. */
     val view: StateFlow<View> = mutableView.asStateFlow()
     val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
     val problems: SharedFlow<Problem> = mutableProblems.asSharedFlow()
+
+    /**
+     * What the screens show: [view] worked out for today, in the phone's time zone and with the
+     * user's first day of the week. It changes with the view, at midnight, and when the time zone
+     * or the first day of the week changes.
+     */
+    val overview: StateFlow<Overview> =
+        combine(view, firstDayOfWeek, days()) { view, firstDay, (today, timeZone) ->
+            Overview(view, account.userId, today, timeZone, firstDay, compareTitles)
+        }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), dayNow().let { (today, timeZone) -> Overview(View(), account.userId, today, timeZone, 1, compareTitles) })
 
     /** Seconds between syncs while the app is visible: the administrator's setting. */
     @Volatile
@@ -193,12 +210,13 @@ class Session internal constructor(
         private var seen: Overview? = null
 
         val userId: String get() = account.userId
+        private val day = dayNow()
 
         /** Today's date in the phone's time zone. */
-        val today: String = Dates.today(Instant.ofEpochMilli(now()), zone())
+        val today: String get() = day.first
 
         /** The phone's time zone, for a reminder. */
-        val timeZone: String = zone().id
+        val timeZone: String get() = day.second
 
         /** The user's first day of the week in Nextcloud. */
         val firstDayOfWeek: Int get() = syncState.firstDayOfWeek
@@ -475,6 +493,7 @@ class Session internal constructor(
 
     private fun load() {
         syncState = dao.syncState() ?: newSyncState().also(dao::saveSyncState)
+        firstDayOfWeek.value = syncState.firstDayOfWeek
         server =
             try {
                 read(dao.serverRows())
@@ -513,8 +532,23 @@ class Session internal constructor(
 
     private fun saveSyncState(state: SyncStateRow) {
         syncState = state
+        firstDayOfWeek.value = state.firstDayOfWeek
         dao.saveSyncState(state)
     }
+
+    /** Today's date and the phone's time zone. */
+    private fun dayNow(): Pair<String, String> {
+        val zone = zone()
+        return Dates.today(Instant.ofEpochMilli(now()), zone) to zone.id
+    }
+
+    /** Today's date and the phone's time zone, and again whenever one of them changes. */
+    private fun days(): Flow<Pair<String, String>> = flow {
+        while (true) {
+            emit(dayNow())
+            delay(DAY_CHECK_MILLIS)
+        }
+    }.distinctUntilChanged()
 
     private fun <T> transaction(block: () -> T): T = local.transaction(block)
 
@@ -601,6 +635,9 @@ class Session internal constructor(
 
         /** The most IDs in one query. */
         const val CHUNK = 500
+
+        /** How often the overview checks whether the day or the time zone changed. */
+        const val DAY_CHECK_MILLIS = 60_000L
 
         const val LIST = "list"
         const val MEMBER = "member"

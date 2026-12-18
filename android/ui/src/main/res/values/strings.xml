@@ -38,9 +38,58 @@
         <item quantity="other">%d changes not sent yet</item>
     </plurals>
     <string name="minnodo_rejected">A change could not be saved.</string>
-    <string name="minnodo_lists">Lists</string>
     <string name="minnodo_list_default">Tasks</string>
     <string name="minnodo_search">Search</string>
     <string name="minnodo_search_nothing">Nothing found</string>
     <string name="minnodo_important">Important</string>
+
+    <!-- The navigation -->
+    <string name="minnodo_my_day">My Day</string>
+    <string name="minnodo_planned">Planned</string>
+    <string name="minnodo_assigned">Assigned to me</string>
+    <string name="minnodo_all">All</string>
+    <string name="minnodo_completed">Completed</string>
+    <string name="minnodo_new_list">New list</string>
+    <string name="minnodo_new_group">New group</string>
+    <string name="minnodo_name">Name</string>
+    <string name="minnodo_create">Create</string>
+    <string name="minnodo_collapse">Collapse</string>
+    <string name="minnodo_expand">Expand</string>
+    <string name="minnodo_more">More options</string>
+    <string name="minnodo_back">Back</string>
+    <string name="minnodo_choose_list">Choose a list.</string>
+
+    <!-- A list -->
+    <string name="minnodo_add_task">Add a task</string>
+    <string name="minnodo_list_options">List options</string>
+    <string name="minnodo_show_completed">Show completed tasks</string>
+    <string name="minnodo_hide_completed">Hide completed tasks</string>
+    <string name="minnodo_mark_completed">Mark as completed</string>
+    <string name="minnodo_mark_not_completed">Mark as not completed</string>
+    <string name="minnodo_mark_important">Mark as important</string>
+    <string name="minnodo_remove_importance">Remove importance</string>
+    <string name="minnodo_steps_done">%1$d of %2$d</string>
+    <string name="minnodo_repeats">Repeats</string>
+    <string name="minnodo_files_attached">Files attached</string>
+    <string name="minnodo_note">Note</string>
+    <string name="minnodo_today">Today</string>
+    <string name="minnodo_tomorrow">Tomorrow</string>
+    <string name="minnodo_yesterday">Yesterday</string>
+    <string name="minnodo_planned_earlier">Earlier</string>
+    <string name="minnodo_planned_later_this_week">Later this week</string>
+    <string name="minnodo_planned_next_week">Next week</string>
+    <string name="minnodo_planned_later">Later</string>
+    <string name="minnodo_empty_list">No tasks yet</string>
+    <string name="minnodo_empty_list_text">Tasks you add appear here.</string>
+    <string name="minnodo_empty_my_day">Focus on your day</string>
+    <string name="minnodo_empty_my_day_text">My Day starts empty every day. Add tasks from your lists, or open the suggestions.</string>
+    <string name="minnodo_empty_important">No important tasks</string>
+    <string name="minnodo_empty_important_text">Star a task to see it here.</string>
+    <string name="minnodo_empty_planned">No planned tasks</string>
+    <string name="minnodo_empty_planned_text">Tasks with a due date appear here.</string>
+    <string name="minnodo_empty_assigned">Nothing assigned to you</string>
+    <string name="minnodo_empty_assigned_text">Tasks assigned to you in shared lists appear here.</string>
+    <string name="minnodo_empty_all_text">All tasks that are not completed appear here.</string>
+    <string name="minnodo_empty_completed">No completed tasks</string>
+    <string name="minnodo_empty_completed_text">Tasks you complete appear here.</string>
 </resources>

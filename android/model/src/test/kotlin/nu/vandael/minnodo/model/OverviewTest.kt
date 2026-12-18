@@ -103,12 +103,13 @@ class OverviewTest {
     }
 
     @Test
-    fun `knows which lists the user owns, and the steps of a task`() {
+    fun `knows which lists the user owns, and the steps and files of a task`() {
         val view =
             View(
                 lists = mapOf("l1" to aList("l1", isDefault = true), "l2" to aList("l2", ownerId = "bram")),
-                tasks = mapOf("t1" to aTask("t1", "l1")),
+                tasks = mapOf("t1" to aTask("t1", "l1"), "t2" to aTask("t2", "l1")),
                 steps = listOf(aStep("s1", "t1", done = true).copy(position = "a1"), aStep("s2", "t1").copy(position = "a0")).associateBy { it.id },
+                attachments = mapOf("f1" to anAttachment("f1", "t1")),
                 people = mapOf("bram" to "Bram"),
             )
         val overview = overviewOf(view)
@@ -117,6 +118,8 @@ class OverviewTest {
         assertEquals(listOf("s2", "s1"), overview.stepsOf("t1").map { it.id })
         assertEquals(Lists.StepCount(done = 1, total = 2), overview.stepCount("t1"))
         assertNull(overview.stepCount("t2"))
+        assertTrue(overview.hasAttachments("t1"))
+        assertFalse(overview.hasAttachments("t2"))
         assertEquals("Bram", overview.personName("bram"))
         assertEquals("carl", overview.personName("carl"))
     }

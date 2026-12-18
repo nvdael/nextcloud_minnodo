@@ -34,9 +34,58 @@
         <item quantity="other">%d wijzigingen nog niet verstuurd</item>
     </plurals>
     <string name="minnodo_rejected">Een wijziging kon niet worden opgeslagen.</string>
-    <string name="minnodo_lists">Lijsten</string>
     <string name="minnodo_list_default">Taken</string>
     <string name="minnodo_search">Zoeken</string>
     <string name="minnodo_search_nothing">Niets gevonden</string>
     <string name="minnodo_important">Belangrijk</string>
+
+    <!-- The navigation -->
+    <string name="minnodo_my_day">Mijn dag</string>
+    <string name="minnodo_planned">Gepland</string>
+    <string name="minnodo_assigned">Aan mij toegewezen</string>
+    <string name="minnodo_all">Alles</string>
+    <string name="minnodo_completed">Voltooid</string>
+    <string name="minnodo_new_list">Nieuwe lijst</string>
+    <string name="minnodo_new_group">Nieuwe groep</string>
+    <string name="minnodo_name">Naam</string>
+    <string name="minnodo_create">Maken</string>
+    <string name="minnodo_collapse">Inklappen</string>
+    <string name="minnodo_expand">Uitklappen</string>
+    <string name="minnodo_more">Meer opties</string>
+    <string name="minnodo_back">Terug</string>
+    <string name="minnodo_choose_list">Kies een lijst.</string>
+
+    <!-- A list -->
+    <string name="minnodo_add_task">Taak toevoegen</string>
+    <string name="minnodo_list_options">Lijstopties</string>
+    <string name="minnodo_show_completed">Voltooide taken tonen</string>
+    <string name="minnodo_hide_completed">Voltooide taken verbergen</string>
+    <string name="minnodo_mark_completed">Markeren als voltooid</string>
+    <string name="minnodo_mark_not_completed">Markeren als niet voltooid</string>
+    <string name="minnodo_mark_important">Markeren als belangrijk</string>
+    <string name="minnodo_remove_importance">Niet meer als belangrijk markeren</string>
+    <string name="minnodo_steps_done">%1$d van %2$d</string>
+    <string name="minnodo_repeats">Herhaalt</string>
+    <string name="minnodo_files_attached">Bestanden bijgevoegd</string>
+    <string name="minnodo_note">Notitie</string>
+    <string name="minnodo_today">Vandaag</string>
+    <string name="minnodo_tomorrow">Morgen</string>
+    <string name="minnodo_yesterday">Gisteren</string>
+    <string name="minnodo_planned_earlier">Eerder</string>
+    <string name="minnodo_planned_later_this_week">Later deze week</string>
+    <string name="minnodo_planned_next_week">Volgende week</string>
+    <string name="minnodo_planned_later">Later</string>
+    <string name="minnodo_empty_list">Nog geen taken</string>
+    <string name="minnodo_empty_list_text">Taken die je toevoegt, komen hier te staan.</string>
+    <string name="minnodo_empty_my_day">Focus op je dag</string>
+    <string name="minnodo_empty_my_day_text">Mijn dag begint elke dag leeg. Voeg taken toe uit je lijsten, of open de suggesties.</string>
+    <string name="minnodo_empty_important">Geen belangrijke taken</string>
+    <string name="minnodo_empty_important_text">Geef een taak een ster om hem hier te zien.</string>
+    <string name="minnodo_empty_planned">Geen geplande taken</string>
+    <string name="minnodo_empty_planned_text">Taken met een vervaldatum komen hier te staan.</string>
+    <string name="minnodo_empty_assigned">Niets aan je toegewezen</string>
+    <string name="minnodo_empty_assigned_text">Taken die in gedeelde lijsten aan je zijn toegewezen, komen hier te staan.</string>
+    <string name="minnodo_empty_all_text">Alle taken die niet voltooid zijn, komen hier te staan.</string>
+    <string name="minnodo_empty_completed">Geen voltooide taken</string>
+    <string name="minnodo_empty_completed_text">Taken die je voltooit, komen hier te staan.</string>
 </resources>
