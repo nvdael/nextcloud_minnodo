@@ -109,4 +109,19 @@
     <string name="minnodo_task_deleted">Task deleted</string>
     <string name="minnodo_undo">Undo</string>
     <string name="minnodo_ok">OK</string>
+
+    <!-- Sorting -->
+    <string name="minnodo_sort">Sort</string>
+    <string name="minnodo_sort_importance">Importance</string>
+    <string name="minnodo_sort_due_date">Due date</string>
+    <string name="minnodo_sort_my_day">Added to My Day</string>
+    <string name="minnodo_sort_title">Alphabetically</string>
+    <string name="minnodo_sort_created_at">Creation date</string>
+    <string name="minnodo_sorted_importance">Sorted by importance</string>
+    <string name="minnodo_sorted_due_date">Sorted by due date</string>
+    <string name="minnodo_sorted_my_day">Sorted by My Day</string>
+    <string name="minnodo_sorted_title">Sorted alphabetically</string>
+    <string name="minnodo_sorted_created_at">Sorted by creation date</string>
+    <string name="minnodo_reverse_sort">Reverse sort order</string>
+    <string name="minnodo_remove_sort">Remove sort order</string>
 </resources>

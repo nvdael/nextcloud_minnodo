@@ -43,7 +43,8 @@ private const val SWIPE_THRESHOLD = 0.35f
  * A task in a list, a smart list or search, with what the user can do with it there: tick and star
  * it, swipe it to the right to add it to My Day or remove it, to the left to delete it, and press
  * it long for its menu (docs/spec.md#working-with-tasks). Deleting asks first when the setting
- * Confirm before deleting is on.
+ * Confirm before deleting is on. Where it can be dragged, a long press picks it up, and opens the
+ * menu when it is let go without moving.
  */
 @Composable
 internal fun TaskItem(
@@ -54,6 +55,8 @@ internal fun TaskItem(
     color: Color = MaterialTheme.colorScheme.surface,
     showList: Boolean = false,
     hideMyDay: Boolean = false,
+    /** Where the task can be dragged to another place. */
+    drag: TaskDrag? = null,
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -88,10 +91,24 @@ internal fun TaskItem(
         if (swipe.targetValue != SwipeToDismissBoxValue.Settled) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
     }
 
+    val currentTask by rememberUpdatedState(task)
+    val travel = remember { DragTravel() }
+    val dragHandle =
+        drag?.let {
+            Modifier.taskDragHandle(
+                it,
+                travel,
+                task = { currentTask },
+                onStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                onLongPress = { menuOpen = true },
+            )
+        }
+
     SwipeToDismissBox(
         state = swipe,
         backgroundContent = { SwipeBackground(swipe.dismissDirection, inMyDay) },
         modifier = modifier,
+        gesturesEnabled = drag?.dragging != true,
         onDismiss = onSwiped,
     ) {
         Box {
@@ -101,6 +118,8 @@ internal fun TaskItem(
                 onCompleted = { actions.setCompleted(task, it, overview.settings) },
                 onImportant = { actions.setImportant(task.id, it) },
                 onLongClick = { menuOpen = true },
+                dragHandle = dragHandle,
+                lifted = drag?.dragging == true,
                 color = color,
                 showList = showList,
                 hideMyDay = hideMyDay,

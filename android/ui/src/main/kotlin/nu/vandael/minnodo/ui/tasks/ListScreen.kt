@@ -1,6 +1,7 @@
 package nu.vandael.minnodo.ui.tasks
 
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -20,8 +21,11 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.data.addTask
+import nu.vandael.minnodo.data.moveTask
 import nu.vandael.minnodo.data.setShowCompleted
+import nu.vandael.minnodo.data.setSort
 import nu.vandael.minnodo.model.Overview
+import nu.vandael.minnodo.model.SortBy
 import nu.vandael.minnodo.model.Themes
 import nu.vandael.minnodo.ui.R
 import nu.vandael.minnodo.ui.common.listName
@@ -31,7 +35,8 @@ import nu.vandael.minnodo.ui.theme.tint
 
 /**
  * A list on its theme: its name, the bar to add a task, its open tasks, and its completed tasks
- * under their own heading (docs/spec.md#showing-a-list). As the web client's views/ListView.vue.
+ * under their own heading (docs/spec.md#showing-a-list). In its own order its open tasks can be
+ * dragged to another place. As the web client's views/ListView.vue.
  */
 @Composable
 internal fun ListScreen(
@@ -54,8 +59,11 @@ internal fun ListScreen(
     val pref = overview.listPref(listId)
     val open = overview.openTasksOf(listId)
     val completed = overview.completedTasksOf(listId)
+    val sortBy = SortBy.of(pref.sortBy) ?: SortBy.MANUAL
     // Whether the completed tasks are folded open; on this device only.
     var completedOpen by rememberSaveable(listId) { mutableStateOf(true) }
+    val listState = rememberLazyListState()
+    val reorder = rememberTaskReorder(listState, open, overview.settings.starredToTop) { taskId, index -> scope.launch { session.moveTask(taskId, index) } }
 
     TaskPage(
         title = name.text,
@@ -66,11 +74,25 @@ internal fun ListScreen(
         barColor = tint(theme.accent),
         backdrop = { ThemeBackdrop(theme, it) },
         actions = {
+            SortMenu(LIST_SORT_ORDERS, sortBy) { scope.launch { session.setSort(listId, it) } }
             ListMenu(showCompleted = pref.showCompleted, onShowCompleted = { scope.launch { session.setShowCompleted(listId, it) } })
         },
         onAdd = { title -> scope.launch { session.addTask(listId, title) } },
+        listState = listState,
     ) {
-        items(open, key = { it.id }) { task -> TaskItem(task, overview, actions, Modifier.animateItem()) }
+        if (sortBy == SortBy.MANUAL) {
+            items(reorder.order(open), key = { it.id }) { task -> ReorderableTaskItem(task, overview, actions, reorder) }
+        } else {
+            item(key = SORT) {
+                SortBar(
+                    sortBy,
+                    onReverse = { scope.launch { session.setSort(listId, sortBy, !pref.sortReversed) } },
+                    onClear = { scope.launch { session.setSort(listId, SortBy.MANUAL) } },
+                    Modifier.animateItem(),
+                )
+            }
+            items(open, key = { it.id }) { task -> TaskItem(task, overview, actions, Modifier.animateItem()) }
+        }
         if (pref.showCompleted && completed.isNotEmpty()) {
             item(key = COMPLETED) {
                 SectionHeading(stringResource(R.string.minnodo_completed), completed.size, completedOpen, { completedOpen = !completedOpen }, Modifier.animateItem())
@@ -105,5 +127,6 @@ private fun ListMenu(
     }
 }
 
+private const val SORT = "sort"
 private const val COMPLETED = "completed"
 private const val EMPTY = "empty"

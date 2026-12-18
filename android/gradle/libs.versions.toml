@@ -16,6 +16,7 @@ kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
 okhttp = "5.5.1"
 room = "2.8.5"
+reorderable = "3.1.0"
 ksp = "2.3.16"
 # For the tests only, never part of an app. JUnit 4 is EPL-1.0, allowed for tests only; see
 # docs/architecture.md#dependencies-and-licences.
@@ -43,6 +44,7 @@ androidx-room-runtime = { group = "androidx.room", name = "room-runtime", versio
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
+reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

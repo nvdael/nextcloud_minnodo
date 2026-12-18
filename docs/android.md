@@ -52,7 +52,8 @@ finding the emoji at the start of a list name, belongs in `ui`.
 - ktlint checks the code style, the Kotlin coding conventions (`ktlint_code_style = intellij_idea`
   in the repository's `.editorconfig`).
 - Libraries: Room, WorkManager, OkHttp, kotlinx.serialization, kotlinx.coroutines, Lifecycle,
-  Navigation 3 with Material 3 Adaptive, Glance, Coil, AndroidX Browser (Custom Tabs). Each new dependency must pass the
+  Navigation 3 with Material 3 Adaptive, Glance, Coil, AndroidX Browser (Custom Tabs), Reorderable
+  (dragging in lists). Each new dependency must pass the
   [licence rule](architecture.md#dependencies-and-licences): Apache-2.0, MIT, BSD or ISC only.
   No Google Play Services and no Firebase.
 
@@ -214,7 +215,7 @@ notifications, and refreshes widgets.
 |---|---|
 | Login | Server address, then the browser, then the first sync. |
 | Start | The account at the top (with search and settings), the smart lists, the lists and groups, and *New list* and *New group* at the bottom. |
-| List | The theme as a header, the tasks with a collapsible *Completed* section, the bar to add a task at the bottom; the menu with sort, theme, share, print, duplicate, rename and delete. |
+| List | The theme as a header, the tasks with a collapsible *Completed* section, the bar to add a task at the bottom; the sort button, and the menu with theme, share, print, duplicate, rename and delete. |
 | My Day | Like a list, with the suggestions behind a button. |
 | Task | All fields from the [specification](spec.md#tasks); steps can be reordered by dragging. |
 | Share | Members, inviting users and groups, the link, *Stop sharing*, *Leave list*. |
@@ -222,12 +223,15 @@ notifications, and refreshes widgets.
 | Settings | The user's settings, categories, exact alarms, account and logout, and the licences of the libraries used. |
 
 So far the app has the start screen, the lists and smart lists, and search. There a task can be
-added, ticked, starred, swiped and deleted, and its menu has all its items. Sorting, dragging, the
-list's other actions and the task, share and settings screens are still to come; until then the
-start screen's menu has only *Log out*.
+added, ticked, starred, swiped, dragged into place and deleted, its menu has all its items, and
+the lists and smart lists can be sorted. The list's other actions and the task, share and
+settings screens are still to come; until then the start screen's menu has only *Log out*.
 
 - Swipe a task to the right to add it to My Day or remove it, to the left to delete it.
-- Long press opens the task's menu; drag to reorder.
+- In a list in its own order, and in My Day in its own order, a long press picks an open task up
+  to drag it to another place; let go without moving, it opens the task's menu instead. With
+  *Move starred tasks to top* a task moves only among those that are starred as it is, or not.
+  Elsewhere a long press opens the menu.
 - Deleting a task shows a message with *Undo* for ten seconds, below the screen that is open. A
   second deletion replaces the message, and sends the first.
 - The completion sound is made in code, as on the web, so there is no sound file. It plays as a

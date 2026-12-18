@@ -105,4 +105,19 @@
     <string name="minnodo_task_deleted">Taak verwijderd</string>
     <string name="minnodo_undo">Ongedaan maken</string>
     <string name="minnodo_ok">OK</string>
+
+    <!-- Sorting -->
+    <string name="minnodo_sort">Sorteren</string>
+    <string name="minnodo_sort_importance">Belangrijkheid</string>
+    <string name="minnodo_sort_due_date">Vervaldatum</string>
+    <string name="minnodo_sort_my_day">Toegevoegd aan Mijn dag</string>
+    <string name="minnodo_sort_title">Alfabetisch</string>
+    <string name="minnodo_sort_created_at">Aanmaakdatum</string>
+    <string name="minnodo_sorted_importance">Gesorteerd op belangrijkheid</string>
+    <string name="minnodo_sorted_due_date">Gesorteerd op vervaldatum</string>
+    <string name="minnodo_sorted_my_day">Gesorteerd op Mijn dag</string>
+    <string name="minnodo_sorted_title">Alfabetisch gesorteerd</string>
+    <string name="minnodo_sorted_created_at">Gesorteerd op aanmaakdatum</string>
+    <string name="minnodo_reverse_sort">Sorteervolgorde omdraaien</string>
+    <string name="minnodo_remove_sort">Sortering weghalen</string>
 </resources>

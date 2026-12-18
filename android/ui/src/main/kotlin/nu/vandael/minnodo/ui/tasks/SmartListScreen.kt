@@ -1,6 +1,7 @@
 package nu.vandael.minnodo.ui.tasks
 
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,8 +14,13 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.data.addTaskInSmartList
+import nu.vandael.minnodo.data.moveInMyDay
+import nu.vandael.minnodo.data.setSort
 import nu.vandael.minnodo.model.Overview
+import nu.vandael.minnodo.model.Settings
+import nu.vandael.minnodo.model.SmartLists
 import nu.vandael.minnodo.model.SmartLists.SmartList
+import nu.vandael.minnodo.model.SortBy
 import nu.vandael.minnodo.model.Task
 import nu.vandael.minnodo.ui.R
 import nu.vandael.minnodo.ui.common.emptyRes
@@ -34,7 +40,9 @@ private class Section(
 
 /**
  * A smart list: My Day with its date, Planned in groups, All and Completed by list, the others as
- * one list (docs/spec.md#smart-lists). As the web client's views/SmartListView.vue.
+ * one list (docs/spec.md#smart-lists). My Day, Important, Assigned to me and All can be sorted, and
+ * in its own order the tasks of My Day can be dragged to another place. As the web client's
+ * views/SmartListView.vue.
  */
 @Composable
 internal fun SmartListScreen(
@@ -53,22 +61,49 @@ internal fun SmartListScreen(
     val completed = if (smartList == SmartList.MY_DAY) overview.myDay.completed else emptyList()
     val color = MaterialTheme.colorScheme.surfaceContainerLow
     val toggle = { key: String -> collapsed = if (key in collapsed) collapsed - key else collapsed + key }
+    val orders = SmartLists.sortSettings(smartList)?.let { Settings.SORT_ORDERS.getValue(it.first) }
+    val (sortBy, reversed) = overview.sortOf(smartList)
+    val listState = rememberLazyListState()
+    val reorder =
+        rememberTaskReorder(listState, overview.myDay.open, overview.settings.starredToTop) { taskId, index ->
+            scope.launch { session.moveInMyDay(taskId, index) }
+        }
+    val canReorder = smartList == SmartList.MY_DAY && sortBy == SortBy.MANUAL
 
     TaskPage(
         title = stringResource(smartList.nameRes()),
         showBack = showBack,
         onBack = onBack,
         barColor = MaterialTheme.colorScheme.surfaceContainer,
+        actions = {
+            if (orders != null) SortMenu(orders, sortBy) { scope.launch { session.setSort(smartList, it) } }
+        },
         onAdd = if (smartList == SmartList.COMPLETED) null else { title -> scope.launch { session.addTaskInSmartList(smartList, title) } },
+        listState = listState,
     ) {
         if (smartList == SmartList.MY_DAY) item(key = DATE) { Subtitle(longDateLabel(overview.today)) }
+        if (sortBy != SortBy.MANUAL) {
+            item(key = SORT) {
+                SortBar(
+                    sortBy,
+                    onReverse = { scope.launch { session.setSort(smartList, sortBy, !reversed) } },
+                    onClear = { scope.launch { session.setSort(smartList, SortBy.MANUAL) } },
+                    Modifier.animateItem(),
+                    color,
+                )
+            }
+        }
         for (section in sections) {
             if (section.name != null) {
                 item(key = "heading:${section.key}") {
                     SectionHeading(section.name, section.tasks.size, section.key !in collapsed, { toggle(section.key) }, Modifier.animateItem())
                 }
             }
-            if (section.key !in collapsed) {
+            if (section.key !in collapsed && canReorder) {
+                items(reorder.order(section.tasks), key = { it.id }) { task ->
+                    ReorderableTaskItem(task, overview, actions, reorder, color, section.showList, hideMyDay = true)
+                }
+            } else if (section.key !in collapsed) {
                 items(section.tasks, key = { it.id }) { task ->
                     TaskItem(task, overview, actions, Modifier.animateItem(), color, section.showList, hideMyDay = smartList == SmartList.MY_DAY)
                 }
@@ -105,5 +140,6 @@ private fun sections(
 }
 
 private const val DATE = "date"
+private const val SORT = "sort"
 private const val COMPLETED = "completed"
 private const val EMPTY = "empty"

@@ -1,6 +1,7 @@
 package nu.vandael.minnodo.ui.tasks
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,12 +18,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -35,10 +38,10 @@ import nu.vandael.minnodo.ui.common.reminderLabel
 import nu.vandael.minnodo.ui.theme.labelColors
 
 /**
- * One task in a list: tick it, star it, press it long. Under the title: whether it is in My Day, its list in a
- * smart list, whom it is assigned to, how many of its steps are done, the due date, the reminder,
- * whether it repeats, whether it has files or a note, and its categories. As the web client's
- * components/TaskItem.vue.
+ * One task in a list: tick it, star it, press it long. Under the title: whether it is in My Day,
+ * its list in a smart list, whom it is assigned to, how many of its steps are done, the due date,
+ * the reminder, whether it repeats, whether it has files or a note, and its categories. As the web
+ * client's components/TaskItem.vue.
  */
 @Composable
 internal fun TaskRow(
@@ -49,6 +52,13 @@ internal fun TaskRow(
     /** Opens the task's menu. */
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * Where it can be dragged: the handle that picks it up with a long press, and opens the menu
+     * itself when it is let go without moving.
+     */
+    dragHandle: Modifier? = null,
+    /** Whether it is being dragged. */
+    lifted: Boolean = false,
     color: Color = MaterialTheme.colorScheme.surface,
     /** Whether to show the name of its list, in a smart list. */
     showList: Boolean = false,
@@ -58,10 +68,24 @@ internal fun TaskRow(
     val completed = task.completedAt != null
     val markLabel = stringResource(if (completed) R.string.minnodo_mark_not_completed else R.string.minnodo_mark_completed)
     val optionsLabel = stringResource(R.string.minnodo_task_options)
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color) {
+    val elevation by animateDpAsState(if (lifted) 6.dp else 0.dp, label = "lift")
+    // Tapping opens the task once it has a screen of its own.
+    val press =
+        if (dragHandle == null) {
+            Modifier.combinedClickable(onClick = {}, onLongClickLabel = optionsLabel, onLongClick = onLongClick)
+        } else {
+            dragHandle
+                .combinedClickable(onClick = {})
+                .semantics {
+                    onLongClick(optionsLabel) {
+                        onLongClick()
+                        true
+                    }
+                }
+        }
+    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color, shadowElevation = elevation) {
         Row(
-            // Tapping opens the task once it has a screen of its own.
-            modifier = Modifier.combinedClickable(onClick = {}, onLongClickLabel = optionsLabel, onLongClick = onLongClick).heightIn(min = 56.dp),
+            modifier = press.heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(
