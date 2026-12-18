@@ -25,7 +25,7 @@ apps are built from these libraries in other repositories.
 
 | Module | Kind | Package | Holds |
 |---|---|---|---|
-| `model` | Kotlin (JVM) library | `nu.vandael.minnodo.model` | Types and rules without Android: smart lists, My Day suggestions, sorting, repeat rules, reminders, positions, the order of lists and groups, settings, categories, themes, search, clocks, merging. |
+| `model` | Kotlin (JVM) library | `nu.vandael.minnodo.model` | Types and rules without Android: smart lists, My Day suggestions, sorting, repeat rules, reminders, positions, the order of lists and groups, settings, categories, themes, search, clocks, merging, and the overview of what the screens show. |
 | `data` | Android library | `nu.vandael.minnodo.data` | Room database, API client, Login Flow v2, sync engine and outbox, account storage, attachment cache. |
 | `ui` | Android library | `nu.vandael.minnodo.ui` | Compose screens and navigation, theme, notifications, alarms, widget, share target, shortcuts, and the activity that starts it all. |
 | `app-dev` | Android app | `nu.vandael.minnodo.dev` | Minnodo Dev: depends on `ui`, adds its own name and icon. |
@@ -148,6 +148,15 @@ their own certificates work.
   state with the outbox on top, as described in
   [sync.md](sync.md#local-state-on-android), as a flow. It does all its work on one thread, so
   memory and database never disagree. Screens, widget and workers share it.
+- Screens change data only through the session's actions (`Actions.kt`), the same actions as
+  those of the web client's store: add a task, complete it, move it, and so on. Each runs on the
+  session's thread, sees every change before it, and saves its mutations in one transaction. An
+  action finishes once begun, also when the screen that started it is gone.
+- What the screens show is worked out by `Overview` in `model`, from the view, today's date and
+  the user's first day of the week, as the getters of the web client's store do.
+- A deleted task is held back while the user can still undo it, as on the web: the session leaves
+  it out of the view, and puts the deletion in the outbox once the undo message is gone or the app
+  goes to the background.
 
 ## Syncing
 

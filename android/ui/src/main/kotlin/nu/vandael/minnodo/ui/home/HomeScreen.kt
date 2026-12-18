@@ -40,12 +40,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import nu.vandael.minnodo.data.LocalNetwork
 import nu.vandael.minnodo.data.Problem
 import nu.vandael.minnodo.data.Session
-import nu.vandael.minnodo.model.Mutation
+import nu.vandael.minnodo.data.setImportant
 import nu.vandael.minnodo.model.Search
 import nu.vandael.minnodo.model.Task
 import nu.vandael.minnodo.model.TaskList
@@ -149,7 +147,7 @@ internal fun HomeScreen(
                         HorizontalDivider()
                         Heading(list.displayName(defaultName))
                     }
-                    items(tasks, key = { it.id }) { task -> TaskRow(task, onStar = { session.star(task) }) }
+                    items(tasks, key = { it.id }) { task -> TaskRow(task, onStar = { scope.launch { session.setImportant(task.id, !task.important) } }) }
                 }
             }
         }
@@ -183,11 +181,6 @@ private fun TaskRow(
     ) {
         Text(task.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
-}
-
-/** Stars a task, or takes its star away. */
-private fun Session.star(task: Task) {
-    mutate("task", Mutation.UPSERT, task.id, buildJsonObject { put("important", !task.important) })
 }
 
 /** The lists: the default list first, then by name. */

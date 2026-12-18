@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -36,13 +38,16 @@ import nu.vandael.minnodo.model.Access
 import nu.vandael.minnodo.model.Attachment
 import nu.vandael.minnodo.model.Category
 import nu.vandael.minnodo.model.Clock
+import nu.vandael.minnodo.model.Dates
 import nu.vandael.minnodo.model.ListGroup
 import nu.vandael.minnodo.model.ListPref
 import nu.vandael.minnodo.model.Member
 import nu.vandael.minnodo.model.MinnodoJson
 import nu.vandael.minnodo.model.Mutation
+import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.ServerState
 import nu.vandael.minnodo.model.Setting
+import nu.vandael.minnodo.model.Sorting
 import nu.vandael.minnodo.model.Step
 import nu.vandael.minnodo.model.Task
 import nu.vandael.minnodo.model.TaskList
@@ -50,9 +55,12 @@ import nu.vandael.minnodo.model.TaskPref
 import nu.vandael.minnodo.model.Uuids
 import nu.vandael.minnodo.model.View
 import nu.vandael.minnodo.model.applyMutations
+import nu.vandael.minnodo.model.isoMillis
 import nu.vandael.minnodo.model.withChanges
 import nu.vandael.minnodo.model.withSnapshot
 import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.Executors
 
 /** How far sync is, for the screens. */
@@ -82,9 +90,18 @@ enum class Problem {
     REJECTED,
 }
 
+/** A deletion held back while the user can still undo it (docs/spec.md#working-with-tasks). */
+interface HeldDeletion {
+    /** Sends the deletion, unless it was undone. */
+    suspend fun send()
+
+    /** Brings the task back, unless the deletion was sent. */
+    suspend fun undo()
+}
+
 /**
  * One logged-in account: its data and its sync, following docs/sync.md. The screens read [view],
- * the server state with the outbox on top, and change data with [mutate].
+ * the server state with the outbox on top, and change data with the actions in Actions.kt.
  *
  * The server state and the outbox live in memory and in the account's database. Both are changed
  * on one thread only, the store thread, so that changes keep their order; the database is only
@@ -102,6 +119,9 @@ class Session internal constructor(
     private val sendDelayMillis: Long = 1000,
     /** Whether the server is on the local network, which the app may not reach yet. */
     private val blockedByLocalNetwork: suspend () -> Boolean = { false },
+    /** The phone's time zone: it gives today's date and the zone of a reminder. */
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val compareTitles: Comparator<String> = Sorting.titleOrder(),
 ) {
     private val store = Executors.newSingleThreadExecutor { Thread(it, "minnodo-store") }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -112,6 +132,9 @@ class Session internal constructor(
     // Only used on the store thread.
     private var server = ServerState()
     private var outbox = emptyList<Entry>()
+
+    /** Deletions shown but not sent yet, while the user can undo them; only in memory. */
+    private val held = mutableListOf<Held>()
     private lateinit var syncState: SyncStateRow
     private lateinit var clock: Clock
 
@@ -146,28 +169,135 @@ class Session internal constructor(
     }
 
     /**
-     * Makes a change: the user sees it at once, and it is sent after a short pause.
+     * Makes one mutation: the user sees it at once, and it is sent after a short pause. The
+     * actions in Actions.kt are made of these.
      *
      * @param type `list`, `task`, `taskPref` and so on; see docs/sync.md#sending-changes
      * @param fields only the fields that change; none for a deletion
      */
-    fun mutate(
+    internal fun mutate(
         type: String,
         op: String,
         id: String,
         fields: JsonObject? = null,
     ) {
-        scope.launch(store) {
-            val mutation = Mutation(type, op, id, clock.next(), fields)
-            val rowId =
-                transaction {
-                    saveSyncState(syncState.copy(clockOffset = clock.offset, lastClock = clock.last))
-                    dao.insertOutbox(OutboxRow(type = type, op = op, rowId = id, clock = mutation.clock, fields = fields?.toString(), sent = false))
-                }
-            outbox = outbox + Entry(rowId, mutation, sent = false)
-            publish()
-            soon.trySend(Unit)
+        scope.launch { change { mutate(type, op, id, fields) } }
+    }
+
+    /**
+     * What an action sees and does, on the store thread: the data with every change before it,
+     * including its own, and the mutations it makes.
+     */
+    internal inner class Change {
+        private val made = mutableListOf<Mutation>()
+        private var seen: Overview? = null
+
+        val userId: String get() = account.userId
+
+        /** Today's date in the phone's time zone. */
+        val today: String = Dates.today(Instant.ofEpochMilli(now()), zone())
+
+        /** The phone's time zone, for a reminder. */
+        val timeZone: String = zone().id
+
+        /** The user's first day of the week in Nextcloud. */
+        val firstDayOfWeek: Int get() = syncState.firstDayOfWeek
+
+        /** The data as the user sees it now. */
+        val overview: Overview
+            get() =
+                seen ?: Overview(
+                    server.applyMutations(outbox.map { it.mutation } + held.map { it.mutation } + made, account.userId),
+                    account.userId,
+                    today,
+                    timeZone,
+                    firstDayOfWeek,
+                    compareTitles,
+                ).also { seen = it }
+
+        /** The moment now, in the server's time, as ISO 8601. */
+        fun moment(): String = isoMillis(clock.next())
+
+        /** Makes a mutation, stamped with the next clock. */
+        fun mutate(
+            type: String,
+            op: String,
+            id: String,
+            fields: JsonObject? = null,
+        ) {
+            made += Mutation(type, op, id, clock.next(), fields)
+            seen = null
         }
+
+        /** Makes a deletion that is shown at once but held back until the user can no longer undo it. */
+        fun hold(
+            type: String,
+            id: String,
+        ): HeldDeletion = Held(Mutation(type, Mutation.DELETE, id, clock.next())).also {
+            held += it
+            seen = null
+        }
+
+        /** Saves the mutations in one transaction, shows them and sends them soon. */
+        fun commit() {
+            if (made.isNotEmpty()) save(made)
+            publish()
+        }
+    }
+
+    /**
+     * Runs an action on the store thread. It runs to the end once begun, also when the caller is
+     * cancelled, so that a change the user made is never half made.
+     */
+    internal suspend fun <T> change(action: Change.() -> T): T = scope
+        .async(store) {
+            val change = Change()
+            change.action().also { change.commit() }
+        }.await()
+
+    /** Sends every deletion that is held back, for when the app goes to the background. */
+    suspend fun sendHeld() {
+        // Logging out closes the session first: its deletions go with its data.
+        if (!scope.isActive) return
+        scope
+            .async(store) {
+                val all = held.map { it.mutation }
+                held.clear()
+                if (all.isNotEmpty()) save(all)
+                publish()
+            }.await()
+    }
+
+    private inner class Held(
+        val mutation: Mutation,
+    ) : HeldDeletion {
+        // Whichever comes first wins: sending or undoing.
+        override suspend fun send() {
+            scope
+                .async(store) {
+                    if (held.remove(this@Held)) {
+                        save(listOf(mutation))
+                        publish()
+                    }
+                }.await()
+        }
+
+        override suspend fun undo() {
+            scope.async(store) { if (held.remove(this@Held)) publish() }.await()
+        }
+    }
+
+    /** Puts mutations in the outbox, in one transaction, and sends them soon. Only on the store thread. */
+    private fun save(mutations: List<Mutation>) {
+        val ids =
+            transaction {
+                saveSyncState(syncState.copy(clockOffset = clock.offset, lastClock = clock.last))
+                mutations.map {
+                    dao.insertOutbox(OutboxRow(type = it.type, op = it.op, rowId = it.id, clock = it.clock, fields = it.fields?.toString(), sent = false))
+                }
+            }
+        outbox = outbox + mutations.zip(ids) { mutation, id -> Entry(id, mutation, sent = false) }
+        soon.trySend(Unit)
     }
 
     /** Syncs now, unless a sync is running: then it syncs once that one is done. */
@@ -377,7 +507,7 @@ class Session internal constructor(
     )
 
     private fun publish() {
-        mutableView.value = server.applyMutations(outbox.map { it.mutation }, account.userId)
+        mutableView.value = server.applyMutations(outbox.map { it.mutation } + held.map { it.mutation }, account.userId)
         mutableStatus.update { status -> status.copy(unsent = outbox.count { !it.sent }) }
     }
 

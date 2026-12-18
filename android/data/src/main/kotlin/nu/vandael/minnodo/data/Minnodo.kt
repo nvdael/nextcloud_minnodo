@@ -9,6 +9,7 @@ import androidx.room.Room
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -140,11 +141,21 @@ class Minnodo internal constructor(
         }
     }
 
-    /** Syncs while the app is visible (docs/android.md#syncing). */
+    /**
+     * Syncs while the app is visible (docs/android.md#syncing). When it goes to the background,
+     * the deletions the user could still undo are made, as Android may stop the app then.
+     */
     private fun syncInForeground() {
         scope.launch(Dispatchers.Main) {
             ProcessLifecycleOwner.get().lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                state.collectLatest { (it as? AccountState.LoggedIn)?.session?.poll() }
+                state.collectLatest { state ->
+                    val session = (state as? AccountState.LoggedIn)?.session ?: return@collectLatest
+                    try {
+                        session.poll()
+                    } finally {
+                        withContext(NonCancellable) { session.sendHeld() }
+                    }
+                }
             }
         }
     }

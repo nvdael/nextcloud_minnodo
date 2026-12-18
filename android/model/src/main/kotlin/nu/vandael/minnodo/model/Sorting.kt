@@ -1,5 +1,8 @@
 package nu.vandael.minnodo.model
 
+import java.text.Collator
+import java.util.Locale
+
 /**
  * The sort choices of a list or a smart list (docs/spec.md#showing-a-list). Each sorts by one
  * thing; tasks that are equal in it keep the order they had. The cases, shared with the web
@@ -14,6 +17,16 @@ package nu.vandael.minnodo.model
  * Reversed turns that around, except that tasks without a due date stay last.
  */
 object Sorting {
+    /**
+     * Compares titles as a language sorts them, ignoring case but not accents, as the web client
+     * does.
+     */
+    fun titleOrder(locale: Locale = Locale.getDefault()): Comparator<String> {
+        val collator = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
+        // A collator is not safe to share between threads.
+        return Comparator { a, b -> synchronized(collator) { collator.compare(a, b) } }
+    }
+
     /**
      * Tasks in a sort order.
      *

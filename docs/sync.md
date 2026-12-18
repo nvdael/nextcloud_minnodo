@@ -11,8 +11,8 @@ data is in [data-model.md](data-model.md).
   The server merges them **per field**: the change with the latest clock wins. Deleting wins over
   everything.
 - Android keeps unsent mutations in an **outbox** and shows its data as "server state plus
-  outbox". The web client sends every mutation at once, except a task's deletion while the user
-  can still undo it.
+  outbox". The web client sends every mutation at once. Both hold back a task's deletion while the
+  user can still undo it.
 - Nothing is pushed: clients ask for changes when they open, after each change of their own, every
   few seconds while open, and on Android every 15 minutes in the background.
 
@@ -205,6 +205,9 @@ A clock is a moment in milliseconds since 1970, made by the device, plus the dev
   view is rebuilt from them plus the remaining outbox, so a local change never flickers away
   while it is on its way.
 - The outbox survives restarts. Mutations for a list the user lost access to are dropped.
+- A task's deletion that the user can still undo is held in memory, not in the outbox: the view
+  leaves the task out. It goes into the outbox once the undo message is gone, and when the app goes
+  to the background, before Android may stop it. Undo drops it, and the task is back.
 
 ## Repeating tasks
 

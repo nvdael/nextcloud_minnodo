@@ -95,6 +95,15 @@ object SmartLists {
         SmartList.PLANNED, SmartList.COMPLETED -> null
     }
 
+    /** The keys of the settings that hold the sort choice of a smart list that can be sorted, and whether it is reversed. */
+    fun sortSettings(smartList: SmartList): Pair<String, String>? = when (smartList) {
+        SmartList.MY_DAY -> "myDaySortBy" to "myDaySortReversed"
+        SmartList.IMPORTANT -> "importantSortBy" to "importantSortReversed"
+        SmartList.ASSIGNED -> "assignedToMeSortBy" to "assignedToMeSortReversed"
+        SmartList.ALL -> "allSortBy" to "allSortReversed"
+        SmartList.PLANNED, SmartList.COMPLETED -> null
+    }
+
     /** Whether a task is in My Day: its date in My Day is today. */
     fun isInMyDay(
         pref: TaskPref?,

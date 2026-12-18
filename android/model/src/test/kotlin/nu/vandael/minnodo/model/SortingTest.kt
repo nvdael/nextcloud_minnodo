@@ -4,7 +4,6 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.text.Collator
 import java.util.Locale
 
 class SortingTest {
@@ -25,9 +24,8 @@ class SortingTest {
         }
     private val inMyDay = rows.filter { it.getValue("inMyDay").jsonPrimitive.boolean }.map { it.getValue("id").jsonPrimitive.content }.toSet()
 
-    // English, ignoring case but not accents, as the test data says.
-    private val collator = Collator.getInstance(Locale.ENGLISH).apply { strength = Collator.SECONDARY }
-    private val compareTitles = Comparator<String> { a, b -> collator.compare(a, b) }
+    // English, ignoring case, as the test data says.
+    private val compareTitles = Sorting.titleOrder(Locale.ENGLISH)
 
     @Test
     fun `sorts the tasks of the shared cases`() {
