@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,9 @@ import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.model.SmartLists.SmartList
 import nu.vandael.minnodo.ui.R
 import nu.vandael.minnodo.ui.search.SearchScreen
+import nu.vandael.minnodo.ui.settings.LicensesScreen
+import nu.vandael.minnodo.ui.settings.SettingsScreen
+import nu.vandael.minnodo.ui.settings.licensesResource
 import nu.vandael.minnodo.ui.start.Place
 import nu.vandael.minnodo.ui.start.StartScreen
 import nu.vandael.minnodo.ui.tasks.ListScreen
@@ -72,13 +76,19 @@ internal data class TaskKey(
     val taskId: String,
 ) : NavKey
 
+@Serializable
+internal data object SettingsKey : NavKey
+
+@Serializable
+internal data object LicensesKey : NavKey
+
 /** Room above the bar at the bottom of a screen, for a message. */
 private val BOTTOM_BAR_HEIGHT = 72.dp
 
 /**
- * The app once logged in: the start screen, the list, smart list or search it opens, and the task
- * opened there. On a large screen they show side by side, the start screen on the left, or the
- * list on the left of its task (docs/android.md#screens).
+ * The app once logged in: the start screen, the list, smart list, search or settings it opens, and
+ * the task or licences opened there. On a large screen they show side by side, the start screen on
+ * the left, or the list on the left of its task (docs/android.md#screens).
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -114,6 +124,8 @@ internal fun MainScreen(
         if (index >= 0) while (backStack.size > index) backStack.removeAt(backStack.lastIndex)
     }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val licenses = remember(context) { licensesResource(context) }
     val deleted = stringResource(R.string.minnodo_task_deleted)
     val undo = stringResource(R.string.minnodo_undo)
     val actions =
@@ -149,7 +161,7 @@ internal fun MainScreen(
                             )
                         },
                         onSearch = { open(SearchKey) },
-                        onLogOut = onLogOut,
+                        onSettings = { open(SettingsKey) },
                     )
                 }
                 entry<ListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
@@ -161,8 +173,21 @@ internal fun MainScreen(
                 entry<SearchKey>(metadata = ListDetailSceneStrategy.detailPane()) {
                     SearchScreen(overview, actions, onBack = { close(SearchKey) })
                 }
+                entry<SettingsKey>(metadata = ListDetailSceneStrategy.detailPane()) {
+                    SettingsScreen(
+                        session,
+                        overview,
+                        actions,
+                        onBack = { close(SettingsKey) },
+                        onLicenses = if (licenses != 0) ({ backStack.add(LicensesKey) }) else null,
+                        onLogOut = onLogOut,
+                    )
+                }
                 entry<TaskKey>(metadata = ListDetailSceneStrategy.extraPane()) { key ->
                     TaskScreen(session, overview, actions, key.taskId, onClose = { close(key) })
+                }
+                entry<LicensesKey>(metadata = ListDetailSceneStrategy.extraPane()) {
+                    LicensesScreen(licenses, onBack = { close(LicensesKey) })
                 }
             },
         )

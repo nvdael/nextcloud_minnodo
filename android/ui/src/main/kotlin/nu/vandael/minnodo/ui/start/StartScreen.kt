@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -100,7 +99,7 @@ internal sealed interface Place {
 }
 
 /**
- * The start screen: the account with search and its menu, the state of the sync, the smart lists,
+ * The start screen: the account with search and the settings, the state of the sync, the smart lists,
  * the default list, the user's lists and groups in their own order, and New list and New group at
  * the bottom (docs/spec.md#android-app). A long press on a list or group picks it up to drag it
  * (docs/spec.md#list-groups), and opens its menu when it is let go without moving. As the web
@@ -116,7 +115,7 @@ internal fun StartScreen(
     selected: Place?,
     onOpen: (Place) -> Unit,
     onSearch: () -> Unit,
-    onLogOut: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -151,7 +150,9 @@ internal fun StartScreen(
                     IconButton(onClick = onSearch) {
                         Icon(painterResource(R.drawable.minnodo_ic_search), contentDescription = stringResource(R.string.minnodo_search))
                     }
-                    AccountMenu(onLogOut)
+                    IconButton(onClick = onSettings) {
+                        Icon(painterResource(R.drawable.minnodo_ic_settings), contentDescription = stringResource(R.string.minnodo_settings))
+                    }
                 },
             )
         },
@@ -444,24 +445,6 @@ private fun Account(session: Session) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun AccountMenu(onLogOut: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    IconButton(onClick = { open = true }) {
-        Icon(painterResource(R.drawable.minnodo_ic_more), contentDescription = stringResource(R.string.minnodo_more))
-    }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.minnodo_log_out)) },
-            leadingIcon = { Icon(painterResource(R.drawable.minnodo_ic_log_out), contentDescription = null) },
-            onClick = {
-                open = false
-                onLogOut()
-            },
         )
     }
 }

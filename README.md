@@ -19,7 +19,8 @@ shows My Day on its dashboard, finds tasks in its search and has an administrati
 Minnodo; the Android app logs in, works offline, and shows the lists and smart lists, where you
 add tasks with a due date, reminder and repeat, tick, star, swipe, drag, sort and delete them,
 use their menu and open them to change all but their files, and My Day has its suggestions; you
-arrange and manage its lists and groups, while its share and settings screens are still to come.
+arrange and manage its lists and groups, search and change your settings, while its share screen
+is still to come.
 
 ## Documentation
 

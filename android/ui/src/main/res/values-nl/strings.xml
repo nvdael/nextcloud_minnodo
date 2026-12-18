@@ -38,7 +38,11 @@
     <string name="minnodo_rejected">Een wijziging kon niet worden opgeslagen.</string>
     <string name="minnodo_list_default">Taken</string>
     <string name="minnodo_search">Zoeken</string>
-    <string name="minnodo_search_nothing">Niets gevonden</string>
+    <string name="minnodo_search_nothing">Geen taken gevonden</string>
+    <string name="minnodo_search_empty">Zoek in je taken</string>
+    <string name="minnodo_search_empty_text">Zoeken vindt taken op hun titel, notitie en stappen.</string>
+    <string name="minnodo_search_only_completed">Alleen voltooide taken komen overeen. Toon ze, of probeer andere woorden.</string>
+    <string name="minnodo_search_other_words">Probeer andere woorden.</string>
     <string name="minnodo_important">Belangrijk</string>
 
     <!-- The navigation -->
@@ -53,7 +57,6 @@
     <string name="minnodo_create">Maken</string>
     <string name="minnodo_collapse">Inklappen</string>
     <string name="minnodo_expand">Uitklappen</string>
-    <string name="minnodo_more">Meer opties</string>
     <string name="minnodo_back">Terug</string>
     <string name="minnodo_choose_list">Kies een lijst.</string>
 
@@ -240,5 +243,43 @@
     <plurals name="minnodo_steps_full">
         <item quantity="one">Een taak heeft hooguit %d stap.</item>
         <item quantity="other">Een taak heeft hooguit %d stappen.</item>
+    </plurals>
+
+    <!-- The settings -->
+    <string name="minnodo_settings">Instellingen</string>
+    <string name="minnodo_account">Account</string>
+    <string name="minnodo_general">Algemeen</string>
+    <string name="minnodo_smart_lists">Slimme lijsten</string>
+    <string name="minnodo_notifications">Meldingen</string>
+    <string name="minnodo_categories">Categorieën</string>
+    <string name="minnodo_about">Over</string>
+    <string name="minnodo_setting_confirm_delete">Bevestigen voordat je verwijdert</string>
+    <string name="minnodo_setting_add_to_top">Nieuwe taken bovenaan toevoegen</string>
+    <string name="minnodo_setting_starred_to_top">Belangrijke taken bovenaan zetten</string>
+    <string name="minnodo_setting_completion_sound">Geluid afspelen bij voltooien</string>
+    <string name="minnodo_setting_due_today_in_my_day">Taken die vandaag vervallen tonen in Mijn dag</string>
+    <string name="minnodo_setting_auto_hide">Lege slimme lijsten automatisch verbergen</string>
+    <string name="minnodo_setting_reminders">Herinneringen</string>
+    <string name="minnodo_setting_reminders_text">Krijg op het tijdstip dat je koos een herinnering aan je taken.</string>
+    <string name="minnodo_setting_activity">Activiteit in gedeelde lijsten</string>
+    <string name="minnodo_setting_activity_text">Krijg een melding als anderen een gedeelde lijst wijzigen, een taak aan je toewijzen of een lijst met je delen.</string>
+    <string name="minnodo_setting_nextcloud_notifications">Ook via Nextcloud-meldingen</string>
+    <string name="minnodo_setting_nextcloud_notifications_text">Toon herinneringen en activiteit in gedeelde lijsten ook in de meldingen van Nextcloud, op het web en in de apps van Nextcloud.</string>
+    <string name="minnodo_no_categories">Je hebt nog geen categorieën.</string>
+    <string name="minnodo_category_taken">Je hebt al een categorie met deze naam</string>
+    <string name="minnodo_category_name">Naam van de categorie</string>
+    <string name="minnodo_category_color">Kleur van %1$s</string>
+    <string name="minnodo_delete_category">Categorie %1$s verwijderen</string>
+    <string name="minnodo_log_out_question">Uitloggen?</string>
+    <string name="minnodo_log_out_message">Je taken blijven op je Nextcloud. Deze telefoon vergeet ze tot je opnieuw inlogt.</string>
+    <string name="minnodo_version">Versie %1$s</string>
+    <string name="minnodo_licenses">Opensourcelicenties</string>
+    <string name="minnodo_license_source">Broncode</string>
+    <string name="minnodo_license_website">Website</string>
+    <string name="minnodo_license_sponsor">Sponsoren</string>
+    <string name="minnodo_license_view">Licentie bekijken</string>
+    <plurals name="minnodo_log_out_unsent">
+        <item quantity="one">Eén wijziging is nog niet verstuurd en gaat verloren.</item>
+        <item quantity="other">%d wijzigingen zijn nog niet verstuurd en gaan verloren.</item>
     </plurals>
 </resources>

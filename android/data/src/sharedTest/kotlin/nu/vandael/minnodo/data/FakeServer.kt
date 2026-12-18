@@ -35,6 +35,13 @@ class FakeServer : Closeable {
     /** The pages that `GET /sync` returns, in order. */
     val pages = ConcurrentLinkedQueue<Changes>()
 
+    /**
+     * Pages that join [pages] once the app has sent its next batch: what the server keeps of it.
+     * The app forgets what it sent once a sync has brought back the server's rows
+     * (docs/sync.md#sending-changes), so without these a change would go back to what it was.
+     */
+    val kept = ConcurrentLinkedQueue<Changes>()
+
     /** The statuses that each `POST /sync` returns per mutation; `applied` when none are queued. */
     val results = ConcurrentLinkedQueue<List<String>>()
 
@@ -173,6 +180,7 @@ class FakeServer : Closeable {
         deviceIds += body.getValue("deviceId").jsonPrimitive.content
         val mutations = body.getValue("mutations").jsonArray.map { MinnodoJson.decodeFromJsonElement(Mutation.serializer(), it) }
         batches += mutations
+        generateSequence { kept.poll() }.forEach(pages::add)
         val statuses = results.poll() ?: mutations.map { "applied" }
         return ocs(
             buildJsonObject {

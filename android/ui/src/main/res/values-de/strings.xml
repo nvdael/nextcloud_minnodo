@@ -38,7 +38,11 @@
     <string name="minnodo_rejected">Eine Änderung konnte nicht gespeichert werden.</string>
     <string name="minnodo_list_default">Aufgaben</string>
     <string name="minnodo_search">Suchen</string>
-    <string name="minnodo_search_nothing">Nichts gefunden</string>
+    <string name="minnodo_search_nothing">Keine Aufgaben gefunden</string>
+    <string name="minnodo_search_empty">Durchsuche deine Aufgaben</string>
+    <string name="minnodo_search_empty_text">Die Suche findet Aufgaben über ihren Titel, ihre Notiz und ihre Schritte.</string>
+    <string name="minnodo_search_only_completed">Nur erledigte Aufgaben passen. Zeig sie an, oder versuch es mit anderen Wörtern.</string>
+    <string name="minnodo_search_other_words">Versuch es mit anderen Wörtern.</string>
     <string name="minnodo_important">Wichtig</string>
 
     <!-- The navigation -->
@@ -53,7 +57,6 @@
     <string name="minnodo_create">Erstellen</string>
     <string name="minnodo_collapse">Einklappen</string>
     <string name="minnodo_expand">Ausklappen</string>
-    <string name="minnodo_more">Weitere Optionen</string>
     <string name="minnodo_back">Zurück</string>
     <string name="minnodo_choose_list">Wähle eine Liste.</string>
 
@@ -240,5 +243,43 @@
     <plurals name="minnodo_steps_full">
         <item quantity="one">Eine Aufgabe hat höchstens %d Schritt.</item>
         <item quantity="other">Eine Aufgabe hat höchstens %d Schritte.</item>
+    </plurals>
+
+    <!-- The settings -->
+    <string name="minnodo_settings">Einstellungen</string>
+    <string name="minnodo_account">Konto</string>
+    <string name="minnodo_general">Allgemein</string>
+    <string name="minnodo_smart_lists">Intelligente Listen</string>
+    <string name="minnodo_notifications">Benachrichtigungen</string>
+    <string name="minnodo_categories">Kategorien</string>
+    <string name="minnodo_about">Über</string>
+    <string name="minnodo_setting_confirm_delete">Vor dem Löschen bestätigen</string>
+    <string name="minnodo_setting_add_to_top">Neue Aufgaben oben hinzufügen</string>
+    <string name="minnodo_setting_starred_to_top">Wichtige Aufgaben nach oben verschieben</string>
+    <string name="minnodo_setting_completion_sound">Ton beim Erledigen abspielen</string>
+    <string name="minnodo_setting_due_today_in_my_day">Heute fällige Aufgaben in „Mein Tag“ anzeigen</string>
+    <string name="minnodo_setting_auto_hide">Leere intelligente Listen automatisch ausblenden</string>
+    <string name="minnodo_setting_reminders">Erinnerungen</string>
+    <string name="minnodo_setting_reminders_text">Lass dich zur gewählten Zeit an deine Aufgaben erinnern.</string>
+    <string name="minnodo_setting_activity">Aktivität in geteilten Listen</string>
+    <string name="minnodo_setting_activity_text">Erfahre, wenn andere eine geteilte Liste ändern, dir eine Aufgabe zuweisen oder eine Liste mit dir teilen.</string>
+    <string name="minnodo_setting_nextcloud_notifications">Auch über Nextcloud-Benachrichtigungen</string>
+    <string name="minnodo_setting_nextcloud_notifications_text">Zeige Erinnerungen und Aktivität in geteilten Listen auch in den Benachrichtigungen von Nextcloud, im Web und in den Apps von Nextcloud.</string>
+    <string name="minnodo_no_categories">Du hast noch keine Kategorien.</string>
+    <string name="minnodo_category_taken">Du hast schon eine Kategorie mit diesem Namen</string>
+    <string name="minnodo_category_name">Name der Kategorie</string>
+    <string name="minnodo_category_color">Farbe von %1$s</string>
+    <string name="minnodo_delete_category">Kategorie %1$s löschen</string>
+    <string name="minnodo_log_out_question">Abmelden?</string>
+    <string name="minnodo_log_out_message">Deine Aufgaben bleiben in deiner Nextcloud. Dieses Telefon vergisst sie, bis du dich wieder anmeldest.</string>
+    <string name="minnodo_version">Version %1$s</string>
+    <string name="minnodo_licenses">Open-Source-Lizenzen</string>
+    <string name="minnodo_license_source">Quellcode</string>
+    <string name="minnodo_license_website">Website</string>
+    <string name="minnodo_license_sponsor">Unterstützen</string>
+    <string name="minnodo_license_view">Lizenz ansehen</string>
+    <plurals name="minnodo_log_out_unsent">
+        <item quantity="one">Eine Änderung wurde noch nicht gesendet und geht verloren.</item>
+        <item quantity="other">%d Änderungen wurden noch nicht gesendet und gehen verloren.</item>
     </plurals>
 </resources>

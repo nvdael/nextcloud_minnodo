@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The settings look up the list of the app's libraries, which the AboutLibraries plugin makes in
+    the app, by its name. This keeps it when the app's resources are shrunk.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/aboutlibraries" />

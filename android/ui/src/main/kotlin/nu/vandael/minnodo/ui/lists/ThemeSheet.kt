@@ -113,9 +113,9 @@ private fun Heading(
     Text(stringResource(text), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
 }
 
-/** The name of a colour of the palette, as the theme picker shows it. */
+/** The name of a colour of the palette, as the theme picker and the categories show it. */
 @StringRes
-private fun colorNameRes(color: String): Int? = when (color) {
+internal fun colorNameRes(color: String): Int? = when (color) {
     "blue" -> R.string.minnodo_color_blue
     "purple" -> R.string.minnodo_color_purple
     "pink" -> R.string.minnodo_color_pink

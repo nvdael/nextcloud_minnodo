@@ -53,7 +53,7 @@ finding the emoji at the start of a list name, belongs in `ui`.
   in the repository's `.editorconfig`).
 - Libraries: Room, WorkManager, OkHttp, kotlinx.serialization, kotlinx.coroutines, Lifecycle,
   Navigation 3 with Material 3 Adaptive, Glance, Coil, AndroidX Browser (Custom Tabs), Reorderable
-  (dragging in lists). Each new dependency must pass the
+  (dragging in lists), AboutLibraries (the licences of the libraries used). Each new dependency must pass the
   [licence rule](architecture.md#dependencies-and-licences): Apache-2.0, MIT, BSD or ISC only.
   No Google Play Services and no Firebase.
 
@@ -72,7 +72,11 @@ An app built from this repository, in another repository, works like this:
    - its signing configuration and store listing;
    - preferably `androidResources { localeFilters += listOf("en", "nl", "de") }`, as Minnodo Dev
      has, so the texts of the libraries Minnodo uses never appear in a language Minnodo itself
-     does not speak.
+     does not speak;
+   - the AboutLibraries plugin for Android (`com.mikepenz.aboutlibraries.plugin.android`, in the
+     version of `aboutLibraries` in `gradle/libs.versions.toml`), as Minnodo Dev has. It lists
+     the app's libraries and their licences, which the settings show; without it the settings
+     leave *Open source licenses* out.
 
 What the libraries promise, so that this keeps working:
 
@@ -84,6 +88,8 @@ What the libraries promise, so that this keeps working:
   `${applicationId}` placeholders.
 - No name, icon, colour or text in the libraries belongs to one particular published app. The
   default name is "Minnodo".
+- The settings find the list of libraries by its name, `raw/aboutlibraries`, as it is the app's
+  resource. `ui` keeps it when the app's resources are shrunk (`res/raw/minnodo_keep.xml`).
 - The user agent and the device name shown in Nextcloud's security settings are built from the
   app's own name: `<app name> (Android)`.
 
@@ -220,15 +226,16 @@ notifications, and refreshes widgets.
 | Task | The title, the steps, My Day, the reminder, the due date and the repeat, the assignee in a shared list, the categories, the note and the files, as the [specification](spec.md#tasks) has them; at the bottom when it was created and completed, and *Delete task*. |
 | Share | Members, inviting users and groups, the link, *Stop sharing*, *Leave list*. |
 | Search | Search field and results grouped by list; works offline. |
-| Settings | The user's settings, categories, exact alarms, account and logout, and the licences of the libraries used. |
+| Settings | The account and *Log out*, the user's settings, the categories, exact alarms, and the app's version and the licences of the libraries used. |
 
-So far the app has the start screen, the lists and smart lists, search and the task screen. A
+So far the app has the start screen, the lists and smart lists, search, the task screen and the
+settings. A
 task can be added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged
 into place and deleted; its menu has all its items, and tapping it opens it with all its fields
 but its files. The lists and smart lists can be sorted, My Day has its suggestions and Planned
 its filter. Lists and groups can be dragged into place, and their menus have all their items but
-sharing. A reminder is kept and synced, but does not ring until the app has its alarms. The share
-and settings screens are still to come; until then the start screen's menu has only *Log out*.
+sharing. A reminder is kept and synced, but does not ring until the app has its alarms, and the
+settings have no row for exact alarms until then. The share screen is still to come.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -257,6 +264,18 @@ and settings screens are still to come; until then the start screen's menu has o
 - *Pick a category* opens a sheet with the categories and a field to make a new one.
 - The bottom of the task screen says who created and completed the task only in a shared list, or
   when it was someone else.
+- Search shows the lists in the navigation's order, and in each the open tasks in the list's own
+  order. Completed tasks that match are hidden until the button in the top bar shows them; it is
+  there only when there are some. When nothing matches, the screen says whether only completed
+  tasks did.
+- The settings are the web client's, without *Show right-click menus* and the keyboard shortcuts.
+  A switch is saved and synced at once. A category is renamed in place, and saved when the field
+  loses the focus or with Done; a name another category has is not saved. A category is deleted
+  without asking, as on the web: tasks keep its name, in gray. *Log out* asks first, and says how
+  many changes would be lost because they have not been sent yet.
+- The licences list the app's libraries; tapping one opens a sheet with its licence text, which
+  the app carries, so it needs no connection. AboutLibraries' buttons are in English only, so the
+  app passes them its own texts.
 - The completion sound is made in code, as on the web, so there is no sound file. It plays as a
   system sound, so it follows the phone's volume and silent mode.
 - *Print list* lays the list out as a page, as the web client prints it, and hands it to
@@ -265,7 +284,8 @@ and settings screens are still to come; until then the start screen's menu has o
   the start screen on the left and the list it opened on the right; on a phone each fills the
   screen. What the start screen opens replaces what it opened before, so Back returns to it. A
   task opens as the layout's extra pane: on a large screen next to the list it was opened from,
-  on a phone over it. Opening another task replaces it.
+  on a phone over it. Opening another task replaces it. The licences open from the settings in
+  the same way.
 - The groups folded shut in the start screen, and the *Completed* sections folded shut, are kept
   on the phone only.
 

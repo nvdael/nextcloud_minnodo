@@ -42,7 +42,11 @@
     <string name="minnodo_rejected">A change could not be saved.</string>
     <string name="minnodo_list_default">Tasks</string>
     <string name="minnodo_search">Search</string>
-    <string name="minnodo_search_nothing">Nothing found</string>
+    <string name="minnodo_search_nothing">No tasks found</string>
+    <string name="minnodo_search_empty">Search your tasks</string>
+    <string name="minnodo_search_empty_text">Search finds tasks by their title, note and steps.</string>
+    <string name="minnodo_search_only_completed">Only completed tasks match. Show them, or try other words.</string>
+    <string name="minnodo_search_other_words">Try other words.</string>
     <string name="minnodo_important">Important</string>
 
     <!-- The navigation -->
@@ -57,7 +61,6 @@
     <string name="minnodo_create">Create</string>
     <string name="minnodo_collapse">Collapse</string>
     <string name="minnodo_expand">Expand</string>
-    <string name="minnodo_more">More options</string>
     <string name="minnodo_back">Back</string>
     <string name="minnodo_choose_list">Choose a list.</string>
 
@@ -244,5 +247,43 @@
     <plurals name="minnodo_steps_full">
         <item quantity="one">A task has at most %d step.</item>
         <item quantity="other">A task has at most %d steps.</item>
+    </plurals>
+
+    <!-- The settings -->
+    <string name="minnodo_settings">Settings</string>
+    <string name="minnodo_account">Account</string>
+    <string name="minnodo_general">General</string>
+    <string name="minnodo_smart_lists">Smart lists</string>
+    <string name="minnodo_notifications">Notifications</string>
+    <string name="minnodo_categories">Categories</string>
+    <string name="minnodo_about">About</string>
+    <string name="minnodo_setting_confirm_delete">Confirm before deleting</string>
+    <string name="minnodo_setting_add_to_top">Add new tasks on top</string>
+    <string name="minnodo_setting_starred_to_top">Move starred tasks to top</string>
+    <string name="minnodo_setting_completion_sound">Play completion sound</string>
+    <string name="minnodo_setting_due_today_in_my_day">Show “Due today” tasks in My Day</string>
+    <string name="minnodo_setting_auto_hide">Auto-hide empty smart lists</string>
+    <string name="minnodo_setting_reminders">Reminders</string>
+    <string name="minnodo_setting_reminders_text">Be reminded of tasks at the time you chose.</string>
+    <string name="minnodo_setting_activity">Shared list activity</string>
+    <string name="minnodo_setting_activity_text">Hear when others change a list you share, assign a task to you or share a list with you.</string>
+    <string name="minnodo_setting_nextcloud_notifications">Also via Nextcloud notifications</string>
+    <string name="minnodo_setting_nextcloud_notifications_text">Show reminders and activity in shared lists in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.</string>
+    <string name="minnodo_no_categories">You have no categories yet.</string>
+    <string name="minnodo_category_taken">You already have a category with this name</string>
+    <string name="minnodo_category_name">Category name</string>
+    <string name="minnodo_category_color">Color of %1$s</string>
+    <string name="minnodo_delete_category">Delete category %1$s</string>
+    <string name="minnodo_log_out_question">Log out?</string>
+    <string name="minnodo_log_out_message">Your tasks stay on your Nextcloud. This phone forgets them until you log in again.</string>
+    <string name="minnodo_version">Version %1$s</string>
+    <string name="minnodo_licenses">Open source licenses</string>
+    <string name="minnodo_license_source">Source</string>
+    <string name="minnodo_license_website">Website</string>
+    <string name="minnodo_license_sponsor">Sponsor</string>
+    <string name="minnodo_license_view">View license</string>
+    <plurals name="minnodo_log_out_unsent">
+        <item quantity="one">One change has not been sent yet and will be lost.</item>
+        <item quantity="other">%d changes have not been sent yet and will be lost.</item>
     </plurals>
 </resources>

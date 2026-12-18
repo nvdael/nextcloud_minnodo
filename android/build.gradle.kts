@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.aboutlibraries.android) apply false
 }
 
 val minnodoVersion = providers.gradleProperty("minnodo.version").get()

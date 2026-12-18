@@ -2,6 +2,9 @@
 // docs/android.md#minnodo-dev.
 plugins {
     alias(libs.plugins.android.application)
+    // Lists the app's libraries and their licences for the settings; see
+    // docs/android.md#building-an-app-from-these-libraries.
+    alias(libs.plugins.aboutlibraries.android)
 }
 
 android {

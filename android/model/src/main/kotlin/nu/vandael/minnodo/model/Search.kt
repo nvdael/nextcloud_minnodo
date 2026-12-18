@@ -8,6 +8,13 @@ import java.text.Normalizer
  * The cases are in testdata/search.json, which the web client follows too.
  */
 object Search {
+    /** What search finds in one list: its open tasks in the list's order, and its completed tasks. */
+    data class Result(
+        val list: TaskList,
+        val open: List<Task>,
+        val completed: List<Task>,
+    )
+
     private val marks = Regex("\\p{M}")
 
     // White space in Unicode, written so that both Java and Android read it: Android's regular

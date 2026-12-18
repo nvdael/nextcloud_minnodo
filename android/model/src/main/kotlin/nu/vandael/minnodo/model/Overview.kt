@@ -118,6 +118,19 @@ class Overview(
     /** The completed tasks of a list, the last completed first. */
     fun completedTasksOf(listId: String): List<Task> = Lists.completedTasks(tasksOf(listId))
 
+    /**
+     * What search finds (docs/spec.md#search): by list in the order of the navigation, the open
+     * tasks of each in the list's own order and its completed tasks apart.
+     */
+    fun search(query: String): List<Search.Result> {
+        val found = Search.find(view, query)
+        if (found.isEmpty()) return emptyList()
+        return lists.mapNotNull { list ->
+            val ids = found[list.id]?.mapTo(HashSet()) { it.id } ?: return@mapNotNull null
+            Search.Result(list, openTasksOf(list.id).filter { it.id in ids }, completedTasksOf(list.id).filter { it.id in ids })
+        }
+    }
+
     /** The steps of a task, in order. */
     fun stepsOf(taskId: String): List<Step> = stepsByTask[taskId].orEmpty()
 

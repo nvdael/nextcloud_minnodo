@@ -24,6 +24,30 @@ class OverviewTest {
     ) = taskId to TaskPref(taskId, myDayDate = date, myDayPosition = position)
 
     @Test
+    fun `searches by list in the navigation's order, each in its own order with the completed tasks apart`() {
+        val tasks =
+            listOf(
+                aTask("t1", "l1", title = "Oat milk").copy(position = "a1"),
+                aTask("t2", "l1", title = "Almond milk").copy(position = "a2"),
+                aTask("t3", "l1", title = "Milk powder", completedAt = "2026-12-14T09:00:00.000Z"),
+                aTask("t4", "l2", title = "Milk the cow"),
+                aTask("t5", "l2", title = "Feed the cow"),
+            )
+        val view =
+            View(
+                lists = mapOf("l1" to aList("l1", name = "Groceries"), "l2" to aList("l2", name = "Farm")),
+                tasks = tasks.associateBy { it.id },
+                listPrefs = mapOf("l1" to ListPref("l1", sortBy = "title", position = "a1"), "l2" to ListPref("l2", position = "a0")),
+            )
+        val found = overviewOf(view).search("milk")
+        assertEquals(listOf("l2", "l1"), found.map { it.list.id })
+        assertEquals(listOf("t4"), found[0].open.map { it.id })
+        assertEquals(listOf("t2", "t1"), found[1].open.map { it.id })
+        assertEquals(listOf("t3"), found[1].completed.map { it.id })
+        assertEquals(emptyList<Search.Result>(), overviewOf(view).search(" "))
+    }
+
+    @Test
     fun `sorts a list and a smart list as the user chose, starred on top only in the own order`() {
         val tasks =
             listOf(
