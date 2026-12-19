@@ -43,8 +43,16 @@ fun minnodoHttpClient(userAgent: String): OkHttpClient = OkHttpClient
     .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", userAgent).build()) }
     .build()
 
+/**
+ * Runs the call and hands its response to [read], and closes the response, all on
+ * [Dispatchers.IO]. Closing a response reads what is left of it from the network, which Android
+ * forbids on the main thread: that also happens when the coroutine is cancelled just as the
+ * response comes in. The call is cancelled when the coroutine is.
+ */
+internal suspend fun <T> Call.exchange(read: (Response) -> T): T = withContext(Dispatchers.IO) { await().use(read) }
+
 /** Runs the call without blocking, and cancels it when the coroutine is cancelled. */
-internal suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
+private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(
         object : Callback {
@@ -65,15 +73,14 @@ internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont
     )
 }
 
-/** The body of a successful response as JSON; an error status becomes an exception. */
-internal suspend fun Response.json(): JsonElement = use { response ->
+/** The body of a successful response as JSON; an error status becomes an exception. For [exchange]. */
+internal fun Response.json(): JsonElement {
     when {
-        response.code == 401 -> throw UnauthorizedException()
-        !response.isSuccessful -> throw HttpException(response.code)
+        code == 401 -> throw UnauthorizedException()
+        !isSuccessful -> throw HttpException(code)
     }
-    val text = withContext(Dispatchers.IO) { response.body.string() }
-    try {
-        MinnodoJson.parseToJsonElement(text)
+    return try {
+        MinnodoJson.parseToJsonElement(body.string())
     } catch (e: SerializationException) {
         throw BadResponseException(e)
     }

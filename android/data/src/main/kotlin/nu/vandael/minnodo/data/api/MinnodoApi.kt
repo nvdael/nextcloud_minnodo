@@ -1,7 +1,5 @@
 package nu.vandael.minnodo.data.api
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonPrimitive
@@ -209,12 +207,12 @@ class MinnodoApi(
         target: File,
     ) {
         val url = api.newBuilder().addPathSegment("attachments").addPathSegment(attachmentId).addPathSegment("content").build()
-        http.newCall(request(url).get().build()).await().use { response ->
+        http.newCall(request(url).get().build()).exchange { response ->
             when {
                 response.code == 401 -> throw UnauthorizedException()
                 !response.isSuccessful -> throw HttpException(response.code)
             }
-            withContext(Dispatchers.IO) { target.outputStream().use { response.body.byteStream().copyTo(it) } }
+            target.outputStream().use { response.body.byteStream().copyTo(it) }
         }
     }
 
@@ -257,7 +255,7 @@ class MinnodoApi(
         .header("Accept", "application/json")
         .header("Authorization", okhttp3.Credentials.basic(login.loginName, login.appPassword))
 
-    private suspend fun call(request: Request.Builder) = http.newCall(request.build()).await().json()
+    private suspend fun call(request: Request.Builder) = http.newCall(request.build()).exchange { it.json() }
 }
 
 private val JSON = "application/json; charset=utf-8".toMediaType()

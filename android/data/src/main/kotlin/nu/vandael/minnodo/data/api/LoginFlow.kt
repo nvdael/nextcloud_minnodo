@@ -45,7 +45,7 @@ class LoginFlow(
                 .url("$server/index.php/login/v2")
                 .post(FormBody.Builder().build())
                 .build()
-        return http.newCall(request).await().json().decode(Start.serializer())
+        return http.newCall(request).exchange { it.json() }.decode(Start.serializer())
     }
 
     /** The login, once the user has granted access in the browser; null while that has not happened. */
@@ -58,7 +58,7 @@ class LoginFlow(
                 .build()
         val result =
             try {
-                http.newCall(request).await().json().decode(Result.serializer())
+                http.newCall(request).exchange { it.json() }.decode(Result.serializer())
             } catch (e: HttpException) {
                 if (e.status == 404) return null
                 throw e
