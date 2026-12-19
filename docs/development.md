@@ -134,7 +134,9 @@ From the command line, in `android/`:
 The instrumented tests bring their own fake server and do not need the development server. The
 fake server lives in `data/src/sharedTest`; the tests of `data` on the JVM and on a device use it,
 and so do the screen tests of `ui`, which log in to it as the app does. CI cannot run them,
-because it has no emulator: run them before pushing a change to `data` or `ui`.
+because it has no emulator: run them before pushing a change to `data` or `ui`. The tests of a
+large screen give the emulator or phone a tablet's size while they run, and its own size back
+afterwards.
 
 Check performance on a low-spec emulator (little memory, a slow CPU), not only on a fast phone.
 

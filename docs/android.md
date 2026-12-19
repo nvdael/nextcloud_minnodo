@@ -326,7 +326,8 @@ can be added from text shared from other apps and from the shortcuts on the app 
   screen. What the start screen opens replaces what it opened before, so Back returns to it. A
   task opens as the layout's extra pane: on a large screen next to the list it was opened from,
   on a phone over it. Opening another task replaces it. The licences open from the settings in
-  the same way.
+  the same way. A pane that comes into view does not take the focus, as on a phone: Material 3
+  Adaptive would put it in the pane's first text field, which opens the keyboard.
 - The groups folded shut in the start screen, and the *Completed* sections folded shut, are kept
   on the phone only.
 

@@ -395,7 +395,7 @@ class MainScreenTest {
         waitFor { loggedOut }
     }
 
-    private companion object {
+    internal companion object {
         const val TITLE = "Write the report"
         const val NOTE = "Room at https://example.com/room."
         const val MINUTES = "Write the minutes"

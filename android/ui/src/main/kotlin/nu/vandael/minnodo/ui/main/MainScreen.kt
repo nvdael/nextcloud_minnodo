@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
@@ -113,7 +114,7 @@ internal fun MainScreen(
     val overview by session.overview.collectAsStateWithLifecycle()
     val status by session.status.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(StartKey)
-    val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
+    val directive = withoutAutoFocus(calculatePaneScaffoldDirective(currentWindowAdaptiveInfo()))
     val twoPanes = directive.maxHorizontalPartitions > 1
     val strategy = rememberListDetailSceneStrategy<NavKey>(directive = directive)
     val snackbar = remember { SnackbarHostState() }
@@ -295,6 +296,26 @@ internal fun MainScreen(
         )
     }
 }
+
+/**
+ * The panes as [directive] lays them out, without moving the focus to a pane that comes into view,
+ * as on a phone. By touch Material 3 Adaptive would put it in the pane's first text field, which
+ * opens the keyboard as if the user meant to type there: in the bar to add a task, or in a task's
+ * title. Not for a keyboard only either, since the directive's equals() leaves the focus out: a
+ * remembered strategy would keep the input mode it started with.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun withoutAutoFocus(directive: PaneScaffoldDirective) = // Built anew, since copy() turns the focus back on.
+    PaneScaffoldDirective(
+        maxHorizontalPartitions = directive.maxHorizontalPartitions,
+        horizontalPartitionSpacerSize = directive.horizontalPartitionSpacerSize,
+        maxVerticalPartitions = directive.maxVerticalPartitions,
+        verticalPartitionSpacerSize = directive.verticalPartitionSpacerSize,
+        defaultPanePreferredWidth = directive.defaultPanePreferredWidth,
+        defaultPanePreferredHeight = directive.defaultPanePreferredHeight,
+        excludedBounds = directive.excludedBounds,
+        shouldAutoFocusCurrentDestination = false,
+    )
 
 /** The right side of a large screen, while nothing is open there. */
 @Composable
