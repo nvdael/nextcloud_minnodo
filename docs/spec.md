@@ -75,16 +75,16 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   (see [Never](#never)).
 - **Decided:** the setting *Auto-hide empty smart lists* hides a smart list while it has no
   tasks.
-- **Proposed:** *Planned* groups its tasks into **Earlier** (overdue), **Today**, **Tomorrow**,
+- **Decided:** *Planned* groups its tasks into **Earlier** (overdue), **Today**, **Tomorrow**,
   **Later this week**, **Next week** and **Later**, and has a filter: *All planned*, *Overdue*,
   *Today*, *Tomorrow*, *This week*. A task with only a reminder is grouped by the reminder's
   date.
-- **Proposed:** adding a task in a smart list puts it in the default list *Tasks*, with the smart
+- **Decided:** adding a task in a smart list puts it in the default list *Tasks*, with the smart
   list's property: in *Important* it is starred, in *My Day* it is added to My Day, in *Planned*
   it is due today. In *Assigned to me* it is assigned to you.
 - **Decided:** weeks (in *Planned* and in its filter) start on the user's first day of the week,
   taken from Nextcloud; see [Your settings](#your-settings).
-- **Proposed:** the order without a sort choice.
+- **Decided:** the order without a sort choice.
   - *My Day*: starred tasks first, then in the order they were added or dragged; its completed
     tasks below, the last completed first.
   - *Important* and *Assigned to me*: in the order of the lists in the navigation, and within a
@@ -110,24 +110,24 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** besides the colours, a few **backgrounds** made for Minnodo: gradients and simple
   shapes in the same colours, drawn by the app itself. They look the same on the web and on
   Android, and need no licence. There are no photos.
-- **Proposed:** the theme belongs to the list, so every member of a shared list sees the same
+- **Decided:** the theme belongs to the list, so every member of a shared list sees the same
   theme.
-- **Proposed:** *Change theme* in the list's menu shows the colours and the backgrounds; a choice
+- **Decided:** *Change theme* in the list's menu shows the colours and the backgrounds; a choice
   applies at once. Only the owner can change it, the default list's too. The list's name and its
   icon in the navigation take the theme's colour.
-- **Proposed:** the smart lists have no theme. To Do lets you change their theme too; that can
+- **Decided:** the smart lists have no theme. To Do lets you change their theme too; that can
   come later as a setting.
 - **Decided:** *Duplicate list* copies a list.
-- **Proposed:** the copy has the tasks that are not completed, with their steps, but not the
+- **Decided:** the copy has the tasks that are not completed, with their steps, but not the
   members, assignments or attachments. The copy is yours and is not shared.
-- **Proposed:** the copy is called "<name> (copy)" and has the same theme. It goes right after
+- **Decided:** the copy is called "<name> (copy)" and has the same theme. It goes right after
   the original, in the same group, and opens at once. The tasks keep their order, and their steps
   stay ticked or not. *Duplicate list* is in the list's menu and in its menu in the navigation.
 - **Decided:** *Print list* prints the list's tasks with their steps and due dates.
-- **Proposed:** the printout has the list's name and its tasks that are not completed, in the
+- **Decided:** the printout has the list's name and its tasks that are not completed, in the
   order the list shows them, with a star for important tasks, the due date and the steps, ticked
   or not. *Print list* is in the list's menu.
-- **Proposed:** deleting a list asks for confirmation when the setting *Confirm before deleting*
+- **Decided:** deleting a list asks for confirmation when the setting *Confirm before deleting*
   is on (the default), and deletes it for every member.
 
 ### List groups
@@ -136,11 +136,11 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   yours alone: members of a shared list put it in their own groups, or in none.
 - **Decided:** *Ungroup lists* removes the group and keeps its lists.
 - **Decided:** you can drag lists and groups to change their order. The order is yours alone.
-- **Proposed:** the default list *Tasks* stays at the top, above your lists and groups. Lists you
+- **Decided:** the default list *Tasks* stays at the top, above your lists and groups. Lists you
   never moved come after the others, the oldest first.
-- **Proposed:** a new group goes at the bottom. *Ungroup lists* puts its lists where the group
+- **Decided:** a new group goes at the bottom. *Ungroup lists* puts its lists where the group
   was, in their order.
-- **Proposed:** besides dragging, a list's menu offers its group: *No group* or one of yours. A
+- **Decided:** besides dragging, a list's menu offers its group: *No group* or one of yours. A
   list put in a group goes to its bottom; a list taken out of one goes right after it.
 
 ### Showing a list
@@ -148,18 +148,18 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** sort a list by **importance**, **due date**, **added to My Day**,
   **alphabetically** or **creation date**, ascending or descending, or keep your own order by
   dragging. The sort choice is yours alone, per list.
-- **Proposed:** each sort has a natural direction: starred first, the earliest due date first,
+- **Decided:** each sort has a natural direction: starred first, the earliest due date first,
   those in My Day first, A to Z, the newest first. Tasks without a due date are always last.
   Tasks that are equal on the sort keep your own order.
-- **Proposed:** a sorted list shows *Sorted by …* above its tasks, with a button that reverses
+- **Decided:** a sorted list shows *Sorted by …* above its tasks, with a button that reverses
   the order and one that removes the sort. While a list is sorted, its tasks cannot be reordered
   by dragging.
-- **Proposed:** *Move starred tasks to top* applies only to your own order.
+- **Decided:** *Move starred tasks to top* applies only to your own order.
 - **Decided:** completed tasks are listed under a collapsible *Completed* heading below the
   others. You can hide them per list (*Hide completed tasks*).
-- **Proposed:** *Hide completed tasks* is in the list's menu.
+- **Decided:** *Hide completed tasks* is in the list's menu.
 - **Decided:** the same sort choices work in the smart lists.
-- **Proposed:** each smart list offers the choices that make sense in it: *My Day* all but
+- **Decided:** each smart list offers the choices that make sense in it: *My Day* all but
   *added to My Day*, *Important* all but *importance*, *Assigned to me* and *All* every choice.
   *Planned* and *Completed* have their own order and no sort choices. *All* stays grouped by list
   and sorts within each list. The sort of a smart list is a setting, the same on every device.
