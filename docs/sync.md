@@ -238,7 +238,9 @@ one.
   made before the upload, the new task among them, and then uploads. The new row reaches the
   client with the next sync, like any row.
 - On Android a file added offline waits in the outbox (as a file in the app's storage) and is
-  uploaded before the mutations made after it.
+  uploaded before the mutations made after it. Until the server's row arrives the file shows as
+  an attachment of its task; deleting it before it is uploaded takes back its upload
+  ([android.md](android.md#attachments)).
 - An upload the server refuses because of a limit (`tooLarge`, `quotaExceeded`) is not retried:
   the client drops the attachment from the task and tells the user why.
 - **Deleting** is a normal mutation (`type: attachment`, `op: delete`), allowed for every member

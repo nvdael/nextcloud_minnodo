@@ -88,7 +88,9 @@ private val LINK = Regex("""https?://[^\s<>"]+""")
 /**
  * The task's fields below its steps, as To Do shows them: My Day; the reminder, the due date and
  * the repeat; whom it is assigned to, in a shared list or while it is assigned; its categories;
- * and its note. A field that is set shows a cross that removes it.
+ * its files; and its note. A field that is set shows a cross that removes it.
+ *
+ * @param onAddFile opens the system's file picker ([rememberAddFiles])
  */
 @Composable
 internal fun TaskFields(
@@ -96,6 +98,7 @@ internal fun TaskFields(
     task: Task,
     overview: Overview,
     actions: TaskActions,
+    onAddFile: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         HorizontalDivider()
@@ -107,6 +110,8 @@ internal fun TaskFields(
         if (overview.isShared(task.listId) || task.assigneeId != null) AssignRow(session, task, overview, actions)
         HorizontalDivider()
         CategoryRow(task, overview, actions)
+        HorizontalDivider()
+        TaskFiles(session, task.id, overview, actions, onAddFile)
         HorizontalDivider()
         NoteField(task, actions, Modifier.padding(16.dp))
     }
@@ -517,7 +522,7 @@ private fun linked(note: String): AnnotatedString {
  * @param color the colour of the icon, and of the text when it is set
  */
 @Composable
-private fun FieldRow(
+internal fun FieldRow(
     @DrawableRes icon: Int,
     text: String,
     onClick: (() -> Unit)?,

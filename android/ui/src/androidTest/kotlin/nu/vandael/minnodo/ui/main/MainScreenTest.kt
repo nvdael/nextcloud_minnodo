@@ -22,12 +22,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import nu.vandael.minnodo.data.FakeServer
 import nu.vandael.minnodo.data.FakeServer.Companion.API
@@ -35,8 +37,10 @@ import nu.vandael.minnodo.data.api.Invite
 import nu.vandael.minnodo.data.api.ListUser
 import nu.vandael.minnodo.data.api.Sharee
 import nu.vandael.minnodo.model.Access
+import nu.vandael.minnodo.model.Attachment
 import nu.vandael.minnodo.model.Category
 import nu.vandael.minnodo.model.Changes
+import nu.vandael.minnodo.model.Files
 import nu.vandael.minnodo.model.Member
 import nu.vandael.minnodo.model.Person
 import nu.vandael.minnodo.model.Setting
@@ -179,6 +183,30 @@ class MainScreenTest {
         // The deletion is sent once it can no longer be undone: after the message's 10 seconds.
         compose.mainClock.advanceTimeBy(10_000)
         waitFor { account.sent { it.id == "t1" && it.isDelete } }
+    }
+
+    @Test
+    fun showsTheFilesOfATaskAndDeletesOneAfterAsking() {
+        // Added elsewhere.
+        account.server.pages += Changes(cursor = "c2", serverTime = FakeServer.SERVER_TIME, attachments = listOf(AGENDA))
+        runBlocking { account.session.sync() }
+        openTask()
+        compose.onNodeWithText(AGENDA.name).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(Files.formatSize(AGENDA.size, context.resources.configuration.locales[0])).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.minnodo_add_file)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.minnodo_delete_file)).performClick()
+        compose.onNode(hasText(text(R.string.minnodo_delete_file)) and hasClickAction()).performClick()
+        waitFor { account.sent { it.type == "attachment" && it.id == AGENDA.id && it.isDelete } }
+    }
+
+    @Test
+    fun saysWhyTheServerRefusedAFile() {
+        openTask()
+        account.server.uploadStatuses += 507
+        runBlocking { account.session.addFile("t1", "Budget.ods", null, 3) { "abc".byteInputStream() } }
+        waitFor { shows(hasText(text(R.string.minnodo_file_quota_exceeded, "Budget.ods"))) }
+        // It is no longer with the task.
+        compose.onNodeWithText("Budget.ods").assertDoesNotExist()
     }
 
     /** Opens the share screen of the list Work, from its list's screen. */
@@ -346,6 +374,9 @@ class MainScreenTest {
 
         /** The list the tests join with its invite link. */
         val HOLIDAY = TaskList(id = "l3", ownerId = "carla", name = "Holiday", createdAt = CREATED, seq = 1)
+
+        /** A file of the task the tests open. */
+        val AGENDA = Attachment(id = "f1", taskId = "t1", name = "Agenda.pdf", mimeType = "application/pdf", size = 1536, uploadedBy = "bram", createdAt = CREATED, seq = 1)
 
         /** The task the tests open. */
         val TASK = Task(id = "t1", listId = "l1", title = TITLE, position = "a0", createdAt = CREATED, createdBy = "anna", seq = 1)

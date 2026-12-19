@@ -26,7 +26,8 @@ import nu.vandael.minnodo.model.Uuids
  * What the user does with their data: the actions of the web client's store
  * (nextcloud/src/store/sync.ts), each made of mutations (docs/sync.md#sending-changes). Each runs
  * on the store thread, sees every change before it, and saves its mutations in one transaction;
- * see Session.change. Sharing goes to the server directly (Sharing.kt); adding files comes later.
+ * see Session.change. Sharing goes to the server directly (Sharing.kt); a file is added with
+ * Session.addFile.
  */
 
 /**
@@ -488,6 +489,12 @@ suspend fun Session.setStepDone(
 ) = change { upsert(STEP, stepId, "done" to done) }
 
 suspend fun Session.deleteStep(stepId: String) = change { delete(STEP, stepId) }
+
+/**
+ * Deletes a file of a task (docs/spec.md#attachments). One that is not uploaded yet is taken back;
+ * the server deletes one it has at once, so it cannot be undone.
+ */
+suspend fun Session.deleteFile(attachmentId: String) = change { if (!cancelUpload(attachmentId)) delete(ATTACHMENT, attachmentId) }
 
 /** Moves a step to a place among the other steps of its task. */
 suspend fun Session.moveStep(

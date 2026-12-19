@@ -61,9 +61,9 @@ import nu.vandael.minnodo.ui.lists.ConfirmDialog
 /**
  * A task with all its fields (docs/spec.md#what-a-task-has): tick it, change its title and star
  * it; its steps; My Day, the reminder, the due date and the repeat; whom it is assigned to, in a
- * shared list; its categories and its note. At the bottom it says when it was created and
- * completed, and deletes it. Every change is saved at once, what is typed once the field loses the
- * focus. As the web client's components/TaskSidebar.vue; files come with sharing.
+ * shared list; its categories, its files and its note. At the bottom it says when it was created
+ * and completed, and deletes it. Every change is saved at once, what is typed once the field loses
+ * the focus. As the web client's components/TaskSidebar.vue.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +74,8 @@ internal fun TaskScreen(
     taskId: String,
     onClose: () -> Unit,
 ) {
+    // Outside the list, so that the picker's answer finds it however far the screen was scrolled.
+    val addFiles = rememberAddFiles(session, taskId, actions)
     val task = overview.task(taskId)
     if (task == null) {
         // Deleted, here or elsewhere, or moved to a list the user does not have.
@@ -114,7 +116,7 @@ internal fun TaskScreen(
             item(key = TITLE) { TitleRow(task, overview, actions) }
             items(reorder.order(steps), key = { it.id }) { step -> StepItem(step, overview, actions, reorder) }
             item(key = ADD_STEP) { AddStep(task.id, steps.size, actions) }
-            item(key = FIELDS) { TaskFields(session, task, overview, actions) }
+            item(key = FIELDS) { TaskFields(session, task, overview, actions, addFiles) }
         }
     }
 

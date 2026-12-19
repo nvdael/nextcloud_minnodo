@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What MinnodoFileProvider may hand to another app: only the files of tasks that were opened,
+     in the folder of the cache that AttachmentFiles keeps them in. -->
+<paths>
+    <cache-path name="attachments" path="minnodo/attachments/" />
+</paths>

@@ -29,9 +29,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import nu.vandael.minnodo.data.account.Account
 import nu.vandael.minnodo.data.api.HttpException
 import nu.vandael.minnodo.data.api.ListUser
@@ -65,7 +67,10 @@ import nu.vandael.minnodo.model.applyMutations
 import nu.vandael.minnodo.model.isoMillis
 import nu.vandael.minnodo.model.withChanges
 import nu.vandael.minnodo.model.withSnapshot
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.Executors
@@ -97,6 +102,24 @@ enum class Problem {
     REJECTED,
 }
 
+/** Why a file could not be added to a task (docs/spec.md#attachments). */
+enum class FileProblem {
+    /** It is larger than the largest file the server takes. */
+    TOO_LARGE,
+
+    /** It does not fit in the space the administrator gives the user's files. */
+    QUOTA_EXCEEDED,
+
+    /** The server refused it otherwise, as when its task is gone. */
+    FAILED,
+}
+
+/** A file the server refused, which is no longer with its task. */
+data class RefusedFile(
+    val name: String,
+    val problem: FileProblem,
+)
+
 /** A deletion held back while the user can still undo it (docs/spec.md#working-with-tasks). */
 interface HeldDeletion {
     /** Sends the deletion, unless it was undone. */
@@ -118,9 +141,11 @@ class Session internal constructor(
     val account: Account,
     internal val api: MinnodoApi,
     private val local: LocalStore,
+    private val files: AttachmentFiles,
     /** Called when the server refuses the app password; it must not wait for [close]. */
     private val onUnauthorized: (Session) -> Unit,
     pollIntervalSeconds: Int = 5,
+    maxAttachmentSize: Long = DEFAULT_MAX_ATTACHMENT_SIZE,
     private val now: () -> Long = System::currentTimeMillis,
     /** The pause after a change before it is sent, so that a burst of changes goes in one batch. */
     private val sendDelayMillis: Long = 1000,
@@ -148,12 +173,20 @@ class Session internal constructor(
     private val mutableView = MutableStateFlow(View())
     private val mutableStatus = MutableStateFlow(SyncStatus())
     private val mutableProblems = MutableSharedFlow<Problem>(extraBufferCapacity = 8)
+    private val mutableRefusedFiles = MutableSharedFlow<RefusedFile>(extraBufferCapacity = 8)
+    private val mutableUploading = MutableStateFlow(emptySet<String>())
     private val firstDayOfWeek = MutableStateFlow(1)
 
-    /** What the user sees. */
+    /** What the user sees. Its attachments include the files on their way to the server. */
     val view: StateFlow<View> = mutableView.asStateFlow()
     val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
     val problems: SharedFlow<Problem> = mutableProblems.asSharedFlow()
+
+    /** The files the server refused when they were uploaded, which the user should hear about. */
+    val refusedFiles: SharedFlow<RefusedFile> = mutableRefusedFiles.asSharedFlow()
+
+    /** The attachments whose files are still on their way to the server, by ID. */
+    val uploading: StateFlow<Set<String>> = mutableUploading.asStateFlow()
 
     /**
      * What the screens show: [view] worked out for today, in the phone's time zone and with the
@@ -170,10 +203,27 @@ class Session internal constructor(
     var pollIntervalSeconds: Int = pollIntervalSeconds
         private set
 
+    /** The largest file the server takes, in bytes: the administrator's setting. */
+    @Volatile
+    var maxAttachmentSize: Long = maxAttachmentSize
+        private set
+
+    /** A mutation in the outbox, or a file waiting to be uploaded (docs/sync.md#attachments). */
     private data class Entry(
         val id: Long,
         val mutation: Mutation,
         val sent: Boolean,
+    ) {
+        val upload: PendingFile? = if (mutation.type == UPLOAD) mutation.fields?.let { MinnodoJson.decodeFromJsonElement(PendingFile.serializer(), it) } else null
+    }
+
+    /** What the outbox keeps of a file waiting to be uploaded, besides its ID. */
+    @Serializable
+    private data class PendingFile(
+        val taskId: String,
+        val name: String,
+        val mimeType: String,
+        val size: Long,
     )
 
     init {
@@ -226,7 +276,7 @@ class Session internal constructor(
         val overview: Overview
             get() =
                 seen ?: Overview(
-                    server.applyMutations(outbox.map { it.mutation } + held.map { it.mutation } + made, account.userId),
+                    viewOf(outbox.map { it.mutation } + held.map { it.mutation } + made),
                     account.userId,
                     today,
                     timeZone,
@@ -255,6 +305,27 @@ class Session internal constructor(
         ): HeldDeletion = Held(Mutation(type, Mutation.DELETE, id, clock.next())).also {
             held += it
             seen = null
+        }
+
+        /** Adds a file waiting in the app's storage to a task: it is uploaded before the mutations made after it. */
+        fun upload(
+            id: String,
+            taskId: String,
+            name: String,
+            mimeType: String,
+            size: Long,
+        ) {
+            mutate(UPLOAD, UPLOAD, id, MinnodoJson.encodeToJsonElement(PendingFile.serializer(), PendingFile(taskId, name, mimeType, size)).jsonObject)
+        }
+
+        /** Takes back a file that is not uploaded yet, with its upload; false when there is none. */
+        fun cancelUpload(id: String): Boolean {
+            val entry = outbox.find { it.upload != null && !it.sent && it.mutation.id == id } ?: return false
+            transaction { dao.deleteOutbox(listOf(entry.id)) }
+            outbox = outbox - entry
+            files.upload(id).delete()
+            seen = null
+            return true
         }
 
         /** Saves the mutations in one transaction, shows them and sends them soon. */
@@ -319,6 +390,71 @@ class Session internal constructor(
         soon.trySend(Unit)
     }
 
+    /**
+     * Adds a file to a task (docs/spec.md#attachments). It is copied into the app's storage and
+     * uploaded from there before the changes made after it, also when that has to wait for a
+     * connection. It shows with the task at once.
+     *
+     * @param name the file's name; folders and characters a name cannot have are left out
+     * @param size the file's size when known, so that a file too large is refused before it is copied
+     * @param open opens the file to read
+     * @return null when it is added; [FileProblem.TOO_LARGE] when it is larger than the server takes
+     * @throws IOException when the file cannot be read or kept
+     */
+    suspend fun addFile(
+        taskId: String,
+        name: String,
+        mimeType: String?,
+        size: Long?,
+        open: () -> InputStream,
+    ): FileProblem? {
+        val max = maxAttachmentSize
+        if (size != null && size > max) return FileProblem.TOO_LARGE
+        val id = Uuids.v7(now())
+        val file = files.upload(id)
+        val copied =
+            withContext(Dispatchers.IO) {
+                try {
+                    file.parentFile?.mkdirs()
+                    open().use { input -> file.outputStream().use { output -> copyAtMost(input, output, max) } }
+                } catch (e: IOException) {
+                    file.delete()
+                    throw e
+                }
+            }
+        if (copied > max) {
+            file.delete()
+            return FileProblem.TOO_LARGE
+        }
+        change { upload(id, taskId, AttachmentFiles.fileName(name), mimeType ?: DEFAULT_MIME_TYPE, copied) }
+        return null
+    }
+
+    /**
+     * The file of an attachment on the phone, downloaded the first time it is opened
+     * (docs/android.md#attachments). The cache keeps the files opened last.
+     *
+     * @throws IOException when the server cannot be reached or refuses
+     */
+    suspend fun fileOf(attachment: Attachment): File = withContext(Dispatchers.IO) {
+        val file = files.cached(attachment.id, attachment.name)
+        if (file.exists()) {
+            // Opened last, so kept longest.
+            file.setLastModified(now())
+        } else {
+            file.parentFile?.mkdirs()
+            val part = File(file.parentFile, file.name + AttachmentFiles.PART)
+            try {
+                api.download(attachment.id, part)
+                if (!part.renameTo(file)) throw IOException("The file could not be kept")
+            } finally {
+                part.delete()
+            }
+            files.trim(keep = file)
+        }
+        file
+    }
+
     /** Syncs now, unless a sync is running: then it syncs once that one is done. */
     suspend fun sync() {
         scope.launch { syncOnce() }.join()
@@ -334,7 +470,10 @@ class Session internal constructor(
             sync()
             if (!intervalKnown && !mutableStatus.value.offline) {
                 try {
-                    api.capabilities()?.let { pollIntervalSeconds = it.pollInterval.coerceAtLeast(1) }
+                    api.capabilities()?.let {
+                        pollIntervalSeconds = it.pollInterval.coerceAtLeast(1)
+                        if (it.maxAttachmentSize > 0) maxAttachmentSize = it.maxAttachmentSize
+                    }
                     intervalKnown = true
                 } catch (_: IOException) {
                     // The next sync tells the user, or finds that the app password was revoked.
@@ -387,11 +526,19 @@ class Session internal constructor(
         mutableStatus.update { it.copy(offline = true, localNetwork = localNetwork) }
     }
 
-    /** Sends the outbox, a batch at a time (docs/sync.md#sending-changes). */
+    /**
+     * Sends the outbox, a batch at a time (docs/sync.md#sending-changes). A file is uploaded after
+     * the mutations before it, and before those after it (docs/sync.md#attachments).
+     */
     private suspend fun send() {
         while (true) {
-            val (deviceId, batch) = withContext(store) { syncState.deviceId to outbox.filter { !it.sent }.take(BATCH_SIZE) }
-            if (batch.isEmpty()) return
+            val (deviceId, unsent) = withContext(store) { syncState.deviceId to outbox.filter { !it.sent } }
+            val first = unsent.firstOrNull() ?: return
+            if (first.upload != null) {
+                upload(first, first.upload)
+                continue
+            }
+            val batch = unsent.asSequence().takeWhile { it.upload == null }.take(BATCH_SIZE).toList()
             val sentAt = now()
             val answer = api.send(deviceId, batch.map { it.mutation })
             val receivedAt = now()
@@ -415,6 +562,56 @@ class Session internal constructor(
                 publish()
                 if (rejected.isNotEmpty()) mutableProblems.tryEmit(Problem.REJECTED)
             }
+        }
+    }
+
+    /**
+     * Uploads a file from the outbox. One the server refuses because of a limit, or because its
+     * task is gone, leaves the outbox and the user hears why; when the server cannot be reached or
+     * fails, it is tried again with the next sync.
+     */
+    private suspend fun upload(
+        entry: Entry,
+        upload: PendingFile,
+    ) {
+        val id = entry.mutation.id
+        val file = files.upload(id)
+        val problem =
+            if (!withContext(Dispatchers.IO) { file.exists() }) {
+                FileProblem.FAILED
+            } else {
+                try {
+                    api.upload(upload.taskId, id, upload.name, upload.mimeType, file)
+                    null
+                } catch (e: HttpException) {
+                    when (e.status) {
+                        HTTP_TOO_LARGE -> FileProblem.TOO_LARGE
+                        HTTP_QUOTA_EXCEEDED -> FileProblem.QUOTA_EXCEEDED
+                        in HTTP_CLIENT_ERRORS -> FileProblem.FAILED
+                        else -> throw e
+                    }
+                }
+            }
+        withContext(store) {
+            val current = outbox.find { it.id == entry.id }
+            when {
+                // Taken back while it was being uploaded: the server has it now.
+                current == null -> if (problem == null) save(listOf(Mutation(ATTACHMENT, Mutation.DELETE, id, clock.next())))
+
+                problem == null -> {
+                    transaction { dao.markSent(listOf(entry.id)) }
+                    outbox = outbox.map { if (it.id == entry.id) it.copy(sent = true) else it }
+                    files.keepUploaded(id, upload.name, file)
+                }
+
+                else -> {
+                    transaction { dao.deleteOutbox(listOf(entry.id)) }
+                    outbox = outbox - current
+                    file.delete()
+                    mutableRefusedFiles.tryEmit(RefusedFile(upload.name, problem))
+                }
+            }
+            publish()
         }
     }
 
@@ -519,6 +716,8 @@ class Session internal constructor(
                 val fields = row.fields?.let { MinnodoJson.decodeFromString(JsonObject.serializer(), it) }
                 Entry(row.id, Mutation(row.type, row.op, row.rowId, row.clock, fields), row.sent)
             }
+        // Files copied for an upload that was never saved, or that is done.
+        files.deleteUploadsExcept(outbox.filter { it.upload != null && !it.sent }.mapTo(HashSet()) { it.mutation.id })
         clock = Clock(now, syncState.clockOffset, syncState.lastClock)
         publish()
         mutableStatus.update { it.copy(loaded = true, complete = syncState.complete) }
@@ -535,8 +734,46 @@ class Session internal constructor(
     )
 
     private fun publish() {
-        mutableView.value = server.applyMutations(outbox.map { it.mutation } + held.map { it.mutation }, account.userId)
+        mutableView.value = viewOf(outbox.map { it.mutation } + held.map { it.mutation })
+        mutableUploading.value = outbox.filter { it.upload != null && !it.sent }.mapTo(HashSet()) { it.mutation.id }
         mutableStatus.update { status -> status.copy(unsent = outbox.count { !it.sent }) }
+    }
+
+    /**
+     * The server state with these mutations on top. A file in the outbox shows as an attachment
+     * from the moment it was added until the server's row has come; a deletion after it removes it.
+     */
+    private fun viewOf(mutations: List<Mutation>): View {
+        val (uploads, others) = mutations.partition { it.type == UPLOAD }
+        val state =
+            if (uploads.isEmpty()) {
+                server
+            } else {
+                server.copy(attachments = server.attachments + uploads.associate { it.id to pendingAttachment(it) })
+            }
+        return state.applyMutations(others, account.userId)
+    }
+
+    private fun pendingAttachment(upload: Mutation): Attachment {
+        val file = MinnodoJson.decodeFromJsonElement(PendingFile.serializer(), upload.fields ?: JsonObject(emptyMap()))
+        return Attachment(upload.id, file.taskId, file.name, file.mimeType, file.size, account.userId, isoMillis(upload.clock))
+    }
+
+    /** Copies at most one byte more than [max], which tells that there was more; returns how many it copied. */
+    private fun copyAtMost(
+        input: InputStream,
+        output: OutputStream,
+        max: Long,
+    ): Long {
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (total <= max) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total <= max) output.write(buffer, 0, read)
+        }
+        return total
     }
 
     private fun saveSyncState(state: SyncStateRow) {
@@ -638,7 +875,7 @@ class Session internal constructor(
 
     private fun String.ids(): Set<String> = if (isEmpty()) emptySet() else split(',').toSet()
 
-    private companion object {
+    internal companion object {
         /** The most mutations the server takes in one request. */
         const val BATCH_SIZE = 500
 
@@ -647,6 +884,19 @@ class Session internal constructor(
 
         /** How often the overview checks whether the day or the time zone changed. */
         const val DAY_CHECK_MILLIS = 60_000L
+
+        /** The largest file until the server says: 25 MB. */
+        const val DEFAULT_MAX_ATTACHMENT_SIZE = 25L * 1024 * 1024
+
+        /** The type of a file whose type is not known. */
+        const val DEFAULT_MIME_TYPE = "application/octet-stream"
+
+        /** The type of an outbox entry that is a file waiting to be uploaded, not a mutation. */
+        const val UPLOAD = "upload"
+
+        const val HTTP_TOO_LARGE = 413
+        const val HTTP_QUOTA_EXCEEDED = 507
+        val HTTP_CLIENT_ERRORS = 400..499
 
         const val LIST = "list"
         const val MEMBER = "member"

@@ -240,6 +240,16 @@
     <string name="minnodo_created_by">Gemaakt door %1$s op %2$s</string>
     <string name="minnodo_completed_on">Voltooid op %1$s</string>
     <string name="minnodo_completed_by">Voltooid door %1$s op %2$s</string>
+    <string name="minnodo_add_file">Bestand toevoegen</string>
+    <string name="minnodo_adding_file">Bezig met toevoegen…</string>
+    <string name="minnodo_open_file">Openen</string>
+    <string name="minnodo_delete_file">Bestand verwijderen</string>
+    <string name="minnodo_file_too_large">“%1$s” is groter dan %2$s.</string>
+    <string name="minnodo_file_quota_exceeded">“%1$s” past niet in de ruimte voor je bestanden.</string>
+    <string name="minnodo_file_not_added">“%1$s” kon niet worden toegevoegd.</string>
+    <string name="minnodo_file_not_opened">“%1$s” kon niet worden geopend.</string>
+    <string name="minnodo_file_no_app">Er is geen app op deze telefoon die “%1$s” kan openen.</string>
+    <string name="minnodo_no_file_picker">Er is geen app op deze telefoon om bestanden te kiezen.</string>
     <plurals name="minnodo_steps_full">
         <item quantity="one">Een taak heeft hooguit %d stap.</item>
         <item quantity="other">Een taak heeft hooguit %d stappen.</item>

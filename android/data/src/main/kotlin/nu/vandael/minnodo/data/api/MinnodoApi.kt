@@ -1,5 +1,7 @@
 package nu.vandael.minnodo.data.api
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonPrimitive
@@ -15,10 +17,14 @@ import nu.vandael.minnodo.model.Snapshot
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 
 /** What Login Flow v2 hands over: the server and an app password for it. */
 class Login(
@@ -173,6 +179,43 @@ class MinnodoApi(
     suspend fun join(token: String): String {
         val data = call(request(inviteUrl(token, "join")).post(EMPTY_BODY.toJsonBody())).ocsData()
         return (data.member("listId") as? JsonPrimitive)?.contentOrNull ?: throw BadResponseException()
+    }
+
+    /**
+     * Uploads a file to a task, which must be on the server (docs/api.md#attachments). Sending the
+     * same ID again does no harm: the server keeps the file it has.
+     */
+    suspend fun upload(
+        taskId: String,
+        id: String,
+        name: String,
+        mimeType: String,
+        file: File,
+    ) {
+        val body =
+            MultipartBody
+                .Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("id", id)
+                .addFormDataPart("file", name, file.asRequestBody(mimeType.toMediaTypeOrNull()))
+                .build()
+        val url = api.newBuilder().addPathSegment("tasks").addPathSegment(taskId).addPathSegment("attachments").build()
+        call(request(url).post(body))
+    }
+
+    /** Downloads the file of an attachment into [target]; not in the OCS envelope. */
+    suspend fun download(
+        attachmentId: String,
+        target: File,
+    ) {
+        val url = api.newBuilder().addPathSegment("attachments").addPathSegment(attachmentId).addPathSegment("content").build()
+        http.newCall(request(url).get().build()).await().use { response ->
+            when {
+                response.code == 401 -> throw UnauthorizedException()
+                !response.isSuccessful -> throw HttpException(response.code)
+            }
+            withContext(Dispatchers.IO) { target.outputStream().use { response.body.byteStream().copyTo(it) } }
+        }
     }
 
     /** Minnodo's capabilities, or null when Minnodo is not installed or not enabled for the user. */

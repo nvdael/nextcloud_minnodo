@@ -144,9 +144,10 @@ their own certificates work.
     so a field the server adds needs no new column. An app update that starts reading such a
     field clears `server_rows` and the cursor in its Room migration, so that the next sync fetches
     everything again.
-  - `outbox`: the mutations not yet acknowledged, in order, and later the files waiting to be
-    uploaded. `sent` marks those the server applied, which stay until a pull has brought them back
-    (see [sync.md](sync.md#local-state-on-android)).
+  - `outbox`: the mutations not yet acknowledged, in order, and the files waiting to be
+    uploaded, as entries of type `upload` (see [Attachments](#attachments)). `sent` marks those
+    the server applied, which stay until a pull has brought them back (see
+    [sync.md](sync.md#local-state-on-android)).
   - `sync_state`: the cursor, whether the first sync is complete, the clock offset, the last
     clock, the device ID, the first day of the week and the lists waiting for a snapshot.
 - The schema is exported to `android/data/schemas/`, so that migrations can be checked against
@@ -230,8 +231,8 @@ notifications, and refreshes widgets.
 
 So far the app has the start screen, the lists and smart lists, search, the task screen, sharing
 and the settings. A task can be added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged
-into place and deleted; its menu has all its items, and tapping it opens it with all its fields
-but its files. The lists and smart lists can be sorted, My Day has its suggestions and Planned
+into place and deleted; its menu has all its items, and tapping it opens it with all its fields,
+its files included. The lists and smart lists can be sorted, My Day has its suggestions and Planned
 its filter. Lists and groups can be dragged into place, and their menus have all their items.
 A reminder is kept and synced, but does not ring until the app has its alarms, and the settings
 have no row for exact alarms until then.
@@ -315,12 +316,27 @@ have no row for exact alarms until then.
 
 ## Attachments
 
-- Adding uses the system's file picker or photo picker; the app needs no storage permission.
-- Opening downloads the file into the app's cache, then hands it to another app through the
-  `FileProvider`. The cache is limited to 200 MB, oldest files first out.
-- A file added offline is copied into the app's storage and uploaded before the mutations made
-  after it. When the server refuses it because it is too large or the user's attachment quota
-  is full, the app removes it from the task and says why.
+- A task's files show after its categories, each with an icon for its type, its name and its
+  size; one on its way to the server shows with a spinner and *Adding…*.
+- *Add file* opens the system's file picker (`ACTION_OPEN_DOCUMENT`), where several files can be
+  chosen and which offers the phone's photos too; the app needs no storage permission. A file
+  larger than the server's limit (`maxAttachmentSize` in the capabilities, 25 MB until the app
+  knows it) is refused before it is copied.
+- A file added is copied into the app's storage (`files/minnodo/uploads/<account>/`) and waits in
+  the outbox as an entry of type `upload`, with the task, the name, the type and the size. It is
+  uploaded after the mutations before it and before those after it, also when that has to wait
+  for a connection or a restart. It shows with the task from the moment it is added.
+- When the server refuses a file because it is too large (413), does not fit in the user's space
+  (507) or for another reason, such as its task being gone, the app drops it from the outbox and
+  the task and says why. When the server cannot be reached or fails, it tries again with the next
+  sync.
+- Tapping a file downloads it into the app's cache (`cache/minnodo/attachments/<account>/<id>/`,
+  under its own name), then hands it to the app the user picks for its type through the app's
+  `FileProvider` (`MinnodoFileProvider`, authority `<application ID>.minnodo.files`). The cache
+  keeps the files opened last, at most 200 MB; a file just uploaded goes straight into it.
+- Its cross deletes a file, after asking when *Confirm before deleting* is on. A file not uploaded
+  yet is taken back with its upload; one that was uploaded is deleted with a mutation.
+- Logging out deletes the account's files on the phone, the waiting ones and the cache.
 
 ## Permissions
 
@@ -378,7 +394,7 @@ server's name leads to an address there. Most users never see the question.
   instrumented tests of what does, such as finding the emoji at the start of a list's name (with
   the same cases as the web client); and Compose UI tests of the main screens against the fake
   server of `data`, logged in as the app is: they open a list and a task, and change its title,
-  steps, note and assignee, and delete it.
+  steps, note and assignee, show and delete its files, and delete it.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

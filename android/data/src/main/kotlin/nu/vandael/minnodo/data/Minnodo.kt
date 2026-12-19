@@ -23,6 +23,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import nu.vandael.minnodo.data.account.Account
 import nu.vandael.minnodo.data.account.AccountStore
 import nu.vandael.minnodo.data.account.KeystoreSecretBox
+import nu.vandael.minnodo.data.api.Capabilities
 import nu.vandael.minnodo.data.api.LoginFlow
 import nu.vandael.minnodo.data.api.MinnodoApi
 import nu.vandael.minnodo.data.api.minnodoHttpClient
@@ -123,7 +124,7 @@ class Minnodo internal constructor(
                     displayName = user.displayName,
                 )
             accounts.save(account, login.appPassword)
-            val session = session(account, login.appPassword, capabilities.pollInterval)
+            val session = session(account, login.appPassword, capabilities)
             mutableState.value = AccountState.LoggedIn(session)
             scope.launch { session.sync() }
         }
@@ -160,16 +161,19 @@ class Minnodo internal constructor(
         }
     }
 
+    /** The session of an account; the capabilities are known right after logging in, else after the first sync. */
     private fun session(
         account: Account,
         appPassword: String,
-        pollIntervalSeconds: Int = 5,
+        capabilities: Capabilities? = null,
     ) = Session(
         account = account,
         api = MinnodoApi(http, ApiLogin(account.server, account.loginName, appPassword)),
         local = RoomStore(openDatabase(account)),
+        files = AttachmentFiles.of(context, account.id),
         onUnauthorized = ::onUnauthorized,
-        pollIntervalSeconds = pollIntervalSeconds,
+        pollIntervalSeconds = capabilities?.pollInterval ?: Capabilities().pollInterval,
+        maxAttachmentSize = capabilities?.maxAttachmentSize?.takeIf { it > 0 } ?: Session.DEFAULT_MAX_ATTACHMENT_SIZE,
         blockedByLocalNetwork = { localNetwork.isNeededFor(account.server) },
     )
 
@@ -189,6 +193,7 @@ class Minnodo internal constructor(
     private suspend fun forget(account: Account) {
         accounts.appPassword()?.let { deleteAppPassword(MinnodoApi(http, ApiLogin(account.server, account.loginName, it))) }
         context.deleteDatabase(account.databaseName)
+        withContext(Dispatchers.IO) { AttachmentFiles.of(context, account.id).deleteAll() }
         accounts.remove()
     }
 

@@ -54,6 +54,7 @@ import nu.vandael.minnodo.ui.tasks.ListScreen
 import nu.vandael.minnodo.ui.tasks.SmartListScreen
 import nu.vandael.minnodo.ui.tasks.TaskActions
 import nu.vandael.minnodo.ui.tasks.TaskScreen
+import nu.vandael.minnodo.ui.tasks.fileProblemMessage
 
 /** The screens, as entries of the back stack. */
 @Serializable
@@ -113,6 +114,10 @@ internal fun MainScreen(
     LaunchedEffect(session) {
         session.problems.collect { if (it == Problem.REJECTED) snackbar.showSnackbar(rejected) }
     }
+    val context = LocalContext.current
+    LaunchedEffect(session, context) {
+        session.refusedFiles.collect { snackbar.showSnackbar(fileProblemMessage(context, it.name, it.problem, session.maxAttachmentSize)) }
+    }
 
     // What the start screen opens replaces what it opened before.
     val open = { key: NavKey ->
@@ -136,7 +141,6 @@ internal fun MainScreen(
         if (index >= 0) while (backStack.size > index) backStack.removeAt(backStack.lastIndex)
     }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val licenses = remember(context) { licensesResource(context) }
     val deleted = stringResource(R.string.minnodo_task_deleted)
     val undo = stringResource(R.string.minnodo_undo)

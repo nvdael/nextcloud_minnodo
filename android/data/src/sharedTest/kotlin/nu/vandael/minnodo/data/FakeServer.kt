@@ -61,6 +61,12 @@ class FakeServer : Closeable {
     /** The invite links by their token; another token gets 404. */
     val invites = ConcurrentHashMap<String, Invite>()
 
+    /** The statuses that uploads get, in order; 200 when none are queued. */
+    val uploadStatuses = ConcurrentLinkedQueue<Int>()
+
+    /** The files that `GET /attachments/{id}/content` returns, by attachment ID; another gets 404. */
+    val files = ConcurrentHashMap<String, ByteArray>()
+
     /** The batches the app sent. */
     val batches = CopyOnWriteArrayList<List<Mutation>>()
 
@@ -196,6 +202,12 @@ class FakeServer : Closeable {
                     else -> ocs(MinnodoJson.encodeToJsonElement(Invite.serializer(), invite))
                 }
             }
+            request.method == "POST" && path.startsWith("$API/tasks/") && path.endsWith("/attachments") -> {
+                val status = uploadStatuses.poll() ?: 200
+                if (status == 200) ocs(JsonObject(emptyMap())) else error(status)
+            }
+            path.startsWith("$API/attachments/") && path.endsWith("/content") ->
+                files[path.split('/')[8]]?.let { MockResponse.Builder().code(200).body(okio.Buffer().write(it)).build() } ?: error(404)
             // Adding and removing members, leaving, stopping sharing, and the invite link.
             path.startsWith("$API/lists/") -> {
                 keep()

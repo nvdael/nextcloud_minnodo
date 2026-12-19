@@ -40,6 +40,9 @@ class Overview(
     private val stepCounts by lazy { Lists.stepCounts(view.steps.values) }
     private val openCounts by lazy { view.tasks.values.filter { it.completedAt == null }.groupingBy { it.listId }.eachCount() }
     private val tasksWithFiles by lazy { view.attachments.values.mapTo(HashSet()) { it.taskId } }
+    private val attachmentsByTask by lazy {
+        view.attachments.values.sortedWith(compareBy<Attachment>({ it.createdAt }, { it.id })).groupBy { it.taskId }
+    }
     private val membersByList by lazy {
         view.members.values
             .filter { it.state == "member" }
@@ -139,6 +142,9 @@ class Overview(
 
     /** Whether a task has files attached. */
     fun hasAttachments(taskId: String): Boolean = taskId in tasksWithFiles
+
+    /** The files of a task, the oldest first. */
+    fun attachmentsOf(taskId: String): List<Attachment> = attachmentsByTask[taskId].orEmpty()
 
     /** Whether a task is in the user's My Day today. */
     fun isInMyDay(taskId: String): Boolean = SmartLists.isInMyDay(view.taskPrefs[taskId], today)

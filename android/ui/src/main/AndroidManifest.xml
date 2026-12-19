@@ -31,5 +31,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Hands the files of tasks to the app that opens them (docs/android.md#attachments). -->
+        <provider
+            android:name=".tasks.MinnodoFileProvider"
+            android:authorities="${applicationId}.minnodo.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/minnodo_file_paths" />
+        </provider>
     </application>
 </manifest>

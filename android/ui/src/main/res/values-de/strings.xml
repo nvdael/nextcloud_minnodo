@@ -240,6 +240,16 @@
     <string name="minnodo_created_by">Erstellt von %1$s am %2$s</string>
     <string name="minnodo_completed_on">Erledigt am %1$s</string>
     <string name="minnodo_completed_by">Erledigt von %1$s am %2$s</string>
+    <string name="minnodo_add_file">Datei hinzufügen</string>
+    <string name="minnodo_adding_file">Wird hinzugefügt…</string>
+    <string name="minnodo_open_file">Öffnen</string>
+    <string name="minnodo_delete_file">Datei löschen</string>
+    <string name="minnodo_file_too_large">„%1$s“ ist größer als %2$s.</string>
+    <string name="minnodo_file_quota_exceeded">„%1$s“ passt nicht in den Platz für deine Dateien.</string>
+    <string name="minnodo_file_not_added">„%1$s“ konnte nicht hinzugefügt werden.</string>
+    <string name="minnodo_file_not_opened">„%1$s“ konnte nicht geöffnet werden.</string>
+    <string name="minnodo_file_no_app">Keine App auf diesem Telefon kann „%1$s“ öffnen.</string>
+    <string name="minnodo_no_file_picker">Keine App auf diesem Telefon kann Dateien auswählen.</string>
     <plurals name="minnodo_steps_full">
         <item quantity="one">Eine Aufgabe hat höchstens %d Schritt.</item>
         <item quantity="other">Eine Aufgabe hat höchstens %d Schritte.</item>

@@ -133,7 +133,11 @@ class OverviewTest {
                 lists = mapOf("l1" to aList("l1", isDefault = true), "l2" to aList("l2", ownerId = "bram")),
                 tasks = mapOf("t1" to aTask("t1", "l1"), "t2" to aTask("t2", "l1")),
                 steps = listOf(aStep("s1", "t1", done = true).copy(position = "a1"), aStep("s2", "t1").copy(position = "a0")).associateBy { it.id },
-                attachments = mapOf("f1" to anAttachment("f1", "t1")),
+                attachments =
+                listOf(
+                    anAttachment("f2", "t1").copy(createdAt = "2026-12-14T10:00:00.000Z"),
+                    anAttachment("f1", "t1").copy(createdAt = "2026-12-14T09:00:00.000Z"),
+                ).associateBy { it.id },
                 people = mapOf("bram" to "Bram"),
             )
         val overview = overviewOf(view)
@@ -144,6 +148,9 @@ class OverviewTest {
         assertNull(overview.stepCount("t2"))
         assertTrue(overview.hasAttachments("t1"))
         assertFalse(overview.hasAttachments("t2"))
+        // The oldest first.
+        assertEquals(listOf("f1", "f2"), overview.attachmentsOf("t1").map { it.id })
+        assertEquals(emptyList<Attachment>(), overview.attachmentsOf("t2"))
         assertEquals("Bram", overview.personName("bram"))
         assertEquals("carl", overview.personName("carl"))
     }

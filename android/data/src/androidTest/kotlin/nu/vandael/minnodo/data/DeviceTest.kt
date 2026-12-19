@@ -54,6 +54,7 @@ class DeviceTest {
     fun clean() {
         preferences.edit().clear().commit()
         context.databaseList().filter { it.startsWith("minnodo-") }.forEach { context.deleteDatabase(it) }
+        AttachmentFiles.of(context, account.id).deleteAll()
     }
 
     @After
@@ -65,6 +66,7 @@ class DeviceTest {
         account = account,
         api = MinnodoApi(http, server.loginFor()),
         local = RoomStore(open(name)),
+        files = AttachmentFiles.of(context, account.id),
         onUnauthorized = {},
         sendDelayMillis = 600_000,
     )

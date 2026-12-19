@@ -33,7 +33,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -43,6 +45,9 @@ class ActionsTest {
     private val server = FakeServer()
     private val local = MemoryStore()
     private val defaultList = list("l1").copy(name = "Tasks", isDefault = true)
+
+    @get:Rule
+    val temp = TemporaryFolder()
 
     @After
     fun closeServer() = server.close()
@@ -54,6 +59,7 @@ class ActionsTest {
             account = Account("a1", server.address, "anna", "anna", "Anna"),
             api = MinnodoApi(minnodoHttpClient("Minnodo Test (Android)"), server.loginFor()),
             local = local,
+            files = AttachmentFiles(temp.newFolder(), temp.newFolder()),
             onUnauthorized = {},
             now = { NOW },
             sendDelayMillis = 600_000,
