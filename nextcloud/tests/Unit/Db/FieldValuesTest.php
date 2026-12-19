@@ -9,6 +9,7 @@ use OCA\Minnodo\Db\Kind;
 use OCA\Minnodo\Db\RepeatRule;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Sync\Rejected;
+use OCA\Minnodo\Tests\TestData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -71,6 +72,10 @@ final class FieldValuesTest extends TestCase {
 			'timestamp without zone' => ['completedAt', '2026-12-14T09:30:00', 'invalid'],
 			'position with a dash' => ['position', 'a-1', 'invalid'],
 			'position too long' => ['position', str_repeat('a', Kind::MAX_POSITION_LENGTH + 1), 'limit'],
+			'position shorter than its integer part' => ['position', 'zz', 'invalid'],
+			'position with a fraction ending in 0' => ['position', 'a00', 'invalid'],
+			'position starting with a digit' => ['position', '0a', 'invalid'],
+			'position of the smallest integer' => ['position', 'A' . str_repeat('0', 26), 'invalid'],
 			'list ID not a UUID' => ['listId', 'groceries', 'invalid'],
 			'repeat as text' => ['repeat', 'weekly', 'invalid'],
 			'repeat interval zero' => ['repeat', ['frequency' => 'daily', 'interval' => 0], 'invalid'],
@@ -81,6 +86,18 @@ final class FieldValuesTest extends TestCase {
 			'category twice' => ['categories', ['Shop', 'shop'], 'invalid'],
 			'too many categories' => ['categories', array_map(fn (int $i): string => "c$i", range(1, Categories::MAX_COUNT + 1)), 'limit'],
 		];
+	}
+
+	/**
+	 * Every key the clients make is accepted, from the shared cases (docs/data-model.md#positions).
+	 */
+	public function testPositionKeysOfTheClientsAreAccepted(): void {
+		$cases = TestData::load('positions')['cases'] ?? null;
+		$keys = is_array($cases) ? array_values(array_filter(array_column($cases, 'key'), 'is_string')) : [];
+		$this->assertNotEmpty($keys);
+		foreach ($keys as $key) {
+			$this->assertSame(['position' => $key], Tables::tasks()->check(['position' => $key]), $key);
+		}
 	}
 
 	public function testThemesAreAColourOrABackground(): void {

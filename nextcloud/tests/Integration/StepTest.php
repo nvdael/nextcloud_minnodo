@@ -127,7 +127,7 @@ final class StepTest extends SyncTestCase {
 				'op' => 'upsert',
 				'id' => self::newId(),
 				'clock' => self::T + 10 + $i,
-				'fields' => ['taskId' => $taskId, 'title' => "Step $i", 'position' => 'a' . $i],
+				'fields' => ['taskId' => $taskId, 'title' => "Step $i", 'position' => sprintf('c%03d', $i)],
 			];
 		}
 		$results = $this->mutations->apply(self::ANNA, self::DEVICE_A, $mutations);
@@ -138,7 +138,7 @@ final class StepTest extends SyncTestCase {
 		// A deleted step makes room for another.
 		$this->assertApplied($this->send(self::ANNA, 'step', 'delete', $mutations[0]['id'], self::T + 200));
 		$this->makeStep(self::ANNA, $taskId, 'One more', [], self::T + 210);
-		$this->assertRejected('limit', $this->send(self::ANNA, 'step', 'upsert', self::newId(), self::T + 220, ['taskId' => $taskId, 'title' => 'Too many', 'position' => 'z0']));
+		$this->assertRejected('limit', $this->send(self::ANNA, 'step', 'upsert', self::newId(), self::T + 220, ['taskId' => $taskId, 'title' => 'Too many', 'position' => 'd0000']));
 	}
 
 	public function testATaskThatMovesBringsItsStepsToTheMembersOfItsNewList(): void {

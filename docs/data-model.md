@@ -261,6 +261,8 @@ makes a key between theirs; no other item changes. This is the "fractional index
   in `0`. The first key is `a0`; adding at the end counts up (`a1`, `a2`, … `az`, `b00`), so a long
   list keeps short keys.
 - When two devices make the same key, the item with the lower ID comes first.
+- The server refuses a key that this algorithm cannot make, such as `zz` (shorter than its integer
+  part) or `a00` (a fraction ending in `0`): a client cannot place anything next to it.
 - The algorithm is implemented in TypeScript and Kotlin, and both are tested against the same
   cases in `testdata/positions.json`.
 - A list that was never moved has no position. When the user drags an item in among such lists,

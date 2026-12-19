@@ -221,6 +221,27 @@ enum Kind {
 		if (strlen($value) > self::MAX_POSITION_LENGTH) {
 			throw Rejected::limit($field->name . ' has at most ' . self::MAX_POSITION_LENGTH . ' characters');
 		}
+		if (!self::isPositionKey($value)) {
+			throw Rejected::invalid($field->name . ' must be a position key as fractional indexing makes it');
+		}
 		return $value;
+	}
+
+	/**
+	 * Whether a key of 0-9, A-Z and a-z is made as the clients make them: an integer part whose first
+	 * letter gives its length, then a fraction that does not end in 0 (docs/data-model.md#positions).
+	 * The clients cannot place anything next to another key.
+	 */
+	private static function isPositionKey(string $key): bool {
+		$head = ord($key[0]);
+		$length = match (true) {
+			$head >= ord('a') && $head <= ord('z') => $head - ord('a') + 2,
+			$head >= ord('A') && $head <= ord('Z') => ord('Z') - $head + 2,
+			default => 0,
+		};
+		return $length > 0
+			&& strlen($key) >= $length
+			&& $key !== 'A' . str_repeat('0', 26)
+			&& !str_ends_with(substr($key, $length), '0');
 	}
 }

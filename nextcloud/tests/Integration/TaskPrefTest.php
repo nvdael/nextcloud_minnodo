@@ -43,15 +43,15 @@ final class TaskPrefTest extends SyncTestCase {
 
 		// An older change loses, a newer one wins, each field on its own.
 		$this->assertIgnored($this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 10, ['myDayDate' => '2025-12-13'], self::DEVICE_B));
-		$this->assertApplied($this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 15, ['myDayDate' => '2025-12-13', 'myDayPosition' => 'b0'], self::DEVICE_B));
+		$this->assertApplied($this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 15, ['myDayDate' => '2025-12-13', 'myDayPosition' => 'b00'], self::DEVICE_B));
 		$pref = $this->syncAs(self::ANNA)['taskPrefs'][0];
 		$this->assertSame('2025-12-14', $pref['myDayDate']);
-		$this->assertSame('b0', $pref['myDayPosition']);
+		$this->assertSame('b00', $pref['myDayPosition']);
 
 		$this->assertApplied($this->send(self::ANNA, 'taskPref', 'upsert', $taskId, self::T + 30, ['myDayDate' => null]));
 		$pref = $this->syncAs(self::ANNA)['taskPrefs'][0];
 		$this->assertNull($pref['myDayDate']);
-		$this->assertSame('b0', $pref['myDayPosition']);
+		$this->assertSame('b00', $pref['myDayPosition']);
 	}
 
 	public function testOnlyTasksInTheUsersListsCanHaveThem(): void {
