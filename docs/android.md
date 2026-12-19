@@ -251,8 +251,8 @@ and the settings. A task can be added with a due date, a reminder and a repeat, 
 into place and deleted; its menu has all its items, and tapping it opens it with all its fields,
 its files included. The lists and smart lists can be sorted, My Day has its suggestions and Planned
 its filter. Lists and groups can be dragged into place, and their menus have all their items.
-Reminders ring on time, with a button that completes the task, and the app syncs in the
-background and tells what others do in shared lists.
+Reminders ring on time, with a button that completes the task, the app syncs in the background
+and tells what others do in shared lists, and the widget shows a list on the home screen.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -323,9 +323,14 @@ background and tells what others do in shared lists.
 
 ## Widget, sharing and shortcuts
 
-- **Widget** (Glance): shows one list or smart list (My Day by default), chosen when it is placed;
-  checkboxes complete tasks, the "+" opens the add-task screen, tapping a task opens it. It reads
-  the local database and is refreshed after each change and sync.
+- **Widget** (Glance): shows the open tasks of one list or smart list, in the order of its screen.
+  When it is placed, a screen chooses which: the smart lists the user shows (not *Completed*),
+  then the lists, with My Day chosen to begin with; the widget's own settings open it again. A
+  list that is gone or was left makes way for My Day. A checkbox completes a task and sends it as
+  soon as there is a network; tapping a task opens it; the title opens the list; the "+" opens the
+  list with its bar to add a task ready, keyboard open. It reads the local database, follows every
+  change while it shows, and is refreshed after each change and sync, and when the day changes
+  (at the latest with the next sync in the background).
 - **Sharing to the app**: text shared from another app (`ACTION_SEND`, `text/plain`) opens a small
   sheet to add a task, with the first line as title and the rest as note, and a choice of list
   (default *Tasks*).
@@ -407,13 +412,13 @@ server's name leads to an address there. Most users never see the question.
   `MockWebServer`), with the database replaced by one in memory. What needs Android itself, such
   as Room, the Keystore and logging in and out, is tested by instrumented tests on an emulator or
   a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
-- **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples and
-  which reminders get an alarm;
+- **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples,
+  which reminders get an alarm and which tasks a widget shows;
   instrumented tests of what does, such as finding the emoji at the start of a list's name (with
   the same cases as the web client) and opening a file through the `FileProvider`; and Compose UI
   tests of the main screens against the fake server of `data`, logged in as the app is: they open
   a list and a task, and change its title, steps, note and assignee, show and delete its files,
-  and delete it.
+  and delete it, and open a list ready to add a task, as the widget does.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

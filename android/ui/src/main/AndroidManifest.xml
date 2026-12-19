@@ -55,6 +55,28 @@
             </intent-filter>
         </receiver>
 
+        <!-- The widget and the screen that chooses its list (docs/android.md#widget-sharing-and-shortcuts). -->
+        <receiver
+            android:name=".widget.TaskWidgetReceiver"
+            android:exported="true"
+            android:label="@string/minnodo_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/minnodo_task_widget" />
+        </receiver>
+        <activity
+            android:name=".widget.TaskWidgetSetup"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- Hands the files of tasks to the app that opens them (docs/android.md#attachments). -->
         <provider
             android:name=".tasks.MinnodoFileProvider"

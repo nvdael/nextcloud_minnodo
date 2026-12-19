@@ -25,8 +25,10 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -162,19 +164,41 @@ internal fun MainScreen(
 
     // What a notification, the widget or a shortcut opened the app for, once the data is read.
     val pending by destination.collectAsStateWithLifecycle()
-    LaunchedEffect(pending, status.loaded) {
+    // The list whose bar to add a task is to get the focus, as for the widget's "+".
+    var adding by remember { mutableStateOf<NavKey?>(null) }
+    LaunchedEffect(pending, status, overview) {
         val target = pending ?: return@LaunchedEffect
         if (!status.loaded) return@LaunchedEffect
-        when (target) {
-            is Destination.OfTask ->
-                overview.task(target.taskId)?.let { task ->
-                    open(ListKey(task.listId))
-                    openTask(task.id)
+        val found =
+            when (target) {
+                is Destination.OfTask -> {
+                    val task = overview.task(target.taskId)
+                    if (task != null) {
+                        open(ListKey(task.listId))
+                        openTask(task.id)
+                    }
+                    task != null
                 }
 
-            is Destination.OfList -> if (overview.list(target.listId) != null) open(ListKey(target.listId))
-        }
-        destination.value = null
+                is Destination.OfList -> {
+                    val found = overview.list(target.listId) != null
+                    if (found) {
+                        open(ListKey(target.listId))
+                        if (target.adding) adding = ListKey(target.listId)
+                    }
+                    found
+                }
+
+                is Destination.OfSmartList -> {
+                    open(SmartListKey(target.smartList))
+                    if (target.adding) adding = SmartListKey(target.smartList)
+                    true
+                }
+            }
+        // What is not there yet may come with the first sync, as after logging in. Once that has gone
+        // through and the overview shows what it brought, or without a connection, it is not coming.
+        val settled = (status.complete && overview.view === session.view.value) || status.offline
+        if (found || settled) destination.value = null
     }
     val now = System.currentTimeMillis()
     val hasReminder =
@@ -213,10 +237,29 @@ internal fun MainScreen(
                     )
                 }
                 entry<ListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                    ListScreen(session, overview, actions, key.listId, showBack = !twoPanes, onBack = { close(key) }, onShare = { openShare(key.listId) })
+                    ListScreen(
+                        session,
+                        overview,
+                        actions,
+                        key.listId,
+                        showBack = !twoPanes,
+                        onBack = { close(key) },
+                        onShare = { openShare(key.listId) },
+                        focusAddBar = adding == key,
+                        onAddBarFocused = { adding = null },
+                    )
                 }
                 entry<SmartListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                    SmartListScreen(session, overview, actions, key.smartList, showBack = !twoPanes, onBack = { close(key) })
+                    SmartListScreen(
+                        session,
+                        overview,
+                        actions,
+                        key.smartList,
+                        showBack = !twoPanes,
+                        onBack = { close(key) },
+                        focusAddBar = adding == key,
+                        onAddBarFocused = { adding = null },
+                    )
                 }
                 entry<SearchKey>(metadata = ListDetailSceneStrategy.detailPane()) {
                     SearchScreen(overview, actions, onBack = { close(SearchKey) })

@@ -285,6 +285,10 @@
     <string name="minnodo_event_member_joined">%1$s ist %2$s beigetreten</string>
     <string name="minnodo_event_task_assigned">%1$s hat dir „%2$s“ zugewiesen</string>
     <string name="minnodo_event_list_shared">%1$s hat %2$s mit dir geteilt</string>
+    <string name="minnodo_widget_name">Aufgabenliste</string>
+    <string name="minnodo_widget_description">Eine Liste deiner Wahl, mit Kästchen zum Abhaken und einer Schaltfläche, um eine Aufgabe hinzuzufügen</string>
+    <string name="minnodo_widget_choose">Wähle eine Liste</string>
+    <string name="minnodo_widget_log_in">Melde dich an, um hier deine Aufgaben zu sehen.</string>
     <string name="minnodo_setting_nextcloud_notifications">Auch über Nextcloud-Benachrichtigungen</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Zeige Erinnerungen und Aktivität in geteilten Listen auch in den Benachrichtigungen von Nextcloud, im Web und in den Apps von Nextcloud.</string>
     <string name="minnodo_no_categories">Du hast noch keine Kategorien.</string>

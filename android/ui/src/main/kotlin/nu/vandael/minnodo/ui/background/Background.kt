@@ -25,13 +25,16 @@ import nu.vandael.minnodo.data.AccountState
 import nu.vandael.minnodo.data.Minnodo
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.data.setCompleted
+import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.Settings
+import nu.vandael.minnodo.ui.widget.TaskWidget
 
 /**
  * What the app does outside its screens (docs/android.md#reminders): it keeps the alarms of the
- * reminders in step with the data, after every change and sync, and takes away the reminders of
- * tasks completed or deleted elsewhere. It runs as long as the app's process, once the activity,
- * an alarm, a notification or Android after a reboot has started it.
+ * reminders and the widgets in step with the data, after every change and sync, takes away the
+ * reminders of tasks completed or deleted elsewhere, and shows what others did. It runs as long as
+ * the app's process, once the activity, an alarm, a notification, a widget or Android after a
+ * reboot has started it.
  */
 internal object Background {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -64,7 +67,8 @@ internal object Background {
                             .distinctUntilChanged()
                             .collect { if (it) SyncWorker.sendSoon(app) }
                     }
-                    combine(session.view, session.events, session.status.map { it.loaded && !it.syncing }.distinctUntilChanged()) { _, _, ready -> ready }
+                    // The overview also changes at midnight, which My Day in a widget follows.
+                    combine(session.overview, session.events, session.status.map { it.loaded && !it.syncing }.distinctUntilChanged()) { _, _, ready -> ready }
                         .filter { it }
                         .debounce(UPDATE_DELAY_MILLIS)
                         .collect { update(app, session) }
@@ -86,15 +90,17 @@ internal object Background {
         update(context.applicationContext, session)
     }
 
-    // The events of the session that have been shown; only used while updating.
+    // The events of the session that have been shown, and the overview the widgets last got; only used while updating.
     private var notifiedSession: Session? = null
     private var notifiedSeq = 0L
+    private var widgetOverview: Overview? = null
 
     private suspend fun update(
         context: Context,
         session: Session,
     ) = updating.withLock {
-        val view = session.view.value
+        val overview = session.overview.value
+        val view = overview.view
         val settings = Settings.of(view.settings)
         if (notifiedSession !== session) {
             notifiedSession = session
@@ -107,6 +113,10 @@ internal object Background {
             Notifications.removeStale(context, view)
             if (settings.sharedListActivity && fresh.isNotEmpty()) Notifications.showActivity(context, view, fresh)
         }
+        if (overview !== widgetOverview) {
+            widgetOverview = overview
+            TaskWidget.refresh(context)
+        }
     }
 
     private suspend fun clear(context: Context) = updating.withLock {
@@ -115,6 +125,8 @@ internal object Background {
             Alarms.cancelAll(context)
             Notifications.cancelAll(context)
         }
+        widgetOverview = null
+        TaskWidget.refresh(context)
     }
 
     /** Runs work of a receiver in the background, as long as Android allows it one. */

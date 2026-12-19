@@ -50,6 +50,8 @@ internal fun ListScreen(
     showBack: Boolean,
     onBack: () -> Unit,
     onShare: () -> Unit,
+    focusAddBar: Boolean = false,
+    onAddBarFocused: () -> Unit = {},
 ) {
     val list = overview.list(listId)
     if (list == null) {
@@ -104,7 +106,14 @@ internal fun ListScreen(
                 )
             }
         },
-        addBar = { AddTaskBar(overview, onAdd = { title, extras -> scope.launch { session.addTask(listId, title, extras) } }) },
+        addBar = {
+            AddTaskBar(
+                overview,
+                onAdd = { title, extras -> scope.launch { session.addTask(listId, title, extras) } },
+                focus = focusAddBar,
+                onFocused = onAddBarFocused,
+            )
+        },
         listState = listState,
     ) {
         if (sortBy == SortBy.MANUAL) {

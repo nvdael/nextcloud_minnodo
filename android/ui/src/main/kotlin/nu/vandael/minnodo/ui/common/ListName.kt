@@ -1,5 +1,6 @@
 package nu.vandael.minnodo.ui.common
 
+import android.content.Context
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
@@ -41,3 +42,9 @@ internal fun listName(list: TaskList): ListName {
     val default = stringResource(R.string.minnodo_list_default)
     return remember(list.isDefault, list.name, default) { if (list.isDefault) ListName(null, default) else splitEmoji(list.name) }
 }
+
+/** As [listName], outside the screens, as in the widget. */
+internal fun listName(
+    context: Context,
+    list: TaskList,
+): ListName = if (list.isDefault) ListName(null, context.getString(R.string.minnodo_list_default)) else splitEmoji(list.name)

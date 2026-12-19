@@ -64,6 +64,8 @@ internal fun SmartListScreen(
     smartList: SmartList,
     showBack: Boolean,
     onBack: () -> Unit,
+    focusAddBar: Boolean = false,
+    onAddBarFocused: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     // The headings folded shut, and whether My Day's completed tasks are folded open; on this device only.
@@ -98,7 +100,14 @@ internal fun SmartListScreen(
         if (smartList == SmartList.COMPLETED) {
             null
         } else {
-            { AddTaskBar(overview, onAdd = { title, extras -> scope.launch { session.addTaskInSmartList(smartList, title, extras) } }) }
+            {
+                AddTaskBar(
+                    overview,
+                    onAdd = { title, extras -> scope.launch { session.addTaskInSmartList(smartList, title, extras) } },
+                    focus = focusAddBar,
+                    onFocused = onAddBarFocused,
+                )
+            }
         },
         listState = listState,
     ) {

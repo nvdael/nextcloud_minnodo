@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import nu.vandael.minnodo.data.FakeServer
@@ -48,6 +49,7 @@ import nu.vandael.minnodo.model.Snapshot
 import nu.vandael.minnodo.model.Step
 import nu.vandael.minnodo.model.Task
 import nu.vandael.minnodo.model.TaskList
+import nu.vandael.minnodo.ui.Destination
 import nu.vandael.minnodo.ui.LoggedIn
 import nu.vandael.minnodo.ui.R
 import nu.vandael.minnodo.ui.theme.MinnodoTheme
@@ -112,6 +114,17 @@ class MainScreenTest {
         compose.onNodeWithText(text(R.string.minnodo_add_to_my_day)).assertIsDisplayed()
         // In a shared list it says who.
         compose.onNodeWithText(text(R.string.minnodo_created_by, "Anna", ""), substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun opensAListReadyToAddATaskAsTheWidgetDoes() {
+        val destination = MutableStateFlow<Destination?>(Destination.OfList(WORK.id, adding = true))
+        compose.setContent { MinnodoTheme { MainScreen(account.session, onLogOut = {}, destination = destination) } }
+        waitFor { shows(hasSetTextAction() and isFocused()) }
+        compose.onNode(hasSetTextAction() and isFocused()).performTextInput("Book a room")
+        compose.onNode(isFocused()).performImeAction()
+        waitFor { account.sent { it.fields?.get("title") == JsonPrimitive("Book a room") && it.fields?.get("listId") == JsonPrimitive(WORK.id) } }
+        assertEquals(null, destination.value)
     }
 
     @Test
