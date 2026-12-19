@@ -139,7 +139,7 @@ internal fun TaskItem(
     }
 
     if (pickingDate) {
-        DueDateDialog(task.dueDate, overview.today, onPick = { actions.setDueDate(task.id, it) }, onDismiss = { pickingDate = false })
+        DueDateDialog(task.dueDate, overview.today, overview.firstDayOfWeek, onPick = { actions.setDueDate(task.id, it) }, onDismiss = { pickingDate = false })
     }
     if (confirming) {
         ConfirmDialog(

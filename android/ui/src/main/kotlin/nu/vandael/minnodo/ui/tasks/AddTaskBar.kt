@@ -128,6 +128,7 @@ internal fun AddTaskBar(
                         DueDateMenu(
                             dueDate = due,
                             today = overview.today,
+                            firstDayOfWeek = overview.firstDayOfWeek,
                             label = if (due == null) stringResource(R.string.minnodo_add_due_date) else stringResource(R.string.minnodo_due_on, dateLabel(due, overview.today)),
                             onChange = { dueDate = it },
                             showLabel = due != null,
@@ -138,6 +139,7 @@ internal fun AddTaskBar(
                         ReminderMenu(
                             reminderAt = reminder,
                             timeZone = overview.timeZone,
+                            firstDayOfWeek = overview.firstDayOfWeek,
                             label =
                             if (reminder == null) {
                                 stringResource(R.string.minnodo_remind_me)

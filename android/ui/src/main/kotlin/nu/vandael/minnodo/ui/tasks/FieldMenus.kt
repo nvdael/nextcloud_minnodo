@@ -16,6 +16,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +68,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.IllformedLocaleException
+import java.util.Locale
 
 /*
  * The menus that set a task's due date, reminder and repeat, each with the button that opens it.
@@ -81,6 +84,22 @@ import java.time.ZonedDateTime
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
+/** The days of the week as the Unicode extension `fw` names them, from Sunday, as Nextcloud counts. */
+private val WEEK_STARTS = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
+
+/**
+ * [locale] with its weeks starting on [firstDayOfWeek], 0 for Sunday, through the Unicode
+ * extension `fw`. Android follows it from Android 14; before that the weeks start as in [locale].
+ */
+internal fun weekLocale(
+    locale: Locale,
+    firstDayOfWeek: Int,
+): Locale = try {
+    Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("fw", WEEK_STARTS[firstDayOfWeek.mod(WEEK_STARTS.size)]).build()
+} catch (_: IllformedLocaleException) {
+    locale
+}
+
 /** The periods of a custom repeat, as To Do names them. */
 private val PERIODS =
     listOf(
@@ -90,11 +109,16 @@ private val PERIODS =
         "yearly" to R.string.minnodo_years,
     )
 
-/** The menu that sets a due date: To Do's choices Today, Tomorrow, Next week and Pick a date (docs/spec.md#adding-a-task). */
+/**
+ * The menu that sets a due date: To Do's choices Today, Tomorrow, Next week and Pick a date (docs/spec.md#adding-a-task).
+ *
+ * @param firstDayOfWeek the user's first day of the week in Nextcloud, 0 for Sunday, for the calendar
+ */
 @Composable
 internal fun DueDateMenu(
     dueDate: String?,
     today: String,
+    firstDayOfWeek: Int,
     label: String,
     onChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -125,7 +149,7 @@ internal fun DueDateMenu(
             if (removable && dueDate != null) MenuItem(R.string.minnodo_remove_due_date, R.drawable.minnodo_ic_remove_due, onClick = choose(null))
         }
     }
-    if (picking) DueDateDialog(dueDate, today, onPick = onChange, onDismiss = { picking = false })
+    if (picking) DueDateDialog(dueDate, today, firstDayOfWeek, onPick = onChange, onDismiss = { picking = false })
 }
 
 /**
@@ -139,6 +163,7 @@ internal fun DueDateMenu(
 internal fun ReminderMenu(
     reminderAt: String?,
     timeZone: String,
+    firstDayOfWeek: Int,
     label: String,
     onChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -174,7 +199,7 @@ internal fun ReminderMenu(
     }
     if (picking) {
         // Starts at the reminder there is, or else at the first of To Do's choices.
-        ReminderDialog(reminderAt ?: choices.laterToday ?: choices.tomorrow, timeZone, onPick = onChange, onDismiss = { picking = false })
+        ReminderDialog(reminderAt ?: choices.laterToday ?: choices.tomorrow, timeZone, firstDayOfWeek, onPick = onChange, onDismiss = { picking = false })
     }
 }
 
@@ -277,17 +302,20 @@ internal fun MenuItem(
 /**
  * Asks for a due date in a calendar, starting at the task's or today.
  *
+ * @param firstDayOfWeek the user's first day of the week in Nextcloud, 0 for Sunday
  * @param onPick called with the date as YYYY-MM-DD
  */
 @Composable
 internal fun DueDateDialog(
     dueDate: String?,
     today: String,
+    firstDayOfWeek: Int,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     DateDialog(
         LocalDate.parse(dueDate ?: today),
+        firstDayOfWeek,
         onPick = {
             onPick(it.toString())
             onDismiss()
@@ -296,15 +324,20 @@ internal fun DueDateDialog(
     )
 }
 
-/** Asks for a date in a calendar, starting at [start]. */
+/**
+ * Asks for a date in a calendar, starting at [start]. The weeks start on the user's first day of
+ * the week in Nextcloud, as on the web, not on the phone's.
+ */
 @Composable
 private fun DateDialog(
     start: LocalDate,
+    firstDayOfWeek: Int,
     onPick: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val locale = weekLocale(LocalLocale.current.platformLocale, firstDayOfWeek)
     // The picker counts in milliseconds since 1970 at midnight UTC.
-    val state = rememberDatePickerState(initialSelectedDateMillis = start.toEpochDay() * MILLIS_PER_DAY)
+    val state = remember(locale) { DatePickerState(locale, initialSelectedDateMillis = start.toEpochDay() * MILLIS_PER_DAY) }
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -329,6 +362,7 @@ private fun DateDialog(
 private fun ReminderDialog(
     start: String,
     timeZone: String,
+    firstDayOfWeek: Int,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -337,7 +371,7 @@ private fun ReminderDialog(
     var date by remember { mutableStateOf<LocalDate?>(null) }
     val picked = date
     if (picked == null) {
-        DateDialog(initial.toLocalDate(), onPick = { date = it }, onDismiss = onDismiss)
+        DateDialog(initial.toLocalDate(), firstDayOfWeek, onPick = { date = it }, onDismiss = onDismiss)
         return
     }
     val time = rememberTimePickerState(initial.hour, initial.minute, DateFormat.is24HourFormat(LocalContext.current))

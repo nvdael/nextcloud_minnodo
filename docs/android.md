@@ -183,7 +183,10 @@ The engine in `data` follows [sync.md](sync.md):
 
 The first day of the week comes with every sync (`firstDayOfWeek`, see [api.md](api.md#get-sync)),
 not from the phone, so it is the same as in Nextcloud. A weekly repeat set on the phone stores it
-in the rule ([`weekStart`](data-model.md#repeat-rules)).
+in the rule ([`weekStart`](data-model.md#repeat-rules)). The calendar to pick a due date or the
+date of a reminder starts its weeks on it too: the phone's locale gets it as the Unicode extension
+`fw`, which Android follows from Android 14; on Android 12 and 13 that calendar starts its weeks as
+the phone does.
 
 Only one sync runs at a time. After each sync the app reschedules alarms, updates or cancels
 notifications, and refreshes widgets.
@@ -422,7 +425,8 @@ server's name leads to an address there. Most users never see the question.
   as Room, the Keystore and logging in and out, is tested by instrumented tests on an emulator or
   a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
 - **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples,
-  which reminders get an alarm, which tasks a widget shows and how shared text becomes a task;
+  which reminders get an alarm, which tasks a widget shows, how shared text becomes a task and
+  which first day of the week the calendar gets;
   instrumented tests of what does, such as finding the emoji at the start of a list's name (with
   the same cases as the web client), opening a file through the `FileProvider` and the addresses
   that open the app from a notification, the widget or a shortcut; and Compose UI tests of the

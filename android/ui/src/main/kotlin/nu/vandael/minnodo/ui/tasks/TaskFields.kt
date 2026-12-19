@@ -154,6 +154,7 @@ private fun ReminderRow(
     ReminderMenu(
         reminderAt = reminderAt,
         timeZone = overview.timeZone,
+        firstDayOfWeek = overview.firstDayOfWeek,
         label = label,
         onChange = { actions.change { setReminder(task.id, it) } },
         modifier = Modifier.fillMaxWidth(),
@@ -184,6 +185,7 @@ private fun DueDateRow(
     DueDateMenu(
         dueDate = due,
         today = overview.today,
+        firstDayOfWeek = overview.firstDayOfWeek,
         label = label,
         onChange = { actions.setDueDate(task.id, it) },
         modifier = Modifier.fillMaxWidth(),
