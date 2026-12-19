@@ -313,7 +313,7 @@ of the next task and of its steps, shared by the Kotlin and TypeScript tests.
 
 A theme is `color:<name>` or `background:<name>`.
 
-- **Proposed:** the colours are a fixed palette of ten names (`blue`, `purple`, `pink`, `red`,
+- **Decided:** the colours are a fixed palette of ten names (`blue`, `purple`, `pink`, `red`,
   `orange`, `yellow`, `green`, `teal`, `gray`, `brown`). Each client maps a name to colours that
   fit its platform and work in light and dark mode. Categories use the same names.
 - **Decided:** a background is a gradient or simple shapes in colours of the palette. Each
@@ -329,7 +329,7 @@ A theme is `color:<name>` or `background:<name>`.
     left; a radius is a fraction of the shorter side.
 - A client draws a palette colour lighter in light mode and darker in dark mode, so the tasks
   stay readable on any theme.
-- **Proposed:** a client that does not know a theme, such as one added in a later version, shows
+- **Decided:** a client that does not know a theme, such as one added in a later version, shows
   `color:blue`. That leaves room for other kinds later, such as uploaded images.
 - The server accepts any name of at most 50 lower-case letters, digits and hyphens that starts
   with a letter, so a new theme needs no new server. A new list gets `color:blue` when the client

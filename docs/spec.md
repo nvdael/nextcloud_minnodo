@@ -302,13 +302,13 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** My Day is yours alone. In a shared list, each member has their own My Day.
 - **Decided:** the setting *Show "Due today" tasks in My Day* adds tasks that are due today
   automatically.
-- **Proposed:** those tasks come after the tasks you added to My Day, and are not among the
+- **Decided:** those tasks come after the tasks you added to My Day, and are not among the
   suggestions. Completed, they show under My Day's completed tasks.
 - **Decided:** you can order My Day by dragging, or with the sort choices.
-- **Proposed:** dragging a task that is there because it is due today adds it to My Day, at the
+- **Decided:** dragging a task that is there because it is due today adds it to My Day, at the
   place where it is dropped.
 - **Decided:** a **Suggestions** panel helps you fill My Day.
-- **Proposed:** the suggestions, without any AI, in this order:
+- **Decided:** the suggestions, without any AI, in this order:
   1. **Overdue**: due before today.
   2. **Due today and tomorrow.**
   3. **Earlier in My Day**: tasks that were in your My Day on an earlier day and are not
@@ -317,7 +317,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
   Each group shows at most ten tasks. A task is never in two groups, and tasks already in My Day
   are left out.
-- **Proposed:** each group of suggestions shows the most relevant first: *Overdue* the latest due
+- **Decided:** each group of suggestions shows the most relevant first: *Overdue* the latest due
   date first, *Due today and tomorrow* the earliest first, *Earlier in My Day* the latest day
   first, *Recently added* the newest first. A task is in the first group it fits, even when that
   group is full.
@@ -334,16 +334,16 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** a weekly repeat keeps the first day of the week of whoever sets it, as in To Do.
   *Every n weeks* counts its weeks from that day, so every member of a shared list gets the same
   next date, whatever their own first day of the week.
-- **Proposed:** removing the due date also stops the repeat, as in To Do.
-- **Proposed:** the next task gets the same title, note, importance, categories, assignment and
+- **Decided:** removing the due date also stops the repeat, as in To Do.
+- **Decided:** the next task gets the same title, note, importance, categories, assignment and
   repeat, and the steps, all unticked. Attachments are not copied. Every user who had a reminder
   on the completed task gets one on the next task, moved by the same number of days as the due
   date. My Day is not copied.
-- **Proposed:** the next due date is the first date after the current due date that fits the
+- **Decided:** the next due date is the first date after the current due date that fits the
   rule. *Monthly* keeps the day of the month, or uses the last day of a shorter month. *Yearly*
   on 29 February uses 28 February in other years.
-- **Proposed:** making a completed repeating task active again does not remove the next one.
-- **Proposed:** when two devices complete the same task without a connection, only one next task
+- **Decided:** making a completed repeating task active again does not remove the next one.
+- **Decided:** when two devices complete the same task without a connection, only one next task
   appears. The sync protocol makes sure of that (see [sync.md](sync.md#repeating-tasks)).
 
 ## Sharing and assigning
@@ -380,7 +380,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 - **Decided:** opening an invite link while logged in to the same Nextcloud shows the list's name
   and owner, with a button to join.
-- **Proposed:** on Android, *Join a list* accepts a pasted invite link. Tapping an invite link on
+- **Decided:** on Android, *Join a list* accepts a pasted invite link. Tapping an invite link on
   the phone opens it in the browser, where the web client handles it.
 
 ### Assigning
@@ -478,8 +478,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   Nextcloud's personal settings, or else the one of their Nextcloud locale. It applies on the web
   and on Android, to *Planned* and to the calendars to pick a date, and a weekly repeat keeps the
   one of whoever set it (see [Repeating tasks](#repeating-tasks)).
-- **Decided:** these settings, as in To Do. Each is yours alone and the same on every device.
-  **Proposed:** the defaults.
+- **Decided:** these settings, as in To Do, with these defaults. Each is yours alone and the same
+  on every device.
 
   | Setting | Default |
   |---|---|
@@ -497,10 +497,10 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 - **Decided:** your categories are managed in the settings too.
 - **Decided:** the web client has To Do's setting *Show right-click menus*.
-- **Proposed:** with it on, right-clicking a task opens the task's menu where the pointer is, and
+- **Decided:** with it on, right-clicking a task opens the task's menu where the pointer is, and
   right-clicking a list, a group or a step opens its menu. In a text field the browser's own menu
   stays, for copying and pasting. With it off, the browser's menu shows everywhere.
-- **Proposed:** the theme (light or dark) follows Nextcloud on the web and the system on Android;
+- **Decided:** the theme (light or dark) follows Nextcloud on the web and the system on Android;
   there is no separate setting.
 
 ### Administrator settings
@@ -522,7 +522,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 - **Decided:** the web client is the app's page inside Nextcloud, with Nextcloud's own header,
   navigation, components and theming.
-- **Proposed:** the layout of To Do on the web, built from Nextcloud's components:
+- **Decided:** the layout of To Do on the web, built from Nextcloud's components:
   - **navigation on the left**: the smart lists, then your lists and groups, with *New list* and
     *New group* at the bottom;
   - **the list in the middle**: its name, its theme as background, the sort and list menus, the
@@ -546,7 +546,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   open. Nextcloud's setting *Disable all keyboard shortcuts*, under *Appearance and
   accessibility*, turns them off; Minnodo has no setting of its own for them. The settings list
   them.
-- **Proposed:** every list and task has its own address, so it can be bookmarked and linked to.
+- **Decided:** every list and task has its own address, so it can be bookmarked and linked to.
 - **Decided:** while the tab is open, changes by others show up within a few seconds.
 
 ## Android app
@@ -561,21 +561,21 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   security settings.
 - **Decided:** one account in the first version. Several accounts come later; the app is built
   so they can be added without rework.
-- **Proposed:** the layout of To Do on Android:
+- **Decided:** the layout of To Do on Android:
   - **a start screen** with your account at the top, the smart lists, then your lists and
     groups, and *New list* and *New group* at the bottom;
   - **a list screen** with the theme as header, the tasks, and the bar to add a task at the
     bottom;
   - **a task screen** with all fields.
-- **Proposed:** swipe a task to the right to add it to My Day or remove it, and to the left to
+- **Decided:** swipe a task to the right to add it to My Day or remove it, and to the left to
   delete it, as in To Do.
-- **Proposed:** what To Do on Android offers besides the app itself:
+- **Decided:** what To Do on Android offers besides the app itself:
   - a **widget** on the home screen showing a list of your choice (My Day by default), with
     checkboxes and a button to add a task;
   - **sharing text to the app** from another app creates a task: the first line becomes the
     title, the rest the note;
   - **shortcuts** on the app icon: *Add a task* and *My Day*.
-- **Proposed:** the app asks for permission for exact alarms so reminders are on time. Without
+- **Decided:** the app asks for permission for exact alarms so reminders are on time. Without
   it, reminders can be a few minutes late, and the settings say so.
 
 ## Nextcloud integration
@@ -618,7 +618,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   support. At the start that is 8.4 to 8.5. The lowest version goes up when PHP stops its
   security updates or a supported Nextcloud version no longer supports it.
 - **Decided:** Android 12 and later.
-- **Proposed:** the browsers Nextcloud supports.
+- **Decided:** the browsers Nextcloud supports.
 
 ## Later
 
