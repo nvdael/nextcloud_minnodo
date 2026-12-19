@@ -157,6 +157,20 @@ jobs:
     timeout-minutes: 30
     env:
       ANDROID_HOME: /opt/android-sdk
+      # Settings that fit the build into the 2 GB container: one Gradle JVM with the Kotlin
+      # compiler and KSP inside it, and at most two tasks at a time. Its heap holds at most about
+      # 500 MB of live data, but grows to its limit, so the limit is 768 MB rather than 1 GB. A
+      # smaller code cache, two JIT compiler threads and the serial collector keep the memory
+      # outside the heap small. KSP doesn't keep its processors' class loaders, which fill the
+      # metaspace. Every Gradle run gets them on its command line, which beats any
+      # gradle.properties and GRADLE_OPTS: a file in $HOME is not always where Gradle looks, and
+      # settings on the runner once left the JVM without a heap limit.
+      GRADLE_JVMARGS: >-
+        -Xmx768m -XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=128m -XX:CICompilerCount=2
+        -XX:+UseSerialGC -Dfile.encoding=UTF-8
+      GRADLE_FLAGS: >-
+        --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+        -Pksp.classloader.cache.processors=false
     steps:
       # The memory cap comes from the runner's config, not from this file. Stop if it's missing:
       # an uncapped build can starve the other services on the server.
@@ -166,6 +180,14 @@ jobs:
           echo "Memory limit: $limit"
           for dir in /opt/hostedtoolcache /root/.gradle "$ANDROID_HOME"; do
             if mountpoint -q "$dir"; then echo "$dir: volume"; else echo "$dir: not cached"; fi
+          done
+          # JVM settings already on the runner, which the command line of each Gradle run beats.
+          echo "HOME=$HOME GRADLE_USER_HOME=${GRADLE_USER_HOME:-unset}"
+          for var in GRADLE_OPTS JAVA_OPTS JAVA_TOOL_OPTIONS; do
+            if printenv "$var" >/dev/null; then echo "$var is set"; fi
+          done
+          for file in "$HOME/.gradle/gradle.properties" /root/.gradle/gradle.properties; do
+            if [ -f "$file" ]; then echo "$file: $(grep '^org.gradle.jvmargs' "$file" || echo 'no jvmargs')"; fi
           done
           case "$limit" in
             '' | *[!0-9]*)
@@ -189,32 +211,16 @@ jobs:
           mkdir -p "$ANDROID_HOME/licenses"
           printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee' > "$ANDROID_HOME/licenses/android-sdk-license"
 
-      # Overrides android/gradle.properties to fit the 2 GB container: one Gradle JVM with the
-      # Kotlin compiler and KSP inside it, and at most two tasks at a time. Its heap holds at most
-      # about 500 MB of live data, but grows to its limit, so the limit is 768 MB rather than 1 GB.
-      # A smaller code cache, two JIT compiler threads and the serial collector keep the memory
-      # outside the heap small. KSP doesn't keep its processors' class loaders, which fill the
-      # metaspace.
-      - name: Configure Gradle for CI
-        run: |
-          mkdir -p "$HOME/.gradle"
-          cat > "$HOME/.gradle/gradle.properties" <<'EOF'
-          org.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=128m -XX:CICompilerCount=2 -XX:+UseSerialGC -Dfile.encoding=UTF-8
-          org.gradle.workers.max=2
-          kotlin.compiler.execution.strategy=in-process
-          ksp.classloader.cache.processors=false
-          EOF
-
       # Building, the unit tests and lint are three Gradle runs: the unit tests run in a JVM of
       # their own, which doesn't fit next to the compilers, and lint doesn't either.
       - name: Build Minnodo Dev
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew $GRADLE_FLAGS "-Dorg.gradle.jvmargs=$GRADLE_JVMARGS" assembleDebug
 
       - name: Unit tests
         working-directory: android
-        run: ./gradlew --no-daemon test
+        run: ./gradlew $GRADLE_FLAGS "-Dorg.gradle.jvmargs=$GRADLE_JVMARGS" test
 
       - name: Lint
         working-directory: android
-        run: ./gradlew --no-daemon lintDebug ktlintCheck
+        run: ./gradlew $GRADLE_FLAGS "-Dorg.gradle.jvmargs=$GRADLE_JVMARGS" lintDebug ktlintCheck
