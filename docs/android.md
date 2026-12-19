@@ -189,16 +189,23 @@ notifications, and refreshes widgets.
 ## Reminders
 
 - The app sets an alarm with `AlarmManager` for each of the user's reminders on tasks that are not
-  completed, for the coming 30 days, and tops this up after each sync and once a day.
+  completed, for the coming 30 days, and sets them anew after every change and sync, from the
+  moment the activity, an alarm or Android has started the app's process (`Background` in `ui`).
+  The alarms that are set are kept on the phone, so that a reminder missed while the phone was
+  off still rings after a reboot, up to a day late.
 - With permission for exact alarms (`SCHEDULE_EXACT_ALARM`) it uses
-  `setExactAndAllowWhileIdle`. Android 14 and later deny that permission by default: the app asks
-  for it when the user sets their first reminder, and explains it in the settings. Without it, it
-  uses an inexact alarm window of a few minutes.
+  `setExactAndAllowWhileIdle`. Android 14 and later deny that permission by default: when the user
+  has a reminder to come, the app explains once why it needs it, with *Allow*, which opens
+  Android's page for it, and *Not now*. The settings have the row *Reminders on time*, which says
+  whether it is allowed and opens that page. Without it, the app uses `setAndAllowWhileIdle`,
+  which Android may ring some minutes late.
 - The app does not declare `USE_EXACT_ALARM`: that permission is meant for alarm clock and calendar
   apps.
-- Alarms are set again after a reboot, an app update, and a change of time or time zone.
-- When the alarm goes off, the app checks the local database: a task that was completed or deleted
-  in the meantime gives no notification.
+- Alarms are set again after a reboot, an app update, a change of time or time zone, and when the
+  permission for exact alarms changes.
+- When the alarm goes off, the app checks the local database: a task that was completed, deleted or
+  given another reminder in the meantime gives no notification, nor does any task when the setting
+  *Reminders* is off.
 
 ## Notifications
 
@@ -213,8 +220,9 @@ notifications, and refreshes widgets.
 - Tapping opens the task or list.
 - When a sync shows a task was completed or deleted elsewhere, its reminder notification is
   removed.
-- The app asks for permission to post notifications (Android 13 and later) when the user sets
-  their first reminder or opens a shared list.
+- The app asks once for permission to post notifications (Android 13 and later), when the user has
+  a reminder to come or opens a shared list.
+- A reminder shows the task's title and its list.
 
 ## Screens
 
@@ -234,8 +242,8 @@ and the settings. A task can be added with a due date, a reminder and a repeat, 
 into place and deleted; its menu has all its items, and tapping it opens it with all its fields,
 its files included. The lists and smart lists can be sorted, My Day has its suggestions and Planned
 its filter. Lists and groups can be dragged into place, and their menus have all their items.
-A reminder is kept and synced, but does not ring until the app has its alarms, and the settings
-have no row for exact alarms until then.
+Reminders ring on time, with a button that completes the task; the app does not sync in the
+background yet.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -390,7 +398,8 @@ server's name leads to an address there. Most users never see the question.
   `MockWebServer`), with the database replaced by one in memory. What needs Android itself, such
   as Room, the Keystore and logging in and out, is tested by instrumented tests on an emulator or
   a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
-- **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples;
+- **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples and
+  which reminders get an alarm;
   instrumented tests of what does, such as finding the emoji at the start of a list's name (with
   the same cases as the web client); and Compose UI tests of the main screens against the fake
   server of `data`, logged in as the app is: they open a list and a task, and change its title,

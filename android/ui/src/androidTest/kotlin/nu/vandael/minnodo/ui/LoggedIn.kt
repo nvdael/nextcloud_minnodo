@@ -1,5 +1,6 @@
 package nu.vandael.minnodo.ui
 
+import android.Manifest
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -27,6 +28,9 @@ class LoggedIn(
     private val minnodo = Minnodo.get(InstrumentationRegistry.getInstrumentation().targetContext)
 
     override fun before() {
+        // So that opening a shared list does not ask for it over the screens being tested.
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
         server.pages += changes()
         runBlocking {
             minnodo.logIn(server.loginFor())

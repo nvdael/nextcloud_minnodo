@@ -277,6 +277,11 @@
     <string name="minnodo_setting_reminders_text">Be reminded of tasks at the time you chose.</string>
     <string name="minnodo_setting_activity">Shared list activity</string>
     <string name="minnodo_setting_activity_text">Hear when others change a list you share, assign a task to you or share a list with you.</string>
+    <string name="minnodo_exact_alarms">Reminders on time</string>
+    <string name="minnodo_exact_alarms_allowed">Reminders ring at their exact time.</string>
+    <string name="minnodo_exact_alarms_denied">Allow alarms and reminders, or a reminder can ring a few minutes late.</string>
+    <string name="minnodo_exact_alarms_question">To ring a reminder at its exact time, %1$s needs permission for alarms and reminders.</string>
+    <string name="minnodo_not_now">Not now</string>
     <string name="minnodo_setting_nextcloud_notifications">Also via Nextcloud notifications</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Show reminders and activity in shared lists in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.</string>
     <string name="minnodo_no_categories">You have no categories yet.</string>

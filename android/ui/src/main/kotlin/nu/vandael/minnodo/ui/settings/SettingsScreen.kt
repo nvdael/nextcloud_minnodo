@@ -39,6 +39,7 @@ import nu.vandael.minnodo.data.setSetting
 import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.Settings
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.background.ExactAlarmsRow
 import nu.vandael.minnodo.ui.lists.ConfirmDialog
 import nu.vandael.minnodo.ui.tasks.TaskActions
 
@@ -133,7 +134,12 @@ internal fun SettingsScreen(
             }
             item(key = "general") { Toggles(R.string.minnodo_general, GENERAL, settings, onChange) }
             item(key = "smartLists") { Toggles(R.string.minnodo_smart_lists, SMART_LISTS, settings, onChange) }
-            item(key = "notifications") { Toggles(R.string.minnodo_notifications, NOTIFICATIONS, settings, onChange) }
+            item(key = "notifications") {
+                Column {
+                    Toggles(R.string.minnodo_notifications, NOTIFICATIONS, settings, onChange)
+                    ExactAlarmsRow()
+                }
+            }
             item(key = "categories") {
                 Column {
                     Section(R.string.minnodo_categories)

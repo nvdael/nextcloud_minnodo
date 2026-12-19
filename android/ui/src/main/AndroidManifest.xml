@@ -5,6 +5,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The permissions for the network come from the data module's manifest. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- No backups: everything can be synced again, and the app password must not end up in one.
          The per-app language setting (localeConfig) exists from Android 13. -->
@@ -31,6 +34,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Reminders: their alarms, the button that completes a task, and setting the alarms again
+             after a reboot, an update or a change of the time (docs/android.md#reminders). -->
+        <receiver
+            android:name=".background.ReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".background.CompleteReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".background.AlarmsReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Hands the files of tasks to the app that opens them (docs/android.md#attachments). -->
         <provider

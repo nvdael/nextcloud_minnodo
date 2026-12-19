@@ -38,11 +38,15 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import nu.vandael.minnodo.data.Problem
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.model.SmartLists.SmartList
+import nu.vandael.minnodo.ui.Destination
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.background.Alarms
+import nu.vandael.minnodo.ui.background.AskForReminders
 import nu.vandael.minnodo.ui.search.SearchScreen
 import nu.vandael.minnodo.ui.settings.LicensesScreen
 import nu.vandael.minnodo.ui.settings.SettingsScreen
@@ -102,6 +106,7 @@ private val BOTTOM_BAR_HEIGHT = 72.dp
 internal fun MainScreen(
     session: Session,
     onLogOut: () -> Unit,
+    destination: MutableStateFlow<Destination?> = MutableStateFlow(null),
 ) {
     val overview by session.overview.collectAsStateWithLifecycle()
     val status by session.status.collectAsStateWithLifecycle()
@@ -154,6 +159,31 @@ internal fun MainScreen(
             is SmartListKey -> Place.OfSmartList(key.smartList)
             else -> null
         }
+
+    // What a notification, the widget or a shortcut opened the app for, once the data is read.
+    val pending by destination.collectAsStateWithLifecycle()
+    LaunchedEffect(pending, status.loaded) {
+        val target = pending ?: return@LaunchedEffect
+        if (!status.loaded) return@LaunchedEffect
+        when (target) {
+            is Destination.OfTask ->
+                overview.task(target.taskId)?.let { task ->
+                    open(ListKey(task.listId))
+                    openTask(task.id)
+                }
+
+            is Destination.OfList -> if (overview.list(target.listId) != null) open(ListKey(target.listId))
+        }
+        destination.value = null
+    }
+    val now = System.currentTimeMillis()
+    val hasReminder =
+        overview.view.taskPrefs.values.any { pref ->
+            val at = pref.reminderAt?.let(Alarms::millisOf)
+            at != null && at > now && overview.view.tasks[pref.taskId]?.completedAt == null
+        }
+    val inSharedList = selected is Place.OfList && overview.isShared(selected.listId)
+    AskForReminders(wanted = hasReminder || inSharedList, hasReminder = hasReminder)
 
     Box(modifier = Modifier.fillMaxSize()) {
         NavDisplay(

@@ -273,6 +273,11 @@
     <string name="minnodo_setting_reminders_text">Krijg op het tijdstip dat je koos een herinnering aan je taken.</string>
     <string name="minnodo_setting_activity">Activiteit in gedeelde lijsten</string>
     <string name="minnodo_setting_activity_text">Krijg een melding als anderen een gedeelde lijst wijzigen, een taak aan je toewijzen of een lijst met je delen.</string>
+    <string name="minnodo_exact_alarms">Herinneringen op tijd</string>
+    <string name="minnodo_exact_alarms_allowed">Herinneringen gaan precies op tijd af.</string>
+    <string name="minnodo_exact_alarms_denied">Sta wekkers en herinneringen toe, anders kan een herinnering een paar minuten te laat afgaan.</string>
+    <string name="minnodo_exact_alarms_question">Om een herinnering precies op tijd te laten afgaan, heeft %1$s toestemming voor wekkers en herinneringen nodig.</string>
+    <string name="minnodo_not_now">Niet nu</string>
     <string name="minnodo_setting_nextcloud_notifications">Ook via Nextcloud-meldingen</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Toon herinneringen en activiteit in gedeelde lijsten ook in de meldingen van Nextcloud, op het web en in de apps van Nextcloud.</string>
     <string name="minnodo_no_categories">Je hebt nog geen categorieën.</string>

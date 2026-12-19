@@ -273,6 +273,11 @@
     <string name="minnodo_setting_reminders_text">Lass dich zur gewählten Zeit an deine Aufgaben erinnern.</string>
     <string name="minnodo_setting_activity">Aktivität in geteilten Listen</string>
     <string name="minnodo_setting_activity_text">Erfahre, wenn andere eine geteilte Liste ändern, dir eine Aufgabe zuweisen oder eine Liste mit dir teilen.</string>
+    <string name="minnodo_exact_alarms">Pünktliche Erinnerungen</string>
+    <string name="minnodo_exact_alarms_allowed">Erinnerungen kommen genau zur eingestellten Zeit.</string>
+    <string name="minnodo_exact_alarms_denied">Erlaube Wecker und Erinnerungen, sonst kann eine Erinnerung ein paar Minuten zu spät kommen.</string>
+    <string name="minnodo_exact_alarms_question">Damit eine Erinnerung genau zur eingestellten Zeit kommt, braucht %1$s die Berechtigung für Wecker und Erinnerungen.</string>
+    <string name="minnodo_not_now">Nicht jetzt</string>
     <string name="minnodo_setting_nextcloud_notifications">Auch über Nextcloud-Benachrichtigungen</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Zeige Erinnerungen und Aktivität in geteilten Listen auch in den Benachrichtigungen von Nextcloud, im Web und in den Apps von Nextcloud.</string>
     <string name="minnodo_no_categories">Du hast noch keine Kategorien.</string>
