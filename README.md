@@ -20,8 +20,8 @@ Minnodo; the Android app logs in, works offline, and shows the lists and smart l
 add tasks with a due date, reminder and repeat, tick, star, swipe, drag, sort and delete them,
 use their menu and open them to change everything, their files included, and My Day has its suggestions; you
 arrange, manage and share its lists and groups, join a list with its invite link, search and
-change your settings, and reminders ring on time, while syncing in the background, activity
-notifications, the widget and shortcuts are still to come.
+change your settings, reminders ring on time, and it syncs in the background and tells you what
+others do in shared lists, while the widget and shortcuts are still to come.
 
 ## Documentation
 

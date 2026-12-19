@@ -19,6 +19,7 @@ import nu.vandael.minnodo.data.api.minnodoHttpClient
 import nu.vandael.minnodo.model.Access
 import nu.vandael.minnodo.model.Attachment
 import nu.vandael.minnodo.model.Changes
+import nu.vandael.minnodo.model.Event
 import nu.vandael.minnodo.model.Mutation
 import nu.vandael.minnodo.model.Person
 import nu.vandael.minnodo.model.Snapshot
@@ -308,6 +309,20 @@ class SessionTest {
     fun `makes the address of an invite link`() = runBlocking {
         val session = session()
         assertEquals("${server.address}/index.php/apps/minnodo/invite/$TOKEN", session.inviteUrl(TOKEN))
+        session.close()
+    }
+
+    @Test
+    fun `keeps what others did for notifications, but not from the first sync`() = runBlocking {
+        val old = Event("e1", "taskAdded", "l1", "t1", "Milk", "bram", FakeServer.SERVER_TIME, 3)
+        val new = Event("e2", "taskCompleted", "l1", "t1", "Milk", "bram", FakeServer.SERVER_TIME, 9)
+        server.pages += Changes(cursor = "c1", serverTime = FakeServer.SERVER_TIME, lists = listOf(list("l1")), events = listOf(old))
+        val session = session()
+        session.sync()
+        assertEquals(emptyList<Event>(), session.events.value)
+        server.pages += Changes(cursor = "c2", serverTime = FakeServer.SERVER_TIME, events = listOf(new))
+        session.sync()
+        assertEquals(listOf(new), session.events.value)
         session.close()
     }
 

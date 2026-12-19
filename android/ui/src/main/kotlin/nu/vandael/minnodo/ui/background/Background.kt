@@ -8,11 +8,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -25,7 +26,6 @@ import nu.vandael.minnodo.data.Minnodo
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.data.setCompleted
 import nu.vandael.minnodo.model.Settings
-import nu.vandael.minnodo.model.View
 
 /**
  * What the app does outside its screens (docs/android.md#reminders): it keeps the alarms of the
@@ -55,11 +55,20 @@ internal object Background {
                     if (state is AccountState.None) clear(app)
                     return@collectLatest
                 }
-                combine(session.view, session.status.map { it.loaded }.distinctUntilChanged()) { view, loaded -> view.takeIf { loaded } }
-                    .filterNotNull()
-                    // A sync changes the view page by page.
-                    .debounce(UPDATE_DELAY_MILLIS)
-                    .collect { update(app, it) }
+                SyncWorker.schedule(app)
+                coroutineScope {
+                    // Changes made without a connection are sent as soon as there is one, also when the app is closed.
+                    launch {
+                        session.status
+                            .map { it.offline && it.unsent > 0 }
+                            .distinctUntilChanged()
+                            .collect { if (it) SyncWorker.sendSoon(app) }
+                    }
+                    combine(session.view, session.events, session.status.map { it.loaded && !it.syncing }.distinctUntilChanged()) { _, _, ready -> ready }
+                        .filter { it }
+                        .debounce(UPDATE_DELAY_MILLIS)
+                        .collect { update(app, session) }
+                }
             }
         }
     }
@@ -71,24 +80,38 @@ internal object Background {
         return withTimeoutOrNull(LOAD_TIMEOUT_MILLIS) { session.status.first { it.loaded } }?.let { session }
     }
 
-    /** Sets the alarms anew, as after a reboot or a change of the time zone. */
+    /** Sets the alarms anew and shows what others did, as after a reboot or a sync in the background. */
     suspend fun refresh(context: Context) {
         val session = session(context) ?: return
-        update(context.applicationContext, session.view.value)
+        update(context.applicationContext, session)
     }
+
+    // The events of the session that have been shown; only used while updating.
+    private var notifiedSession: Session? = null
+    private var notifiedSeq = 0L
 
     private suspend fun update(
         context: Context,
-        view: View,
+        session: Session,
     ) = updating.withLock {
+        val view = session.view.value
+        val settings = Settings.of(view.settings)
+        if (notifiedSession !== session) {
+            notifiedSession = session
+            notifiedSeq = 0
+        }
+        val fresh = session.events.value.filter { it.seq > notifiedSeq }
+        notifiedSeq = maxOf(notifiedSeq, fresh.maxOfOrNull { it.seq } ?: 0)
         withContext(Dispatchers.IO) {
-            Alarms.schedule(context, view, Settings.of(view.settings).remindersEnabled)
+            Alarms.schedule(context, view, settings.remindersEnabled)
             Notifications.removeStale(context, view)
+            if (settings.sharedListActivity && fresh.isNotEmpty()) Notifications.showActivity(context, view, fresh)
         }
     }
 
     private suspend fun clear(context: Context) = updating.withLock {
         withContext(Dispatchers.IO) {
+            SyncWorker.cancel(context)
             Alarms.cancelAll(context)
             Notifications.cancelAll(context)
         }

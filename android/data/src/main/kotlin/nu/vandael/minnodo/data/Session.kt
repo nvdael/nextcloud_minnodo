@@ -48,6 +48,7 @@ import nu.vandael.minnodo.model.Attachment
 import nu.vandael.minnodo.model.Category
 import nu.vandael.minnodo.model.Clock
 import nu.vandael.minnodo.model.Dates
+import nu.vandael.minnodo.model.Event
 import nu.vandael.minnodo.model.ListGroup
 import nu.vandael.minnodo.model.ListPref
 import nu.vandael.minnodo.model.Member
@@ -175,6 +176,7 @@ class Session internal constructor(
     private val mutableProblems = MutableSharedFlow<Problem>(extraBufferCapacity = 8)
     private val mutableRefusedFiles = MutableSharedFlow<RefusedFile>(extraBufferCapacity = 8)
     private val mutableUploading = MutableStateFlow(emptySet<String>())
+    private val mutableEvents = MutableStateFlow(emptyList<Event>())
     private val firstDayOfWeek = MutableStateFlow(1)
 
     /** What the user sees. Its attachments include the files on their way to the server. */
@@ -187,6 +189,13 @@ class Session internal constructor(
 
     /** The attachments whose files are still on their way to the server, by ID. */
     val uploading: StateFlow<Set<String>> = mutableUploading.asStateFlow()
+
+    /**
+     * What others did that concerns the user, as the syncs since the app started brought it, the
+     * last first: for notifications (docs/android.md#notifications). A sync from the start brings
+     * none, so that a new account gets no stack of old notifications.
+     */
+    val events: StateFlow<List<Event>> = mutableEvents.asStateFlow()
 
     /**
      * What the screens show: [view] worked out for today, in the phone's time zone and with the
@@ -660,6 +669,9 @@ class Session internal constructor(
                         )
                     }
                     server = next
+                    if (!fromStart && changes.events.isNotEmpty()) {
+                        mutableEvents.update { (it + changes.events).takeLast(MAX_EVENTS) }
+                    }
                     publish()
                     changes.hasMore
                 }
@@ -887,6 +899,9 @@ class Session internal constructor(
 
         /** The largest file until the server says: 25 MB. */
         const val DEFAULT_MAX_ATTACHMENT_SIZE = 25L * 1024 * 1024
+
+        /** The most events kept for notifications. */
+        const val MAX_EVENTS = 200
 
         /** The type of a file whose type is not known. */
         const val DEFAULT_MIME_TYPE = "application/octet-stream"

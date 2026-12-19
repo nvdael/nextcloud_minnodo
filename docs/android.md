@@ -186,6 +186,10 @@ in the rule ([`weekStart`](data-model.md#repeat-rules)).
 Only one sync runs at a time. After each sync the app reschedules alarms, updates or cancels
 notifications, and refreshes widgets.
 
+The background work is `SyncWorker` in `ui`, with WorkManager's unique works: the periodic
+`minnodo-sync` stays scheduled while an account is logged in, and `minnodo-send` is a one-off that
+waits for a network when there are unsent changes while offline. Logging out cancels both.
+
 ## Reminders
 
 - The app sets an alarm with `AlarmManager` for each of the user's reminders on tasks that are not
@@ -216,6 +220,11 @@ notifications, and refreshes widgets.
 
 - Notifications appear only for events and reminders that arrive or fall due while the account is
   set up; a first sync never produces a stack of old notifications.
+- Activity events come with every sync ([`events`](api.md#get-sync)). The session keeps the last
+  200 that arrived after the first sync (`Session.events`), and the app shows them when the
+  setting *Shared list activity* is on: one notification per list, with the list's name as title
+  and a line for each event, up to 20, as long as that notification is not swiped away. Events
+  older than 30 days are left out.
 - *Complete* marks the task completed in the local database and syncs; it does not open the app.
 - Tapping opens the task or list.
 - When a sync shows a task was completed or deleted elsewhere, its reminder notification is
@@ -242,8 +251,8 @@ and the settings. A task can be added with a due date, a reminder and a repeat, 
 into place and deleted; its menu has all its items, and tapping it opens it with all its fields,
 its files included. The lists and smart lists can be sorted, My Day has its suggestions and Planned
 its filter. Lists and groups can be dragged into place, and their menus have all their items.
-Reminders ring on time, with a button that completes the task; the app does not sync in the
-background yet.
+Reminders ring on time, with a button that completes the task, and the app syncs in the
+background and tells what others do in shared lists.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -401,9 +410,10 @@ server's name leads to an address there. Most users never see the question.
 - **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples and
   which reminders get an alarm;
   instrumented tests of what does, such as finding the emoji at the start of a list's name (with
-  the same cases as the web client); and Compose UI tests of the main screens against the fake
-  server of `data`, logged in as the app is: they open a list and a task, and change its title,
-  steps, note and assignee, show and delete its files, and delete it.
+  the same cases as the web client) and opening a file through the `FileProvider`; and Compose UI
+  tests of the main screens against the fake server of `data`, logged in as the app is: they open
+  a list and a task, and change its title, steps, note and assignee, show and delete its files,
+  and delete it.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

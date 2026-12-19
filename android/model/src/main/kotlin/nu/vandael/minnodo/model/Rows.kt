@@ -211,7 +211,26 @@ data class Changes(
     val categories: List<Category> = emptyList(),
     val settings: List<Setting> = emptyList(),
     val taskMoves: List<TaskMove> = emptyList(),
+    val events: List<Event> = emptyList(),
     val people: List<Person> = emptyList(),
+)
+
+/**
+ * Something someone else did that concerns the user (docs/spec.md#activity-in-shared-lists), for a
+ * notification. The server keeps it for 30 days.
+ */
+@Serializable
+data class Event(
+    val id: String,
+    /** `memberJoined`, `listShared`, `taskAdded`, `taskCompleted`, `taskUncompleted`, `taskDeleted` or `taskAssigned`. */
+    val type: String,
+    val listId: String,
+    /** Null for `memberJoined` and `listShared`. */
+    val taskId: String? = null,
+    val taskTitle: String? = null,
+    val actorId: String = "",
+    val createdAt: String = "",
+    val seq: Long = 0,
 )
 
 /** Everything of one list, from GET /lists/{listId}/snapshot: for a list the user was just given. */

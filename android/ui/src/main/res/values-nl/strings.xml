@@ -278,6 +278,13 @@
     <string name="minnodo_exact_alarms_denied">Sta wekkers en herinneringen toe, anders kan een herinnering een paar minuten te laat afgaan.</string>
     <string name="minnodo_exact_alarms_question">Om een herinnering precies op tijd te laten afgaan, heeft %1$s toestemming voor wekkers en herinneringen nodig.</string>
     <string name="minnodo_not_now">Niet nu</string>
+    <string name="minnodo_event_task_added">%1$s heeft “%2$s” toegevoegd aan %3$s</string>
+    <string name="minnodo_event_task_completed">%1$s heeft “%2$s” voltooid in %3$s</string>
+    <string name="minnodo_event_task_uncompleted">%1$s heeft “%2$s” als niet voltooid gemarkeerd in %3$s</string>
+    <string name="minnodo_event_task_deleted">%1$s heeft “%2$s” verwijderd uit %3$s</string>
+    <string name="minnodo_event_member_joined">%1$s doet mee met %2$s</string>
+    <string name="minnodo_event_task_assigned">%1$s heeft “%2$s” aan je toegewezen</string>
+    <string name="minnodo_event_list_shared">%1$s heeft %2$s met je gedeeld</string>
     <string name="minnodo_setting_nextcloud_notifications">Ook via Nextcloud-meldingen</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Toon herinneringen en activiteit in gedeelde lijsten ook in de meldingen van Nextcloud, op het web en in de apps van Nextcloud.</string>
     <string name="minnodo_no_categories">Je hebt nog geen categorieën.</string>

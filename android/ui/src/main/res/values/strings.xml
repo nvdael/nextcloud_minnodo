@@ -282,6 +282,13 @@
     <string name="minnodo_exact_alarms_denied">Allow alarms and reminders, or a reminder can ring a few minutes late.</string>
     <string name="minnodo_exact_alarms_question">To ring a reminder at its exact time, %1$s needs permission for alarms and reminders.</string>
     <string name="minnodo_not_now">Not now</string>
+    <string name="minnodo_event_task_added">%1$s added “%2$s” to %3$s</string>
+    <string name="minnodo_event_task_completed">%1$s completed “%2$s” in %3$s</string>
+    <string name="minnodo_event_task_uncompleted">%1$s marked “%2$s” as not completed in %3$s</string>
+    <string name="minnodo_event_task_deleted">%1$s deleted “%2$s” from %3$s</string>
+    <string name="minnodo_event_member_joined">%1$s joined %2$s</string>
+    <string name="minnodo_event_task_assigned">%1$s assigned “%2$s” to you</string>
+    <string name="minnodo_event_list_shared">%1$s shared %2$s with you</string>
     <string name="minnodo_setting_nextcloud_notifications">Also via Nextcloud notifications</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Show reminders and activity in shared lists in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.</string>
     <string name="minnodo_no_categories">You have no categories yet.</string>
