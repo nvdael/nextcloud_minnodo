@@ -571,12 +571,13 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * Sends one batch.
 	 *
 	 * @param batch the entries
+	 * @param keepalive whether the request outlives the page, for when it closes
 	 * @return whether it reached the server
 	 */
-	async function sendBatch(batch: Entry[]): Promise<boolean> {
+	async function sendBatch(batch: Entry[], keepalive = false): Promise<boolean> {
 		try {
 			const sentAt = Date.now()
-			const { serverTime, results } = await sendMutations(deviceId, batch.map((entry) => entry.mutation))
+			const { serverTime, results } = await sendMutations(deviceId, batch.map((entry) => entry.mutation), keepalive)
 			clock.adjust(serverTime, sentAt, Date.now())
 			offline.value = false
 			let rejected = false
@@ -1266,7 +1267,8 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	}
 
 	/**
-	 * Sends every deletion that is held back, for when the page closes.
+	 * Sends every deletion that is held back, and whatever else is queued, for when the page
+	 * closes. The browser cancels a normal request when the page closes, so this one outlives it.
 	 */
 	function sendHeld(): void {
 		for (const entry of entries.value) {
@@ -1274,7 +1276,14 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 				entry.state = 'queued'
 			}
 		}
-		void flush()
+		const batch = entries.value.filter((entry) => entry.state === 'queued').slice(0, BATCH_SIZE)
+		if (batch.length === 0) {
+			return
+		}
+		for (const entry of batch) {
+			entry.state = 'sending'
+		}
+		void sendBatch(batch, true)
 	}
 
 	/**

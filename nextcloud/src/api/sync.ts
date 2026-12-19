@@ -1,5 +1,6 @@
 import type { Changes, Mutation, MutationResults } from './types.ts'
 
+import { getRequestToken } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 
@@ -31,11 +32,26 @@ export async function fetchChanges(cursor: string): Promise<Changes> {
  *
  * @param deviceId the ID of this tab
  * @param mutations at most 500 mutations
+ * @param keepalive whether the request outlives the page, for when it closes
  */
-export async function sendMutations(deviceId: string, mutations: Mutation[]): Promise<MutationResults> {
-	const response = await axios.post<OcsResponse<MutationResults>>(generateOcsUrl('/apps/minnodo/api/v1/sync'), {
-		deviceId,
-		mutations,
-	}, { headers })
-	return response.data.ocs.data
+export async function sendMutations(deviceId: string, mutations: Mutation[], keepalive = false): Promise<MutationResults> {
+	const url = generateOcsUrl('/apps/minnodo/api/v1/sync')
+	if (!keepalive) {
+		const response = await axios.post<OcsResponse<MutationResults>>(url, { deviceId, mutations }, { headers })
+		return response.data.ocs.data
+	}
+	// Only fetch() sends a request that outlives the page; the browser takes at most 64 KiB of
+	// those. Through Axios's fetch adapter it lacked Nextcloud's headers and failed the CSRF check,
+	// so this sets them itself.
+	const response = await fetch(url, {
+		method: 'POST',
+		keepalive: true,
+		credentials: 'same-origin',
+		headers: { ...headers, 'Content-Type': 'application/json', requesttoken: getRequestToken() ?? '' },
+		body: JSON.stringify({ deviceId, mutations }),
+	})
+	if (!response.ok) {
+		throw new Error(`The server answered ${response.status}`)
+	}
+	return ((await response.json()) as OcsResponse<MutationResults>).ocs.data
 }

@@ -747,6 +747,8 @@ describe('the sync store', () => {
 		store.sendHeld()
 		await settle()
 		expect(sendMock.mock.calls[0]![1]).toMatchObject([{ type: 'task', op: 'delete', id: 't1' }])
+		// In a request that outlives the page.
+		expect(sendMock.mock.calls[0]![2]).toBe(true)
 	})
 
 	it('copies a task with its steps, open and without what is personal', async () => {

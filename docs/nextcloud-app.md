@@ -319,7 +319,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 - Deleting a task puts the deletion among the mutations as *held*: the task is gone from the
   screen, but the deletion is not sent. Nextcloud's undo message (`showUndo` from
   `@nextcloud/dialogs`) drops the held mutation when the user undoes it, and sends it once the
-  message is gone. Leaving the page (`pagehide`) sends held deletions at once.
+  message is gone. Leaving the page or closing the tab (`pagehide`) sends held deletions at once,
+  with whatever else is queued, in a request that outlives the page (`fetch` with `keepalive`):
+  the browser would cancel an ordinary one.
 - The bar to add a task has the same due date, reminder and repeat menus as the sidebar
   (`DueDateMenu.vue`, `ReminderMenu.vue`, `RepeatMenu.vue`). A task just added shows: the page
   scrolls its row into view as little as it takes (`revealTask.ts`), down to the bottom of a long
