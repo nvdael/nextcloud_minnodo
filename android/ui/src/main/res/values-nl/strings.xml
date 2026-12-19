@@ -289,6 +289,10 @@
     <string name="minnodo_widget_description">Een lijst naar keuze, met vinkjes en een knop om een taak toe te voegen</string>
     <string name="minnodo_widget_choose">Kies een lijst</string>
     <string name="minnodo_widget_log_in">Log in om hier je taken te zien.</string>
+    <string name="minnodo_add">Toevoegen</string>
+    <string name="minnodo_list">Lijst</string>
+    <string name="minnodo_quick_add_log_in">Log in om taken toe te voegen.</string>
+    <string name="minnodo_quick_add_added">Toegevoegd aan %1$s</string>
     <string name="minnodo_setting_nextcloud_notifications">Ook via Nextcloud-meldingen</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Toon herinneringen en activiteit in gedeelde lijsten ook in de meldingen van Nextcloud, op het web en in de apps van Nextcloud.</string>
     <string name="minnodo_no_categories">Je hebt nog geen categorieën.</string>

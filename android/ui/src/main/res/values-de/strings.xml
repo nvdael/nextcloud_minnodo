@@ -289,6 +289,10 @@
     <string name="minnodo_widget_description">Eine Liste deiner Wahl, mit Kästchen zum Abhaken und einer Schaltfläche, um eine Aufgabe hinzuzufügen</string>
     <string name="minnodo_widget_choose">Wähle eine Liste</string>
     <string name="minnodo_widget_log_in">Melde dich an, um hier deine Aufgaben zu sehen.</string>
+    <string name="minnodo_add">Hinzufügen</string>
+    <string name="minnodo_list">Liste</string>
+    <string name="minnodo_quick_add_log_in">Melde dich an, um Aufgaben hinzuzufügen.</string>
+    <string name="minnodo_quick_add_added">Zu %1$s hinzugefügt</string>
     <string name="minnodo_setting_nextcloud_notifications">Auch über Nextcloud-Benachrichtigungen</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Zeige Erinnerungen und Aktivität in geteilten Listen auch in den Benachrichtigungen von Nextcloud, im Web und in den Apps von Nextcloud.</string>
     <string name="minnodo_no_categories">Du hast noch keine Kategorien.</string>

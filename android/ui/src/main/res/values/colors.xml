@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="minnodo_launcher_background">#2F6FDE</color>
+    <!-- The glyphs of the shortcuts' icons; an app built from these libraries may give its own. -->
+    <color name="minnodo_shortcut_icon">@color/minnodo_launcher_background</color>
 </resources>

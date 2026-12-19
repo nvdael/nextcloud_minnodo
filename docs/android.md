@@ -69,6 +69,8 @@ An app built from this repository, in another repository, works like this:
    - its own `applicationId`, version code and version name;
    - its name, by overriding the string resource `minnodo_app_name`;
    - its icon, by providing the mipmap `minnodo_launcher` (and its round and monochrome forms);
+   - the colour of the glyphs on its shortcuts' icons, by overriding the colour resource
+     `minnodo_shortcut_icon` (Minnodo's blue by default);
    - its signing configuration and store listing;
    - preferably `androidResources { localeFilters += listOf("en", "nl", "de") }`, as Minnodo Dev
      has, so the texts of the libraries Minnodo uses never appear in a language Minnodo itself
@@ -252,7 +254,8 @@ into place and deleted; its menu has all its items, and tapping it opens it with
 its files included. The lists and smart lists can be sorted, My Day has its suggestions and Planned
 its filter. Lists and groups can be dragged into place, and their menus have all their items.
 Reminders ring on time, with a button that completes the task, the app syncs in the background
-and tells what others do in shared lists, and the widget shows a list on the home screen.
+and tells what others do in shared lists, the widget shows a list on the home screen, and tasks
+can be added from text shared from other apps and from the shortcuts on the app icon.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -331,10 +334,14 @@ and tells what others do in shared lists, and the widget shows a list on the hom
   list with its bar to add a task ready, keyboard open. It reads the local database, follows every
   change while it shows, and is refreshed after each change and sync, and when the day changes
   (at the latest with the next sync in the background).
-- **Sharing to the app**: text shared from another app (`ACTION_SEND`, `text/plain`) opens a small
-  sheet to add a task, with the first line as title and the rest as note, and a choice of list
-  (default *Tasks*).
-- **Shortcuts** on the app icon: *Add a task* and *My Day*.
+- **Sharing to the app**: text shared from another app (`ACTION_SEND`, `text/plain`) opens a sheet
+  to add a task over that app, with the first line as title and the rest as note, and a choice of
+  list (default *Tasks*). Text with a subject, as a shared web page has, gets the subject as title
+  and the whole text as note. *Add* closes the sheet with a short message naming the list; the
+  task goes as soon as there is a network. Without an account the sheet offers to log in.
+- **Shortcuts** on the app icon: *Add a task* opens the same sheet, empty, with the keyboard open;
+  *My Day* opens My Day. The app makes them when it opens (`ShortcutManagerCompat`), because a
+  shortcut declared in the manifest must name the application ID.
 
 ## Attachments
 
@@ -413,12 +420,13 @@ server's name leads to an address there. Most users never see the question.
   as Room, the Keystore and logging in and out, is tested by instrumented tests on an emulator or
   a phone. CI has no emulator, so these run locally (see [development.md](development.md#android)).
 - **`ui`**: plain JUnit tests of what needs no Android, such as the completion sound's samples,
-  which reminders get an alarm and which tasks a widget shows;
+  which reminders get an alarm, which tasks a widget shows and how shared text becomes a task;
   instrumented tests of what does, such as finding the emoji at the start of a list's name (with
-  the same cases as the web client) and opening a file through the `FileProvider`; and Compose UI
-  tests of the main screens against the fake server of `data`, logged in as the app is: they open
-  a list and a task, and change its title, steps, note and assignee, show and delete its files,
-  and delete it, and open a list ready to add a task, as the widget does.
+  the same cases as the web client), opening a file through the `FileProvider` and the addresses
+  that open the app from a notification, the widget or a shortcut; and Compose UI tests of the
+  main screens against the fake server of `data`, logged in as the app is: they open a list and a
+  task, and change its title, steps, note and assignee, show and delete its files, and delete it,
+  and open a list ready to add a task, as the widget does.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

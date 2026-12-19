@@ -77,6 +77,22 @@
             </intent-filter>
         </activity>
 
+        <!-- The sheet to add a task: for text shared from another app, and for the shortcut Add a
+             task (docs/android.md#widget-sharing-and-shortcuts). -->
+        <activity
+            android:name=".quickadd.QuickAddActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Minnodo.Theme.Sheet"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Hands the files of tasks to the app that opens them (docs/android.md#attachments). -->
         <provider
             android:name=".tasks.MinnodoFileProvider"

@@ -293,6 +293,10 @@
     <string name="minnodo_widget_description">A list of your choice, with checkboxes and a button to add a task</string>
     <string name="minnodo_widget_choose">Choose a list</string>
     <string name="minnodo_widget_log_in">Log in to see your tasks here.</string>
+    <string name="minnodo_add">Add</string>
+    <string name="minnodo_list">List</string>
+    <string name="minnodo_quick_add_log_in">Log in to add tasks.</string>
+    <string name="minnodo_quick_add_added">Added to %1$s</string>
     <string name="minnodo_setting_nextcloud_notifications">Also via Nextcloud notifications</string>
     <string name="minnodo_setting_nextcloud_notifications_text">Show reminders and activity in shared lists in Nextcloud’s notifications too, on the web and in Nextcloud’s apps.</string>
     <string name="minnodo_no_categories">You have no categories yet.</string>

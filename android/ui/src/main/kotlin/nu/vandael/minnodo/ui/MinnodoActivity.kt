@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import kotlinx.coroutines.flow.MutableStateFlow
 import nu.vandael.minnodo.data.Minnodo
 import nu.vandael.minnodo.ui.background.Background
+import nu.vandael.minnodo.ui.quickadd.Shortcuts
 import nu.vandael.minnodo.ui.theme.MinnodoTheme
 
 /**
@@ -22,6 +23,7 @@ class MinnodoActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val minnodo = Minnodo.get(this)
         Background.start(this)
+        Shortcuts.publish(this)
         // Not again when the activity is made anew, as after turning the phone.
         if (savedInstanceState == null) destination.value = Destination.of(intent)
         setContent {
