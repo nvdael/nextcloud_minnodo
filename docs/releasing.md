@@ -69,7 +69,9 @@ The jobs of `ci.yml`:
 | Android | `android` | Builds Minnodo Dev, runs the unit tests, lint and ktlint. |
 
 The `android` runner caps its containers at 2 GB and keeps the JDK, Gradle's caches and the
-Android SDK in volumes; the job follows the owner's other Android repositories.
+Android SDK in volumes; the job follows the owner's other Android repositories. To fit in 2 GB it
+builds, runs the unit tests and lints in three Gradle runs, with a smaller Gradle JVM than on a
+developer's machine; the comments in `ci.yml` say why.
 
 ### The app archive
 

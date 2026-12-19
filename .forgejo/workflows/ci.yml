@@ -189,22 +189,32 @@ jobs:
           mkdir -p "$ANDROID_HOME/licenses"
           printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee' > "$ANDROID_HOME/licenses/android-sdk-license"
 
-      # Overrides android/gradle.properties to fit the 2 GB container: one JVM with a 1 GB heap,
-      # the Kotlin compiler inside it, and at most two tasks at a time.
+      # Overrides android/gradle.properties to fit the 2 GB container: one Gradle JVM with the
+      # Kotlin compiler and KSP inside it, and at most two tasks at a time. Its heap holds at most
+      # about 500 MB of live data, but grows to its limit, so the limit is 768 MB rather than 1 GB.
+      # A smaller code cache, two JIT compiler threads and the serial collector keep the memory
+      # outside the heap small. KSP doesn't keep its processors' class loaders, which fill the
+      # metaspace.
       - name: Configure Gradle for CI
         run: |
           mkdir -p "$HOME/.gradle"
           cat > "$HOME/.gradle/gradle.properties" <<'EOF'
-          org.gradle.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=384m -XX:+UseParallelGC -Dfile.encoding=UTF-8
+          org.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=128m -XX:CICompilerCount=2 -XX:+UseSerialGC -Dfile.encoding=UTF-8
           org.gradle.workers.max=2
           kotlin.compiler.execution.strategy=in-process
+          ksp.classloader.cache.processors=false
           EOF
 
-      - name: Build Minnodo Dev and unit tests
+      # Building, the unit tests and lint are three Gradle runs: the unit tests run in a JVM of
+      # their own, which doesn't fit next to the compilers, and lint doesn't either.
+      - name: Build Minnodo Dev
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug test
+        run: ./gradlew --no-daemon assembleDebug
 
-      # A separate Gradle run, so lint doesn't share memory with the compilers.
+      - name: Unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon test
+
       - name: Lint
         working-directory: android
         run: ./gradlew --no-daemon lintDebug ktlintCheck
