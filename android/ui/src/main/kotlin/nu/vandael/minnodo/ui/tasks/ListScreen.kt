@@ -71,6 +71,12 @@ internal fun ListScreen(
     var dialog by rememberSaveable(listId) { mutableStateOf<ListDialog?>(null) }
     val listState = rememberLazyListState()
     val reorder = rememberTaskReorder(listState, open, overview.settings.starredToTop) { taskId, index -> scope.launch { session.moveTask(taskId, index) } }
+    // Where a task is among the items below; keep it in step with them.
+    val reveal =
+        rememberRevealTask(listState) { taskId ->
+            val index = (if (sortBy == SortBy.MANUAL) reorder.order(open) else open).indexOfFirst { it.id == taskId }
+            if (index < 0) null else index + if (sortBy == SortBy.MANUAL) 0 else 1
+        }
 
     TaskPage(
         title = name.text,
@@ -109,7 +115,7 @@ internal fun ListScreen(
         addBar = {
             AddTaskBar(
                 overview,
-                onAdd = { title, extras -> scope.launch { session.addTask(listId, title, extras) } },
+                onAdd = { title, extras -> scope.launch { reveal(session.addTask(listId, title, extras)) } },
                 focus = focusAddBar,
                 onFocused = onAddBarFocused,
             )

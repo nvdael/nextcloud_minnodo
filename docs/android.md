@@ -258,7 +258,9 @@ and tells what others do in shared lists, the widget shows a list on the home sc
 can be added from text shared from other apps and from the shortcuts on the app icon.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
-  its title has the focus, or once something is typed or set.
+  its title has the focus, or once something is typed or set. A task just added shows: the page
+  scrolls as little as it takes, down to the bottom of a long list or up to its top with *Add new
+  tasks on top*.
 - My Day's suggestions open in a sheet from the bottom.
 - Swipe a task to the right to add it to My Day or remove it, to the left to delete it.
 - In a list in its own order, and in My Day in its own order, a long press picks an open task up
@@ -426,7 +428,7 @@ server's name leads to an address there. Most users never see the question.
   that open the app from a notification, the widget or a shortcut; and Compose UI tests of the
   main screens against the fake server of `data`, logged in as the app is: they open a list and a
   task, and change its title, steps, note and assignee, show and delete its files, and delete it,
-  and open a list ready to add a task, as the widget does.
+  open a list ready to add a task, as the widget does, and show a task just added in a long list.
 - Code style: the Kotlin coding conventions, checked with ktlint.
 
 How to build and run is in [development.md](development.md#android).

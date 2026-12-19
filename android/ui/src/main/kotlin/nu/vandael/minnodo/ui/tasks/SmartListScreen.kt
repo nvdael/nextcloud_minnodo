@@ -85,6 +85,20 @@ internal fun SmartListScreen(
             scope.launch { session.moveInMyDay(taskId, index) }
         }
     val canReorder = smartList == SmartList.MY_DAY && sortBy == SortBy.MANUAL
+    // Where a task is among the items below; keep it in step with them.
+    val reveal =
+        rememberRevealTask(listState) { taskId ->
+            var index = (if (smartList == SmartList.MY_DAY) 1 else 0) + (if (sortBy == SortBy.MANUAL) 0 else 1)
+            for (section in sections) {
+                if (section.name != null) index++
+                if (section.key in collapsed) continue
+                val tasks = if (canReorder) reorder.order(section.tasks) else section.tasks
+                val at = tasks.indexOfFirst { it.id == taskId }
+                if (at >= 0) return@rememberRevealTask index + at
+                index += tasks.size
+            }
+            null
+        }
 
     TaskPage(
         title = stringResource(smartList.nameRes()),
@@ -103,7 +117,7 @@ internal fun SmartListScreen(
             {
                 AddTaskBar(
                     overview,
-                    onAdd = { title, extras -> scope.launch { session.addTaskInSmartList(smartList, title, extras) } },
+                    onAdd = { title, extras -> scope.launch { session.addTaskInSmartList(smartList, title, extras)?.let { reveal(it) } } },
                     focus = focusAddBar,
                     onFocused = onAddBarFocused,
                 )
