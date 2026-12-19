@@ -5,9 +5,9 @@ import { mdiBellOffOutline, mdiBellOutline, mdiCalendarClock, mdiCalendarWeek, m
 import { getCanonicalLocale, t } from '@nextcloud/l10n'
 import { ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
-import NcActionInput from '@nextcloud/vue/components/NcActionInput'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import ReminderDialog from './ReminderDialog.vue'
 import { browserTimeZone, reminderChoices } from '../model/reminders.ts'
 import { timeLabel } from './dates.ts'
 
@@ -31,6 +31,8 @@ const emit = defineEmits<{
 
 // The choices depend on the time, so they are worked out each time the menu opens.
 const choices = ref<ReminderChoices>(reminderChoices(new Date(), browserTimeZone()))
+// Whether Pick a date & time is open.
+const picking = ref(false)
 
 /**
  * Works out the choices again for the time the menu opens.
@@ -51,11 +53,11 @@ function dayAndTime(moment: string): string {
 /**
  * Sets the date and time picked.
  *
- * @param value the moment picked, in the browser's time zone
+ * @param value the moment picked, in ISO 8601
  */
-function pick(value: Date | null): void {
-	if (value instanceof Date && !Number.isNaN(value.getTime()) && value.toISOString() !== props.reminderAt) {
-		emit('change', value.toISOString())
+function pick(value: string): void {
+	if (value !== props.reminderAt) {
+		emit('change', value)
 	}
 }
 </script>
@@ -92,16 +94,12 @@ function pick(value: Date | null): void {
 			</template>
 			{{ t('minnodo', 'Next week') }}
 		</NcActionButton>
-		<NcActionInput
-			type="datetime-local"
-			isNativePicker
-			:label="t('minnodo', 'Pick a date & time')"
-			:modelValue="props.reminderAt === null ? undefined : new Date(props.reminderAt)"
-			@update:modelValue="pick">
+		<NcActionButton closeAfterClick @click="picking = true">
 			<template #icon>
 				<NcIconSvgWrapper :path="mdiCalendarClock" />
 			</template>
-		</NcActionInput>
+			{{ t('minnodo', 'Pick a date & time') }}
+		</NcActionButton>
 		<NcActionButton v-if="removable && reminderAt !== null" closeAfterClick @click="emit('change', null)">
 			<template #icon>
 				<NcIconSvgWrapper :path="mdiBellOffOutline" />
@@ -109,4 +107,10 @@ function pick(value: Date | null): void {
 			{{ t('minnodo', 'Remove reminder') }}
 		</NcActionButton>
 	</NcActions>
+	<!-- Starts at the reminder there is, or else at the first of To Do's choices. -->
+	<ReminderDialog
+		v-if="picking"
+		:start="reminderAt ?? choices.laterToday ?? choices.tomorrow"
+		@save="pick"
+		@close="picking = false" />
 </template>

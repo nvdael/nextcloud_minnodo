@@ -135,7 +135,6 @@ function createList(): void {
 					</NcActionButton>
 					<NcActionInput
 						type="date"
-						isNativePicker
 						:label="t('minnodo', 'Pick a date')"
 						:modelValue="task.dueDate === null ? undefined : toLocalDate(task.dueDate)"
 						@update:modelValue="pickDue">

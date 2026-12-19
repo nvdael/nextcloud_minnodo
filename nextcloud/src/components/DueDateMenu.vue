@@ -69,7 +69,6 @@ function pick(value: Date | null): void {
 		</NcActionButton>
 		<NcActionInput
 			type="date"
-			isNativePicker
 			:label="t('minnodo', 'Pick a date')"
 			:modelValue="props.dueDate === null ? undefined : toLocalDate(props.dueDate)"
 			@update:modelValue="pick">

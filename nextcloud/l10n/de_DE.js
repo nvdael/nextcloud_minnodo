@@ -49,6 +49,7 @@ OC.L10N.register(
         "Remind me: {when}": "Erinnere mich: {when}",
         "Later today": "Später heute",
         "Pick a date & time": "Datum und Uhrzeit auswählen",
+        "Time": "Uhrzeit",
         "Remove reminder": "Erinnerung entfernen",
         "Reminder": "Erinnerung",
         "Notifications": "Benachrichtigungen",

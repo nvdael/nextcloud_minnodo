@@ -476,8 +476,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** a setting Nextcloud already has is taken from Nextcloud, and Minnodo has none of
   its own for it. So far that is the **first day of the week**: the one the user chose in
   Nextcloud's personal settings, or else the one of their Nextcloud locale. It applies on the web
-  and on Android, and a weekly repeat keeps the one of whoever set it (see
-  [Repeating tasks](#repeating-tasks)).
+  and on Android, to *Planned* and to the calendars to pick a date, and a weekly repeat keeps the
+  one of whoever set it (see [Repeating tasks](#repeating-tasks)).
 - **Decided:** these settings, as in To Do. Each is yours alone and the same on every device.
   **Proposed:** the defaults.
 

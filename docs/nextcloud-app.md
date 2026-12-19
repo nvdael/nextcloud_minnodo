@@ -322,11 +322,17 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   message is gone. Leaving the page (`pagehide`) sends held deletions at once.
 - The bar to add a task has the same due date, reminder and repeat menus as the sidebar
   (`DueDateMenu.vue`, `ReminderMenu.vue`, `RepeatMenu.vue`).
+- *Pick a date* and *Pick a date & time* use Nextcloud's date picker, not the browser's, so their
+  weeks start on the user's first day of the week (`getFirstDay()`). *Pick a date* opens it in the
+  menu and takes a day as soon as it is clicked. *Pick a date & time* opens a dialog
+  (`ReminderDialog.vue`) with the calendar and a time field below it: Nextcloud's own date and
+  time picker takes a day only once a time is picked in a second step, which an inline picker
+  never finishes.
 - Reminders follow `src/model/reminders.ts` (the cases are in `testdata/reminders.json`). A
   reminder is set in the browser's time zone, which is stored with it. The choices are worked out
-  each time the menu opens; *Pick a date & time* is the browser's own picker. A task row shows a
-  bell with the reminder's day and time, and *Planned* holds tasks with only a reminder by the
-  reminder's date. Completing a repeating task moves the user's own reminder to the next task.
+  each time the menu opens. A task row shows a bell with the reminder's day and time, and
+  *Planned* holds tasks with only a reminder by the reminder's date. Completing a repeating task
+  moves the user's own reminder to the next task.
   The web client shows no notifications of its own, of reminders or of activity: the server posts
   them as Nextcloud notifications. It ignores the events in `/sync`, which are for Android.
 - The layout uses Nextcloud's components: `NcContent`, `NcAppNavigation` for the lists,
