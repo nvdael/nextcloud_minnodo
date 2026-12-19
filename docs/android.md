@@ -300,7 +300,8 @@ can be added from text shared from other apps and from the shortcuts on the app 
 - *Join a list* takes a pasted invite link, also amid other text. It looks the link up only once
   it holds a whole token, since every wrong token counts against the server's brute-force
   protection. It then shows the list's name and who shares it; *Join list* joins and opens it, or
-  *Open list* when the user has it already.
+  *Open list* when the user has it already. A link being typed is not whole yet, so the field says
+  it is not an invite link only after a paste, or after the keyboard's Done key.
 - *Pick a category* opens a sheet with the categories and a field to make a new one.
 - The bottom of the task screen says who created and completed the task only in a shared list, or
   when it was someone else.

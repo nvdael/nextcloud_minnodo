@@ -3,6 +3,7 @@ package nu.vandael.minnodo.ui.sharing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
@@ -23,6 +24,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -39,7 +41,8 @@ import java.io.IOException
  * *Join a list*: the user pastes a list's invite link, sees the list's name and owner, and joins
  * it, or opens it when they have it already (docs/spec.md#joining-with-a-link). As the web
  * client's views/InviteView.vue. The link is looked up only once it holds a whole token, since
- * every wrong token counts against the server's brute-force protection.
+ * every wrong token counts against the server's brute-force protection. While a link is typed it
+ * is not whole yet, so the field says it is not a link only after a paste, or after Done.
  *
  * @param onJoined opens the list
  */
@@ -54,6 +57,8 @@ internal fun JoinDialog(
     val gone = stringResource(R.string.minnodo_invite_gone)
     val focus = remember { FocusRequester() }
     var link by rememberSaveable { mutableStateOf("") }
+    // Whether what is in the field was pasted, or ended with Done, rather than being typed.
+    var checked by rememberSaveable { mutableStateOf(false) }
     val token = inviteTokenOf(link)
     var invite by remember { mutableStateOf<Invite?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -78,15 +83,20 @@ internal fun JoinDialog(
         title = { Text(stringResource(R.string.minnodo_join_a_list)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                val notALink = link.isNotBlank() && token == null
+                val notALink = checked && link.isNotBlank() && token == null
                 OutlinedTextField(
                     value = link,
-                    onValueChange = { link = it },
+                    onValueChange = {
+                        // More than one letter at once is a paste.
+                        checked = it.length > link.length + 1
+                        link = it
+                    },
                     label = { Text(stringResource(R.string.minnodo_invite_link)) },
                     supportingText = { Text(stringResource(if (notALink) R.string.minnodo_not_invite_link else R.string.minnodo_join_paste)) },
                     isError = notALink,
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { checked = true }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 val found = invite

@@ -295,6 +295,13 @@ class MainScreenTest {
         compose.setContent { MinnodoTheme { MainScreen(account.session, onLogOut = {}) } }
         compose.onNodeWithContentDescription(text(R.string.minnodo_join_a_list)).performClick()
         val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
+        // A link being typed is not whole yet: the field says it is not a link only after Done.
+        field.performTextInput("h")
+        compose.onNodeWithText(text(R.string.minnodo_join_paste)).assertIsDisplayed()
+        field.performImeAction()
+        compose.onNodeWithText(text(R.string.minnodo_not_invite_link)).assertIsDisplayed()
+        // Or after a paste.
+        field.performTextReplacement("")
         field.performTextInput("https://example.com/lists/holiday")
         compose.onNodeWithText(text(R.string.minnodo_not_invite_link)).assertIsDisplayed()
         // Only a whole link is looked up: a wrong token counts against the server's protection.
