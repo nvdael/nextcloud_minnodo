@@ -286,4 +286,40 @@
         <item quantity="one">One change has not been sent yet and will be lost.</item>
         <item quantity="other">%d changes have not been sent yet and will be lost.</item>
     </plurals>
+    <string name="minnodo_share_list">Share list</string>
+    <string name="minnodo_shared_list">Shared list</string>
+    <string name="minnodo_leave_list">Leave list</string>
+    <string name="minnodo_leave_list_message">“%1$s” and its tasks will no longer be in your lists.</string>
+    <string name="minnodo_add_people">Add people or groups</string>
+    <string name="minnodo_search_people">Search for people or groups</string>
+    <string name="minnodo_no_one_found">No one found</string>
+    <string name="minnodo_people_with_access">People with access</string>
+    <string name="minnodo_owner">Owner</string>
+    <string name="minnodo_remove_person">Remove %1$s</string>
+    <string name="minnodo_invite_link">Invite link</string>
+    <string name="minnodo_invite_link_text">Anyone with an account on this Nextcloud who opens the link can join the list.</string>
+    <string name="minnodo_copy_link">Copy link</string>
+    <string name="minnodo_link_copied">Link copied</string>
+    <string name="minnodo_share_link">Share link</string>
+    <string name="minnodo_link_options">Link options</string>
+    <string name="minnodo_new_link">Create a new link</string>
+    <string name="minnodo_limit_access">Limit access to current members</string>
+    <string name="minnodo_create_link">Create invite link</string>
+    <string name="minnodo_stop_sharing">Stop sharing</string>
+    <string name="minnodo_stop_sharing_message">Everyone but you loses access to “%1$s”, and the invite link stops working.</string>
+    <string name="minnodo_share_forbidden">The sharing settings of the server do not allow this.</string>
+    <string name="minnodo_share_gone">This list is not shared with you anymore.</string>
+    <string name="minnodo_share_failed">Something went wrong. Try again later.</string>
+    <string name="minnodo_join_a_list">Join a list</string>
+    <string name="minnodo_join_paste">Paste the invite link of a list on your Nextcloud.</string>
+    <string name="minnodo_not_invite_link">This is not an invite link.</string>
+    <string name="minnodo_join_named">Join “%1$s”</string>
+    <string name="minnodo_invite_owner">%1$s shares this list.</string>
+    <string name="minnodo_join">Join list</string>
+    <string name="minnodo_open_list">Open list</string>
+    <string name="minnodo_invite_gone">This invite link does not work. It was turned off or replaced by a new link. Ask the owner of the list for a new one.</string>
+    <plurals name="minnodo_invite_others">
+        <item quantity="one">%d other person has access.</item>
+        <item quantity="other">%d other people have access.</item>
+    </plurals>
 </resources>

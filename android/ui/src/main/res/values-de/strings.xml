@@ -282,4 +282,40 @@
         <item quantity="one">Eine Änderung wurde noch nicht gesendet und geht verloren.</item>
         <item quantity="other">%d Änderungen wurden noch nicht gesendet und gehen verloren.</item>
     </plurals>
+    <string name="minnodo_share_list">Liste teilen</string>
+    <string name="minnodo_shared_list">Geteilte Liste</string>
+    <string name="minnodo_leave_list">Liste verlassen</string>
+    <string name="minnodo_leave_list_message">„%1$s“ und die Aufgaben darin sind dann nicht mehr in deinen Listen.</string>
+    <string name="minnodo_add_people">Personen oder Gruppen hinzufügen</string>
+    <string name="minnodo_search_people">Nach Personen oder Gruppen suchen</string>
+    <string name="minnodo_no_one_found">Niemand gefunden</string>
+    <string name="minnodo_people_with_access">Personen mit Zugriff</string>
+    <string name="minnodo_owner">Besitzer</string>
+    <string name="minnodo_remove_person">%1$s entfernen</string>
+    <string name="minnodo_invite_link">Einladungslink</string>
+    <string name="minnodo_invite_link_text">Alle mit einem Konto auf dieser Nextcloud, die den Link öffnen, können der Liste beitreten.</string>
+    <string name="minnodo_copy_link">Link kopieren</string>
+    <string name="minnodo_link_copied">Link kopiert</string>
+    <string name="minnodo_share_link">Link teilen</string>
+    <string name="minnodo_link_options">Link-Optionen</string>
+    <string name="minnodo_new_link">Neuen Link erstellen</string>
+    <string name="minnodo_limit_access">Zugriff auf aktuelle Mitglieder beschränken</string>
+    <string name="minnodo_create_link">Einladungslink erstellen</string>
+    <string name="minnodo_stop_sharing">Teilen beenden</string>
+    <string name="minnodo_stop_sharing_message">Alle außer dir verlieren den Zugriff auf „%1$s“, und der Einladungslink funktioniert nicht mehr.</string>
+    <string name="minnodo_share_forbidden">Die Freigabe-Einstellungen des Servers erlauben das nicht.</string>
+    <string name="minnodo_share_gone">Diese Liste wird nicht mehr mit dir geteilt.</string>
+    <string name="minnodo_share_failed">Etwas ist schiefgelaufen. Versuche es später noch einmal.</string>
+    <string name="minnodo_join_a_list">Einer Liste beitreten</string>
+    <string name="minnodo_join_paste">Füge den Einladungslink einer Liste auf deiner Nextcloud ein.</string>
+    <string name="minnodo_not_invite_link">Das ist kein Einladungslink.</string>
+    <string name="minnodo_join_named">„%1$s“ beitreten</string>
+    <string name="minnodo_invite_owner">%1$s teilt diese Liste.</string>
+    <string name="minnodo_join">Liste beitreten</string>
+    <string name="minnodo_open_list">Liste öffnen</string>
+    <string name="minnodo_invite_gone">Dieser Einladungslink funktioniert nicht. Er wurde deaktiviert oder durch einen neuen Link ersetzt. Bitte den Besitzer der Liste um einen neuen.</string>
+    <plurals name="minnodo_invite_others">
+        <item quantity="one">%d weitere Person hat Zugriff.</item>
+        <item quantity="other">%d weitere Personen haben Zugriff.</item>
+    </plurals>
 </resources>

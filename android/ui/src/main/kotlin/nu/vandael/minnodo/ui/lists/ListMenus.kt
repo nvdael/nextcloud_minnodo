@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import nu.vandael.minnodo.data.Session
 import nu.vandael.minnodo.data.deleteList
 import nu.vandael.minnodo.data.duplicateList
+import nu.vandael.minnodo.data.leaveList
 import nu.vandael.minnodo.data.renameGroup
 import nu.vandael.minnodo.data.renameList
 import nu.vandael.minnodo.data.setListGroup
@@ -30,20 +31,25 @@ import nu.vandael.minnodo.model.Navigation
 import nu.vandael.minnodo.model.Overview
 import nu.vandael.minnodo.model.TaskList
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.sharing.rememberShareErrors
 import nu.vandael.minnodo.ui.tasks.MenuItem
+import java.io.IOException
 
 /** What a list's menu opens. */
-internal enum class ListDialog { RENAME, THEME, DELETE, PRINT }
+internal enum class ListDialog { RENAME, THEME, DELETE, LEAVE, PRINT }
 
 /**
  * The items of a list's menu, on its screen and on the start screen (docs/spec.md#your-own-lists):
- * what the user can do with the list, its group, and deleting it. Only the owner renames and
- * deletes a list and changes its theme; the default list cannot be renamed, deleted or put in a
- * group. As the menus of the web client's views/ListView.vue and components/NavigationListItem.vue.
+ * sharing it, what the user can do with the list, its group, and deleting or leaving it. Only the
+ * owner renames and deletes a list and changes its theme; a member leaves it instead
+ * (docs/spec.md#what-members-can-do). The default list cannot be shared, renamed, deleted or put
+ * in a group. As the menus of the web client's views/ListView.vue and
+ * components/NavigationListItem.vue.
  *
  * @param scope where the changes run: not the menu's own, which goes when the menu closes
  * @param close closes the menu, before an item acts
  * @param onOpen opens a dialog for the list
+ * @param onShare opens the list's share screen
  * @param onDuplicated opens the copy of the list
  * @param onScreen whether the list is open: then the menu also has its theme, printing, and
  *   showing its completed tasks
@@ -56,6 +62,7 @@ internal fun ListMenuItems(
     list: TaskList,
     close: () -> Unit,
     onOpen: (ListDialog) -> Unit,
+    onShare: () -> Unit,
     onDuplicated: (String) -> Unit,
     onScreen: Boolean = false,
     showCompleted: Boolean = false,
@@ -68,6 +75,7 @@ internal fun ListMenuItems(
         action()
     }
 
+    if (!list.isDefault) MenuItem(R.string.minnodo_share_list, R.drawable.minnodo_ic_add_people, onClick = item(onShare))
     if (owner && !list.isDefault) MenuItem(R.string.minnodo_rename_list, R.drawable.minnodo_ic_rename, onClick = item { onOpen(ListDialog.RENAME) })
     if (onScreen && owner) MenuItem(R.string.minnodo_change_theme, R.drawable.minnodo_ic_theme, onClick = item { onOpen(ListDialog.THEME) })
     MenuItem(
@@ -104,6 +112,9 @@ internal fun ListMenuItems(
             R.drawable.minnodo_ic_delete,
             onClick = item { if (overview.settings.confirmDelete) onOpen(ListDialog.DELETE) else scope.launch { session.deleteList(list.id) } },
         )
+    } else if (!list.isDefault) {
+        HorizontalDivider()
+        MenuItem(R.string.minnodo_leave_list, R.drawable.minnodo_ic_leave, onClick = item { onOpen(ListDialog.LEAVE) })
     }
 }
 
@@ -129,10 +140,11 @@ private fun GroupChoice(
 }
 
 /**
- * The dialog that a list's menu opened, if any: a new name, the theme, whether to delete it, or
- * printing.
+ * The dialog that a list's menu opened, if any: a new name, the theme, whether to delete or leave
+ * it, or printing.
  *
  * @param scope where the changes run
+ * @param onMessage shows a message, as when leaving the list failed
  */
 @Composable
 internal fun ListDialogs(
@@ -142,6 +154,7 @@ internal fun ListDialogs(
     list: TaskList,
     dialog: ListDialog?,
     onClose: () -> Unit,
+    onMessage: (String) -> Unit,
 ) {
     when (dialog) {
         ListDialog.RENAME ->
@@ -169,6 +182,26 @@ internal fun ListDialogs(
                 },
                 onDismiss = onClose,
             )
+
+        ListDialog.LEAVE -> {
+            val errors = rememberShareErrors()
+            ConfirmDialog(
+                title = stringResource(R.string.minnodo_leave_list),
+                message = stringResource(R.string.minnodo_leave_list_message, list.name),
+                confirm = stringResource(R.string.minnodo_leave_list),
+                onConfirm = {
+                    onClose()
+                    scope.launch {
+                        try {
+                            session.leaveList(list.id)
+                        } catch (e: IOException) {
+                            onMessage(errors.of(e))
+                        }
+                    }
+                },
+                onDismiss = onClose,
+            )
+        }
 
         ListDialog.PRINT -> PrintList(overview, list.id, onStarted = onClose)
 

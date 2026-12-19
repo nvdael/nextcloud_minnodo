@@ -13,8 +13,10 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import kotlinx.serialization.builtins.ListSerializer
+import nu.vandael.minnodo.data.api.Invite
 import nu.vandael.minnodo.data.api.ListUser
 import nu.vandael.minnodo.data.api.Login
+import nu.vandael.minnodo.data.api.Sharee
 import nu.vandael.minnodo.model.Changes
 import nu.vandael.minnodo.model.MinnodoJson
 import nu.vandael.minnodo.model.Mutation
@@ -36,9 +38,10 @@ class FakeServer : Closeable {
     val pages = ConcurrentLinkedQueue<Changes>()
 
     /**
-     * Pages that join [pages] once the app has sent its next batch: what the server keeps of it.
-     * The app forgets what it sent once a sync has brought back the server's rows
-     * (docs/sync.md#sending-changes), so without these a change would go back to what it was.
+     * Pages that join [pages] once the app has made its next change: a batch, or a call such as
+     * sharing a list. They are what the server keeps of it. The app forgets what it sent once a
+     * sync has brought back the server's rows (docs/sync.md#sending-changes), so without these a
+     * change would go back to what it was.
      */
     val kept = ConcurrentLinkedQueue<Changes>()
 
@@ -51,6 +54,13 @@ class FakeServer : Closeable {
     /** Who has each list, for `GET /lists/{listId}/users`; a list without them gets 404. */
     val listUsers = ConcurrentHashMap<String, List<ListUser>>()
 
+    /** What `GET /sharees` finds, whatever is searched. */
+    @Volatile
+    var sharees: List<Sharee> = emptyList()
+
+    /** The invite links by their token; another token gets 404. */
+    val invites = ConcurrentHashMap<String, Invite>()
+
     /** The batches the app sent. */
     val batches = CopyOnWriteArrayList<List<Mutation>>()
 
@@ -62,6 +72,12 @@ class FakeServer : Closeable {
 
     /** Every request, as `METHOD /path`. */
     val requests = CopyOnWriteArrayList<String>()
+
+    /** The body of every request, at the index of the request in [requests]; empty when it has none. */
+    val bodies = CopyOnWriteArrayList<String>()
+
+    /** The body of the first request [request], as in [requests]; null when there was none. */
+    fun bodyOf(request: String): String? = synchronized(requests) { requests.indexOf(request).takeIf { it >= 0 }?.let(bodies::get) }
 
     /** The headers of every request. */
     val headers = CopyOnWriteArrayList<Headers>()
@@ -111,7 +127,11 @@ class FakeServer : Closeable {
 
     private fun answer(request: RecordedRequest): MockResponse {
         val path = request.url.encodedPath
-        requests += "${request.method} $path"
+        // Together, so that a request and its body have the same index.
+        synchronized(requests) {
+            requests += "${request.method} $path"
+            bodies += request.body?.utf8().orEmpty()
+        }
         headers += request.headers
         status?.let { return error(it) }
         return when {
@@ -163,6 +183,24 @@ class FakeServer : Closeable {
                     ocs(MinnodoJson.encodeToJsonElement(ListSerializer(ListUser.serializer()), users))
                 }
             }
+            path == "$API/sharees" -> ocs(MinnodoJson.encodeToJsonElement(ListSerializer(Sharee.serializer()), sharees))
+            path.startsWith("$API/invites/") -> {
+                val (token, join) = path.removePrefix("$API/invites/").split('/').let { it[0] to (it.size > 1) }
+                val invite = invites[token]
+                when {
+                    invite == null -> error(404)
+                    join -> {
+                        keep()
+                        ocs(buildJsonObject { put("listId", invite.listId) })
+                    }
+                    else -> ocs(MinnodoJson.encodeToJsonElement(Invite.serializer(), invite))
+                }
+            }
+            // Adding and removing members, leaving, stopping sharing, and the invite link.
+            path.startsWith("$API/lists/") -> {
+                keep()
+                ocs(JsonObject(emptyMap()))
+            }
             else -> MockResponse(code = 404)
         }
     }
@@ -180,7 +218,7 @@ class FakeServer : Closeable {
         deviceIds += body.getValue("deviceId").jsonPrimitive.content
         val mutations = body.getValue("mutations").jsonArray.map { MinnodoJson.decodeFromJsonElement(Mutation.serializer(), it) }
         batches += mutations
-        generateSequence { kept.poll() }.forEach(pages::add)
+        keep()
         val statuses = results.poll() ?: mutations.map { "applied" }
         return ocs(
             buildJsonObject {
@@ -192,6 +230,9 @@ class FakeServer : Closeable {
             },
         )
     }
+
+    /** Has the next `GET /sync` return what the server keeps of a change: see [kept]. */
+    private fun keep() = generateSequence { kept.poll() }.forEach(pages::add)
 
     private fun json(body: JsonElement) = MockResponse(code = 200, headers = Headers.headersOf("Content-Type", "application/json"), body = body.toString())
 
@@ -213,5 +254,8 @@ class FakeServer : Closeable {
 
     companion object {
         const val SERVER_TIME = "2026-12-14T09:30:00.000Z"
+
+        /** The path of Minnodo's OCS API. */
+        const val API = "/ocs/v2.php/apps/minnodo/api/v1"
     }
 }

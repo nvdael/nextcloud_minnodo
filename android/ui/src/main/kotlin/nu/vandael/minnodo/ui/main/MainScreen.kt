@@ -47,6 +47,7 @@ import nu.vandael.minnodo.ui.search.SearchScreen
 import nu.vandael.minnodo.ui.settings.LicensesScreen
 import nu.vandael.minnodo.ui.settings.SettingsScreen
 import nu.vandael.minnodo.ui.settings.licensesResource
+import nu.vandael.minnodo.ui.sharing.ShareScreen
 import nu.vandael.minnodo.ui.start.Place
 import nu.vandael.minnodo.ui.start.StartScreen
 import nu.vandael.minnodo.ui.tasks.ListScreen
@@ -82,13 +83,18 @@ internal data object SettingsKey : NavKey
 @Serializable
 internal data object LicensesKey : NavKey
 
+@Serializable
+internal data class ShareKey(
+    val listId: String,
+) : NavKey
+
 /** Room above the bar at the bottom of a screen, for a message. */
 private val BOTTOM_BAR_HEIGHT = 72.dp
 
 /**
  * The app once logged in: the start screen, the list, smart list, search or settings it opens, and
- * the task or licences opened there. On a large screen they show side by side, the start screen on
- * the left, or the list on the left of its task (docs/android.md#screens).
+ * the task, share screen or licences opened there. On a large screen they show side by side, the
+ * start screen on the left, or the list on the left of its task (docs/android.md#screens).
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -117,6 +123,12 @@ internal fun MainScreen(
     val openTask: (String) -> Unit = { taskId ->
         backStack.removeAll { it is TaskKey }
         backStack.add(TaskKey(taskId))
+    }
+    // A list's share screen opens on top of the list, which the start screen's menu opens first.
+    val openShare: (String) -> Unit = { listId ->
+        if (ListKey(listId) !in backStack) open(ListKey(listId))
+        backStack.removeAll { it is TaskKey || it is ShareKey }
+        backStack.add(ShareKey(listId))
     }
     // Closes a screen and what it opened, if it is still open: a list that is gone closes with its task.
     val close = { key: NavKey ->
@@ -162,10 +174,12 @@ internal fun MainScreen(
                         },
                         onSearch = { open(SearchKey) },
                         onSettings = { open(SettingsKey) },
+                        onShare = openShare,
+                        onMessage = actions::show,
                     )
                 }
                 entry<ListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                    ListScreen(session, overview, actions, key.listId, showBack = !twoPanes, onBack = { close(key) })
+                    ListScreen(session, overview, actions, key.listId, showBack = !twoPanes, onBack = { close(key) }, onShare = { openShare(key.listId) })
                 }
                 entry<SmartListKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
                     SmartListScreen(session, overview, actions, key.smartList, showBack = !twoPanes, onBack = { close(key) })
@@ -185,6 +199,9 @@ internal fun MainScreen(
                 }
                 entry<TaskKey>(metadata = ListDetailSceneStrategy.extraPane()) { key ->
                     TaskScreen(session, overview, actions, key.taskId, onClose = { close(key) })
+                }
+                entry<ShareKey>(metadata = ListDetailSceneStrategy.extraPane()) { key ->
+                    ShareScreen(session, overview, key.listId, onBack = { close(key) }, onMessage = actions::show)
                 }
                 entry<LicensesKey>(metadata = ListDetailSceneStrategy.extraPane()) {
                     LicensesScreen(licenses, onBack = { close(LicensesKey) })

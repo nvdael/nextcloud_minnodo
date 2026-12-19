@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import nu.vandael.minnodo.data.account.Account
+import nu.vandael.minnodo.data.api.Invite
 import nu.vandael.minnodo.data.api.MinnodoApi
 import nu.vandael.minnodo.data.api.minnodoHttpClient
 import nu.vandael.minnodo.model.Access
@@ -23,6 +24,7 @@ import nu.vandael.minnodo.model.View
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -253,8 +255,53 @@ class SessionTest {
         session.close()
     }
 
+    @Test
+    fun `joins a list with an invite link and has it at once`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1")), access = listOf(owner("l1")))
+        val session = session()
+        session.sync()
+        server.invites[TOKEN] = Invite("l2", "Groceries", "carl", "Carl")
+        server.snapshots["l2"] = Snapshot(serverTime = FakeServer.SERVER_TIME, lists = listOf(list("l2", ownerId = "carl")))
+        server.pages += page("c2", access = listOf(Access("l2", "member", true, 9)))
+        assertEquals("l2", session.joinList(TOKEN))
+        assertEquals(listOf("l1", "l2"), session.view.value.lists.keys.toList())
+        session.close()
+    }
+
+    @Test
+    fun `leaves a list and no longer has it`() = runBlocking {
+        server.pages += page("c1", lists = listOf(list("l1"), list("l2", ownerId = "carl")), access = listOf(owner("l1"), Access("l2", "member", true, 2)))
+        val session = session()
+        session.sync()
+        server.pages += page("c2", access = listOf(Access("l2", "member", false, 9)))
+        session.leaveList("l2")
+        assertTrue("POST /ocs/v2.php/apps/minnodo/api/v1/lists/l2/leave" in server.requests)
+        assertEquals(listOf("l1"), session.view.value.lists.keys.toList())
+        session.close()
+    }
+
+    @Test
+    fun `finds the token in a pasted invite link`() {
+        assertEquals(TOKEN, inviteTokenOf("https://cloud.example.com/index.php/apps/minnodo/invite/$TOKEN"))
+        assertEquals(TOKEN, inviteTokenOf("Join my list: https://cloud.example.com/apps/minnodo/invite/$TOKEN."))
+        // A link cut short, or with more after the token, is not tried.
+        assertNull(inviteTokenOf("https://cloud.example.com/apps/minnodo/invite/${TOKEN.dropLast(1)}"))
+        assertNull(inviteTokenOf("https://cloud.example.com/apps/minnodo/invite/${TOKEN}x"))
+        assertNull(inviteTokenOf("https://cloud.example.com/apps/files/"))
+    }
+
+    @Test
+    fun `makes the address of an invite link`() = runBlocking {
+        val session = session()
+        assertEquals("${server.address}/index.php/apps/minnodo/invite/$TOKEN", session.inviteUrl(TOKEN))
+        session.close()
+    }
+
     private companion object {
         /** FakeServer.SERVER_TIME in milliseconds. */
         const val SERVER_MILLIS = 1_797_240_600_000L
+
+        /** An invite link's token, as the server makes them. */
+        const val TOKEN = "0123456789abcdefABCDEF0123456789"
     }
 }

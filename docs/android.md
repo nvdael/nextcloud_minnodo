@@ -220,22 +220,21 @@ notifications, and refreshes widgets.
 | Screen | Contents |
 |---|---|
 | Login | Server address, then the browser, then the first sync. |
-| Start | The account at the top (with search and settings), the smart lists, the lists and groups, and *New list* and *New group* at the bottom. A long press drags a list or group, or opens its menu. |
-| List | The theme as a header, the tasks with a collapsible *Completed* section, the bar to add a task at the bottom; the sort button, and the menu with rename, theme, duplicate, print, show or hide completed tasks, the group, share and delete. |
+| Start | The account at the top (with search and settings), the smart lists, the lists and groups, and *New list*, *New group* and *Join a list* at the bottom. A long press drags a list or group, or opens its menu. |
+| List | The theme as a header, the tasks with a collapsible *Completed* section, the bar to add a task at the bottom; the share button, the sort button, and the menu with share, rename, theme, duplicate, print, show or hide completed tasks, the group, and delete or leave. |
 | My Day | Like a list, with the suggestions behind a button. |
 | Task | The title, the steps, My Day, the reminder, the due date and the repeat, the assignee in a shared list, the categories, the note and the files, as the [specification](spec.md#tasks) has them; at the bottom when it was created and completed, and *Delete task*. |
-| Share | Members, inviting users and groups, the link, *Stop sharing*, *Leave list*. |
+| Share | Who has the list. For its owner the search to add users and groups, the invite link, and *Stop sharing*; for a member *Leave list*. |
 | Search | Search field and results grouped by list; works offline. |
 | Settings | The account and *Log out*, the user's settings, the categories, exact alarms, and the app's version and the licences of the libraries used. |
 
-So far the app has the start screen, the lists and smart lists, search, the task screen and the
-settings. A
-task can be added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged
+So far the app has the start screen, the lists and smart lists, search, the task screen, sharing
+and the settings. A task can be added with a due date, a reminder and a repeat, and ticked, starred, swiped, dragged
 into place and deleted; its menu has all its items, and tapping it opens it with all its fields
 but its files. The lists and smart lists can be sorted, My Day has its suggestions and Planned
-its filter. Lists and groups can be dragged into place, and their menus have all their items but
-sharing. A reminder is kept and synced, but does not ring until the app has its alarms, and the
-settings have no row for exact alarms until then. The share screen is still to come.
+its filter. Lists and groups can be dragged into place, and their menus have all their items.
+A reminder is kept and synced, but does not ring until the app has its alarms, and the settings
+have no row for exact alarms until then.
 
 - The bar to add a task shows its buttons for the due date, the reminder and the repeat while
   its title has the focus, or once something is typed or set.
@@ -261,6 +260,21 @@ settings have no row for exact alarms until then. The share screen is still to c
   to task* and *Delete step*. After a step is added the field stays, for the next one.
 - *Assign to* shows in a shared list, or while the task is assigned. It lists who has the list,
   which it asks the server, so it needs the connection.
+- The share screen opens from the button in a list's top bar, or from *Share list* in its menu.
+  The button shows two people when the list is shared and a person with a plus when it is not;
+  on the start screen a shared list has the two people next to its count.
+- Everything on the share screen needs the connection. It syncs when it opens, so that who joined
+  with the link shows, and after every change. The search for users and groups starts a moment
+  after the last letter typed, and leaves out who has the list already.
+- *Copy link* puts the invite link on the clipboard, which Android 13 and later confirm
+  themselves; older versions get a message. *Share link* opens Android's share sheet. The link's
+  menu has *Create a new link* and *Limit access to current members*.
+- *Leave list* asks first, from the list's menu as from the share screen. The list and its tasks
+  then go from the phone.
+- *Join a list* takes a pasted invite link, also amid other text. It looks the link up only once
+  it holds a whole token, since every wrong token counts against the server's brute-force
+  protection. It then shows the list's name and who shares it; *Join list* joins and opens it, or
+  *Open list* when the user has it already.
 - *Pick a category* opens a sheet with the categories and a field to make a new one.
 - The bottom of the task screen says who created and completed the task only in a shared list, or
   when it was someone else.

@@ -116,7 +116,7 @@ interface HeldDeletion {
  */
 class Session internal constructor(
     val account: Account,
-    private val api: MinnodoApi,
+    internal val api: MinnodoApi,
     private val local: LocalStore,
     /** Called when the server refuses the app password; it must not wait for [close]. */
     private val onUnauthorized: (Session) -> Unit,

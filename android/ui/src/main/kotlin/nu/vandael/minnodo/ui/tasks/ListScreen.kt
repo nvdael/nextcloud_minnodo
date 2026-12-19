@@ -34,10 +34,12 @@ import nu.vandael.minnodo.ui.theme.accent
 import nu.vandael.minnodo.ui.theme.tint
 
 /**
- * A list on its theme: its name, the bar to add a task, its open tasks, and its completed tasks
- * under their own heading (docs/spec.md#showing-a-list). In its own order its open tasks can be
- * dragged to another place. Its menu has what the user can do with the list
+ * A list on its theme: its name, the button to share it, the bar to add a task, its open tasks,
+ * and its completed tasks under their own heading (docs/spec.md#showing-a-list). In its own order
+ * its open tasks can be dragged to another place. Its menu has what the user can do with the list
  * (docs/spec.md#your-own-lists). As the web client's views/ListView.vue.
+ *
+ * @param onShare opens the list's share screen
  */
 @Composable
 internal fun ListScreen(
@@ -47,6 +49,7 @@ internal fun ListScreen(
     listId: String,
     showBack: Boolean,
     onBack: () -> Unit,
+    onShare: () -> Unit,
 ) {
     val list = overview.list(listId)
     if (list == null) {
@@ -76,6 +79,15 @@ internal fun ListScreen(
         barColor = tint(theme.accent),
         backdrop = { ThemeBackdrop(theme, it) },
         actions = {
+            // A shared list shows the people icon, as in the navigation.
+            if (!list.isDefault) {
+                IconButton(onClick = onShare) {
+                    Icon(
+                        painterResource(if (overview.isShared(listId)) R.drawable.minnodo_ic_people else R.drawable.minnodo_ic_add_people),
+                        contentDescription = stringResource(R.string.minnodo_share_list),
+                    )
+                }
+            }
             SortMenu(LIST_SORT_ORDERS, sortBy) { scope.launch { session.setSort(listId, it) } }
             ListMenu { close ->
                 ListMenuItems(
@@ -85,6 +97,7 @@ internal fun ListScreen(
                     list = list,
                     close = close,
                     onOpen = { dialog = it },
+                    onShare = onShare,
                     onDuplicated = actions.openList,
                     onScreen = true,
                     showCompleted = pref.showCompleted,
@@ -117,7 +130,7 @@ internal fun ListScreen(
             item(key = EMPTY) { EmptyState(R.drawable.minnodo_ic_list, R.string.minnodo_empty_list, R.string.minnodo_empty_list_text) }
         }
     }
-    ListDialogs(session, scope, overview, list, dialog, onClose = { dialog = null })
+    ListDialogs(session, scope, overview, list, dialog, onClose = { dialog = null }, onMessage = actions::show)
 }
 
 /** The button with the list's menu. The items get the function that closes it. */

@@ -40,6 +40,11 @@ internal class TaskActions(
     /** Opens a task's screen. */
     val openTask: (String) -> Unit,
 ) {
+    /** Shows a message below the screen that is open, where the message to undo a deletion shows. */
+    fun show(message: String) {
+        scope.launch { messages.showSnackbar(message) }
+    }
+
     /**
      * Makes a change that needs nothing of the screen. It is made also when the screen that asked
      * for it closes meanwhile, as a title being typed when the task's screen closes.

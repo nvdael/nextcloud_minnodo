@@ -26,7 +26,7 @@ import nu.vandael.minnodo.model.Uuids
  * What the user does with their data: the actions of the web client's store
  * (nextcloud/src/store/sync.ts), each made of mutations (docs/sync.md#sending-changes). Each runs
  * on the store thread, sees every change before it, and saves its mutations in one transaction;
- * see Session.change. Sharing and adding files go to the server directly and come later.
+ * see Session.change. Sharing goes to the server directly (Sharing.kt); adding files comes later.
  */
 
 /**

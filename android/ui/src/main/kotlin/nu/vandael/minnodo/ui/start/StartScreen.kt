@@ -83,6 +83,7 @@ import nu.vandael.minnodo.ui.lists.ListMenuItems
 import nu.vandael.minnodo.ui.lists.NameDialog
 import nu.vandael.minnodo.ui.lists.RenameGroupDialog
 import nu.vandael.minnodo.ui.openAppSettings
+import nu.vandael.minnodo.ui.sharing.JoinDialog
 import nu.vandael.minnodo.ui.theme.accent
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
@@ -100,10 +101,14 @@ internal sealed interface Place {
 
 /**
  * The start screen: the account with search and the settings, the state of the sync, the smart lists,
- * the default list, the user's lists and groups in their own order, and New list and New group at
- * the bottom (docs/spec.md#android-app). A long press on a list or group picks it up to drag it
+ * the default list, the user's lists and groups in their own order with a people icon by those
+ * that are shared, and New list, New group and Join a list at the bottom
+ * (docs/spec.md#android-app). A long press on a list or group picks it up to drag it
  * (docs/spec.md#list-groups), and opens its menu when it is let go without moving. As the web
  * client's components/ListNavigation.vue.
+ *
+ * @param onShare opens a list's share screen
+ * @param onMessage shows a message, as when leaving a list failed
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,11 +121,14 @@ internal fun StartScreen(
     onOpen: (Place) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
+    onShare: (String) -> Unit,
+    onMessage: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var collapsed by remember { mutableStateOf(CollapsedGroups.read(context)) }
     var creating by rememberSaveable { mutableStateOf<Creating?>(null) }
+    var joining by rememberSaveable { mutableStateOf(false) }
     val entries = overview.navigation.entries
     val rows = remember(entries, collapsed) { NavRows.of(entries, collapsed) }
     val listState = rememberLazyListState()
@@ -133,7 +141,7 @@ internal fun StartScreen(
                 }
             }
         }
-    val lists = ListContext(session, scope, overview, selected, onOpen)
+    val lists = ListContext(session, scope, overview, selected, onOpen, onShare, onMessage)
     val openSmartList = (selected as? Place.OfSmartList)?.smartList
     val shown =
         SmartLists.shown(
@@ -168,6 +176,9 @@ internal fun StartScreen(
                     }
                     IconButton(onClick = { creating = Creating.GROUP }) {
                         Icon(painterResource(R.drawable.minnodo_ic_new_group), contentDescription = stringResource(R.string.minnodo_new_group))
+                    }
+                    IconButton(onClick = { joining = true }) {
+                        Icon(painterResource(R.drawable.minnodo_ic_link), contentDescription = stringResource(R.string.minnodo_join_a_list))
                     }
                 }
             }
@@ -228,6 +239,16 @@ internal fun StartScreen(
             },
         )
     }
+    if (joining) {
+        JoinDialog(
+            session,
+            onJoined = { listId ->
+                joining = false
+                onOpen(Place.OfList(listId))
+            },
+            onDismiss = { joining = false },
+        )
+    }
 }
 
 private enum class Creating { LIST, GROUP }
@@ -253,6 +274,8 @@ private class ListContext(
     val overview: Overview,
     val selected: Place?,
     val onOpen: (Place) -> Unit,
+    val onShare: (String) -> Unit,
+    val onMessage: (String) -> Unit,
 )
 
 /** What a row needs to be dragged: the item it is in, and the screen's reordering. */
@@ -312,6 +335,7 @@ private fun ListItem(
                 }
             },
             count = overview.openCount(list.id),
+            shared = overview.isShared(list.id),
             selected = (lists.selected as? Place.OfList)?.listId == list.id,
             // Not when a long press picked it up or opened its menu.
             onClick = { if (!travel.pickedUp) lists.onOpen(Place.OfList(list.id)) },
@@ -333,11 +357,12 @@ private fun ListItem(
                 list = list,
                 close = { menuOpen = false },
                 onOpen = { dialog = it },
+                onShare = { lists.onShare(list.id) },
                 onDuplicated = { lists.onOpen(Place.OfList(it)) },
             )
         }
     }
-    ListDialogs(lists.session, lists.scope, overview, list, dialog, onClose = { dialog = null })
+    ListDialogs(lists.session, lists.scope, overview, list, dialog, onClose = { dialog = null }, onMessage = lists.onMessage)
 }
 
 /**
@@ -404,6 +429,8 @@ private fun Item(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether it is a list that is shared: it then shows the people icon. */
+    shared: Boolean = false,
     labelColor: Color = Color.Unspecified,
     indent: Boolean = false,
     /** Whether it is being dragged. */
@@ -416,7 +443,13 @@ private fun Item(
     NavigationDrawerItem(
         label = { Text(label, color = labelColor, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         icon = icon,
-        badge = trailing ?: { if (count > 0) Text(count.toString()) },
+        badge =
+        trailing ?: {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (shared) Icon(painterResource(R.drawable.minnodo_ic_people), contentDescription = stringResource(R.string.minnodo_shared_list), modifier = Modifier.size(20.dp))
+                if (count > 0) Text(count.toString())
+            }
+        },
         selected = selected,
         onClick = onClick,
         modifier =

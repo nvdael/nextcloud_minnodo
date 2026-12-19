@@ -51,6 +51,41 @@ class ApiTest {
     }
 
     @Test
+    fun `finds whom to share with, and shares a list`() = runBlocking {
+        server.sharees = listOf(Sharee("user", "bram", "Bram"), Sharee("group", "family", "Family"))
+        assertEquals(server.sharees, api.sharees("b"))
+        api.addMember("l1", "group", "family")
+        api.removeMember("l1", "m1")
+        api.leave("l2")
+        api.stopSharing("l1")
+        api.enableInvite("l1")
+        api.disableInvite("l1")
+        val base = "/ocs/v2.php/apps/minnodo/api/v1"
+        assertEquals(
+            listOf(
+                "GET $base/sharees",
+                "POST $base/lists/l1/members",
+                "DELETE $base/lists/l1/members/m1",
+                "POST $base/lists/l2/leave",
+                "POST $base/lists/l1/stop-sharing",
+                "POST $base/lists/l1/invite",
+                "DELETE $base/lists/l1/invite",
+            ),
+            server.requests,
+        )
+        assertEquals("""{"type":"group","principal":"family"}""", server.bodies[1])
+    }
+
+    @Test
+    fun `reads an invite link and joins its list`() = runBlocking {
+        server.invites["token"] = Invite("l3", "Groceries", "carla", "Carla", memberCount = 2)
+        assertEquals(Invite("l3", "Groceries", "carla", "Carla", memberCount = 2), api.invite("token"))
+        assertEquals("l3", api.join("token"))
+        assertEquals(404, assertThrows<HttpException> { api.invite("other") }.status)
+        assertEquals(404, assertThrows<HttpException> { api.join("other") }.status)
+    }
+
+    @Test
     fun `turns error statuses into exceptions`() = runBlocking {
         server.status = 401
         assertThrows<UnauthorizedException> { api.changes("") }

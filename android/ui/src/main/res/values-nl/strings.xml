@@ -282,4 +282,40 @@
         <item quantity="one">Eén wijziging is nog niet verstuurd en gaat verloren.</item>
         <item quantity="other">%d wijzigingen zijn nog niet verstuurd en gaan verloren.</item>
     </plurals>
+    <string name="minnodo_share_list">Lijst delen</string>
+    <string name="minnodo_shared_list">Gedeelde lijst</string>
+    <string name="minnodo_leave_list">Lijst verlaten</string>
+    <string name="minnodo_leave_list_message">“%1$s” en de taken erin staan dan niet meer bij je lijsten.</string>
+    <string name="minnodo_add_people">Personen of groepen toevoegen</string>
+    <string name="minnodo_search_people">Zoek personen of groepen</string>
+    <string name="minnodo_no_one_found">Niemand gevonden</string>
+    <string name="minnodo_people_with_access">Personen met toegang</string>
+    <string name="minnodo_owner">Eigenaar</string>
+    <string name="minnodo_remove_person">%1$s verwijderen</string>
+    <string name="minnodo_invite_link">Uitnodigingslink</string>
+    <string name="minnodo_invite_link_text">Iedereen met een account op deze Nextcloud die de link opent, kan lid worden van de lijst.</string>
+    <string name="minnodo_copy_link">Link kopiëren</string>
+    <string name="minnodo_link_copied">Link gekopieerd</string>
+    <string name="minnodo_share_link">Link delen</string>
+    <string name="minnodo_link_options">Linkopties</string>
+    <string name="minnodo_new_link">Nieuwe link maken</string>
+    <string name="minnodo_limit_access">Toegang beperken tot huidige leden</string>
+    <string name="minnodo_create_link">Uitnodigingslink maken</string>
+    <string name="minnodo_stop_sharing">Delen stoppen</string>
+    <string name="minnodo_stop_sharing_message">Iedereen behalve jij verliest de toegang tot “%1$s”, en de uitnodigingslink werkt niet meer.</string>
+    <string name="minnodo_share_forbidden">De instellingen voor delen op de server staan dit niet toe.</string>
+    <string name="minnodo_share_gone">Deze lijst wordt niet meer met je gedeeld.</string>
+    <string name="minnodo_share_failed">Er ging iets mis. Probeer het later opnieuw.</string>
+    <string name="minnodo_join_a_list">Lid worden van een lijst</string>
+    <string name="minnodo_join_paste">Plak de uitnodigingslink van een lijst op je Nextcloud.</string>
+    <string name="minnodo_not_invite_link">Dit is geen uitnodigingslink.</string>
+    <string name="minnodo_join_named">Lid worden van “%1$s”</string>
+    <string name="minnodo_invite_owner">%1$s deelt deze lijst.</string>
+    <string name="minnodo_join">Lid worden</string>
+    <string name="minnodo_open_list">Lijst openen</string>
+    <string name="minnodo_invite_gone">Deze uitnodigingslink werkt niet. Hij is uitgezet of vervangen door een nieuwe link. Vraag de eigenaar van de lijst om een nieuwe.</string>
+    <plurals name="minnodo_invite_others">
+        <item quantity="one">%d andere persoon heeft toegang.</item>
+        <item quantity="other">%d andere personen hebben toegang.</item>
+    </plurals>
 </resources>

@@ -49,6 +49,28 @@ data class ListUser(
     val role: String = "member",
 )
 
+/** A user or group a list can be shared with (docs/api.md#sharing). */
+@Serializable
+data class Sharee(
+    /** `user` or `group`. */
+    val type: String,
+    val id: String,
+    val displayName: String = "",
+)
+
+/** What an invite link is for (docs/api.md#sharing). */
+@Serializable
+data class Invite(
+    val listId: String,
+    val name: String = "",
+    val ownerId: String = "",
+    val ownerName: String = "",
+    /** How many members the list has besides its owner. */
+    val memberCount: Int = 0,
+    /** Whether the user has the list already. */
+    val isMember: Boolean = false,
+)
+
 /** The user an app password belongs to. */
 data class User(
     val id: String,
@@ -91,15 +113,66 @@ class MinnodoApi(
     }
 
     /** Everything of a list the user was just given: `GET /lists/{listId}/snapshot`. */
-    suspend fun snapshot(listId: String): Snapshot {
-        val url = api.newBuilder().addPathSegment("lists").addPathSegment(listId).addPathSegment("snapshot").build()
-        return call(request(url).get()).ocsData().decode(Snapshot.serializer())
-    }
+    suspend fun snapshot(listId: String): Snapshot = call(request(listUrl(listId, "snapshot")).get()).ocsData().decode(Snapshot.serializer())
 
     /** Everyone who has a list, the owner first: `GET /lists/{listId}/users`. */
-    suspend fun listUsers(listId: String): List<ListUser> {
-        val url = api.newBuilder().addPathSegment("lists").addPathSegment(listId).addPathSegment("users").build()
-        return call(request(url).get()).ocsData().decode(ListSerializer(ListUser.serializer()))
+    suspend fun listUsers(listId: String): List<ListUser> = call(request(listUrl(listId, "users")).get()).ocsData().decode(ListSerializer(ListUser.serializer()))
+
+    /** Users and groups to share with, as Nextcloud's search for sharing finds them: `GET /sharees`. */
+    suspend fun sharees(search: String): List<Sharee> {
+        val url = api.newBuilder().addPathSegment("sharees").addQueryParameter("search", search).build()
+        return call(request(url).get()).ocsData().decode(ListSerializer(Sharee.serializer()))
+    }
+
+    /** Adds a user or group to a list: `POST /lists/{listId}/members`. */
+    suspend fun addMember(
+        listId: String,
+        type: String,
+        principal: String,
+    ) {
+        val body =
+            buildJsonObject {
+                put("type", type)
+                put("principal", principal)
+            }
+        call(request(listUrl(listId, "members")).post(body.toString().toJsonBody()))
+    }
+
+    /** Removes a member of a list: `DELETE /lists/{listId}/members/{memberId}`. */
+    suspend fun removeMember(
+        listId: String,
+        memberId: String,
+    ) {
+        call(request(listUrl(listId, "members", memberId)).delete())
+    }
+
+    /** Leaves a list someone else owns: `POST /lists/{listId}/leave`. */
+    suspend fun leave(listId: String) {
+        call(request(listUrl(listId, "leave")).post(EMPTY_BODY.toJsonBody()))
+    }
+
+    /** Removes every member of a list and turns its link off: `POST /lists/{listId}/stop-sharing`. */
+    suspend fun stopSharing(listId: String) {
+        call(request(listUrl(listId, "stop-sharing")).post(EMPTY_BODY.toJsonBody()))
+    }
+
+    /** Turns a list's invite link on, or makes a new one: `POST /lists/{listId}/invite`. */
+    suspend fun enableInvite(listId: String) {
+        call(request(listUrl(listId, "invite")).post(EMPTY_BODY.toJsonBody()))
+    }
+
+    /** Turns a list's invite link off: `DELETE /lists/{listId}/invite`. */
+    suspend fun disableInvite(listId: String) {
+        call(request(listUrl(listId, "invite")).delete())
+    }
+
+    /** What an invite link is for: `GET /invites/{token}`. */
+    suspend fun invite(token: String): Invite = call(request(inviteUrl(token)).get()).ocsData().decode(Invite.serializer())
+
+    /** Joins the list of an invite link, and returns the list's ID: `POST /invites/{token}/join`. */
+    suspend fun join(token: String): String {
+        val data = call(request(inviteUrl(token, "join")).post(EMPTY_BODY.toJsonBody())).ocsData()
+        return (data.member("listId") as? JsonPrimitive)?.contentOrNull ?: throw BadResponseException()
     }
 
     /** Minnodo's capabilities, or null when Minnodo is not installed or not enabled for the user. */
@@ -124,6 +197,16 @@ class MinnodoApi(
         call(request(url).delete())
     }
 
+    private fun listUrl(
+        listId: String,
+        vararg segments: String,
+    ): HttpUrl = api.newBuilder().addPathSegment("lists").addPathSegment(listId).apply { segments.forEach(::addPathSegment) }.build()
+
+    private fun inviteUrl(
+        token: String,
+        vararg segments: String,
+    ): HttpUrl = api.newBuilder().addPathSegment("invites").addPathSegment(token).apply { segments.forEach(::addPathSegment) }.build()
+
     private fun request(url: HttpUrl): Request.Builder = Request
         .Builder()
         .url(url)
@@ -135,5 +218,8 @@ class MinnodoApi(
 }
 
 private val JSON = "application/json; charset=utf-8".toMediaType()
+
+/** The body of a POST that needs none. */
+private const val EMPTY_BODY = "{}"
 
 internal fun String.toJsonBody(): RequestBody = toRequestBody(JSON)
