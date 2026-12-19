@@ -26,6 +26,7 @@ import ThemeDialog from '../components/ThemeDialog.vue'
 import { deleteTaskWithUndo } from '../components/deleteTask.ts'
 import { useReorder } from '../components/drag.ts'
 import { copyName, listName } from '../components/listName.ts'
+import { revealTask } from '../components/revealTask.ts'
 import { peopleOf, shareErrorMessage } from '../components/sharing.ts'
 import { LIST_SORT_ORDERS } from '../components/sorting.ts'
 import { accent, tint } from '../components/themes.ts'
@@ -232,7 +233,7 @@ function askToDelete(task: Task): void {
 						@reverse="store.setSort({ listId }, pref.sortBy, !pref.sortReversed)"
 						@clear="store.setSort({ listId }, 'manual')" />
 
-					<AddTaskBar @add="(title, extras) => list && store.addTask(list.id, title, extras)" />
+					<AddTaskBar @add="(title, extras) => list && revealTask(store.addTask(list.id, title, extras))" />
 
 					<ul class="list-view__tasks" v-on="reorder.listeners">
 						<TaskItem

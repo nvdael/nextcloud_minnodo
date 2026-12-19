@@ -20,6 +20,7 @@ import TaskItem from '../components/TaskItem.vue'
 import { deleteTaskWithUndo } from '../components/deleteTask.ts'
 import { useReorder } from '../components/drag.ts'
 import { listName } from '../components/listName.ts'
+import { revealTask } from '../components/revealTask.ts'
 import { plannedFilterName, plannedGroupName, SMART_LIST_ICONS, smartListEmpty, smartListName } from '../components/smartLists.ts'
 import { toLocalDate } from '../model/dates.ts'
 import { SORT_ORDERS } from '../model/settings.ts'
@@ -188,7 +189,7 @@ function askToDelete(task: Task): void {
 				@reverse="store.setSort({ smartList }, sort.sortBy, !sort.reversed)"
 				@clear="store.setSort({ smartList }, 'manual')" />
 
-			<AddTaskBar v-if="smartList !== 'completed'" @add="(title, extras) => store.addTaskInSmartList(smartList, title, extras)" />
+			<AddTaskBar v-if="smartList !== 'completed'" @add="(title, extras) => revealTask(store.addTaskInSmartList(smartList, title, extras))" />
 
 			<template v-for="section in sections" :key="section.key">
 				<h3 v-if="section.name !== null" class="smart-list__heading">

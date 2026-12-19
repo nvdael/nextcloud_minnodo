@@ -1049,11 +1049,12 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 	 * @param smartList the smart list
 	 * @param title its title
 	 * @param chosen what the bar to add a task set, such as a due date other than Planned's today
+	 * @return the new task's ID, or null without a default list
 	 */
-	function addTaskInSmartList(smartList: SmartListId, title: string, chosen: NewTaskExtras = {}): void {
+	function addTaskInSmartList(smartList: SmartListId, title: string, chosen: NewTaskExtras = {}): string | null {
 		const list = defaultList.value
 		if (list === null) {
-			return
+			return null
 		}
 		const extras: Record<SmartListId, NewTaskExtras> = {
 			myDay: { myDay: true },
@@ -1063,7 +1064,7 @@ export const useSyncStore = defineStore('minnodo-sync', () => {
 			all: {},
 			completed: {},
 		}
-		addTask(list.id, title, { ...extras[smartList], ...chosen })
+		return addTask(list.id, title, { ...extras[smartList], ...chosen })
 	}
 
 	/**

@@ -321,7 +321,9 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   `@nextcloud/dialogs`) drops the held mutation when the user undoes it, and sends it once the
   message is gone. Leaving the page (`pagehide`) sends held deletions at once.
 - The bar to add a task has the same due date, reminder and repeat menus as the sidebar
-  (`DueDateMenu.vue`, `ReminderMenu.vue`, `RepeatMenu.vue`).
+  (`DueDateMenu.vue`, `ReminderMenu.vue`, `RepeatMenu.vue`). A task just added shows: the page
+  scrolls its row into view as little as it takes (`revealTask.ts`), down to the bottom of a long
+  list or up to its top with *Add new tasks on top*.
 - *Pick a date* and *Pick a date & time* use Nextcloud's date picker, not the browser's, so their
   weeks start on the user's first day of the week (`getFirstDay()`). *Pick a date* opens it in the
   menu and takes a day as soon as it is clicked. *Pick a date & time* opens a dialog
