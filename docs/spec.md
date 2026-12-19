@@ -67,8 +67,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 | **Important** | Tasks marked important (starred), not completed. | Yes |
 | **Planned** | Tasks with a due date, or with a reminder of yours, not completed. | Yes |
 | **Assigned to me** | Tasks assigned to you, not completed. | Yes |
-| **All** | All tasks that are not completed, grouped by list. | Yes (proposed: off by default) |
-| **Completed** | All completed tasks, grouped by list. | Yes (proposed: off by default) |
+| **All** | All tasks that are not completed, grouped by list. | Yes (off by default) |
+| **Completed** | All completed tasks, grouped by list. | Yes (off by default) |
 | **Tasks** | Your default list: a real list, not a filter. See [Lists](#lists). | No |
 
 - **Decided:** the smart lists above, as in To Do. To Do's *Flagged email* is not included
@@ -187,17 +187,17 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 - **Decided:** the task shows when it was created, and in a shared list who created it. A
   completed task in a shared list shows who completed it and when.
-- **Proposed:** the note is plain text; links in it can be clicked.
+- **Decided:** the note is plain text; links in it can be clicked.
 
 ### Adding a task
 
 - **Decided:** type a title and press Enter. The bar where you type has buttons to set a due
   date, a reminder and a repeat before you add the task.
-- **Proposed:** a button shows what it set until the task is added, and then starts empty again.
+- **Decided:** a button shows what it set until the task is added, and then starts empty again.
   A repeat without a due date makes the task due today, as it does on a task.
 - **Decided:** the setting *Add new tasks on top* puts new tasks at the top of the list instead
-  of the bottom. **Proposed:** a task added in My Day also goes to the top of My Day.
-- **Proposed:** the due date choices are those of To Do: *Today*, *Tomorrow*, *Next week* (next
+  of the bottom. **Decided:** a task added in My Day also goes to the top of My Day.
+- **Decided:** the due date choices are those of To Do: *Today*, *Tomorrow*, *Next week* (next
   Monday) and *Pick a date*.
 - **Decided:** the reminder choices are those of To Do: *Later today* (four hours from now,
   rounded up to the hour), *Tomorrow* (09:00), *Next week* (next Monday 09:00) and *Pick a date &
@@ -213,21 +213,21 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   Do's does: *Add to My Day* or *Remove from My Day*, *Mark as important*, *Mark as completed*,
   *Due today*, *Due tomorrow*, *Pick a date*, *Remove due date*, *Move task to…*, *Copy task
   to…*, *Create new list from this task* and *Delete task*.
-- **Proposed:** *Move task to…* offers your other lists, *Copy task to…* all of them, in the
+- **Decided:** *Move task to…* offers your other lists, *Copy task to…* all of them, in the
   order of the navigation.
-- **Proposed:** the copy goes to the bottom of the list, or to its top with *Add new tasks on
+- **Decided:** the copy goes to the bottom of the list, or to its top with *Add new tasks on
   top*. It is not completed and has the task's title, note, importance, due date, repeat,
   categories and steps, ticked as they are. It does not have the assignment, the attachments, or
   anyone's My Day or reminder.
-- **Proposed:** *Create new list from this task* makes a list named after the task, moves the
+- **Decided:** *Create new list from this task* makes a list named after the task, moves the
   task into it and opens it. The list is yours and is not shared.
 - **Decided:** drag a task onto another list to move it, or onto My Day to add it there.
-- **Proposed:** a task moved to another list goes to its bottom, or to its top with *Add new
+- **Decided:** a task moved to another list goes to its bottom, or to its top with *Add new
   tasks on top*. Drag a task within its list to reorder it, in your own order. Of the smart lists
   only *My Day* can be reordered by dragging.
 - **Decided:** moving a task to another list removes its assignment, as in To Do.
 - **Decided:** deleting asks for confirmation when *Confirm before deleting* is on.
-- **Proposed:** after deleting, a message with *Undo* is shown for a few seconds. The deletion
+- **Decided:** after deleting, a message with *Undo* is shown for a few seconds. The deletion
   is sent to the server only when that message is gone. Once deleted, a task cannot be brought
   back. On the web the message is Nextcloud's own, which stays for ten seconds; a deletion that
   is still waiting when the page closes is sent at once.
@@ -239,22 +239,22 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** a task in a list shows how many of its steps are done ("1 of 3").
 - **Decided:** a new step goes at the bottom. *Promote to task* adds the new task at the bottom of
   the same list, with only the step's title, and removes the step.
-- **Proposed:** a step is reordered by dragging its handle, which shows next to the step, so its
+- **Decided:** a step is reordered by dragging its handle, which shows next to the step, so its
   title can still be selected and edited.
-- **Proposed:** deleting a step asks for confirmation when *Confirm before deleting* is on, as
+- **Decided:** deleting a step asks for confirmation when *Confirm before deleting* is on, as
   deleting a task does.
 
 ### Categories
 
 - **Decided:** categories have a name and a colour. You manage your own categories (create,
   rename, recolour, delete) and give a task any number of them.
-- **Proposed:** a task stores its categories by name. Each user sees a category in the colour of
+- **Decided:** a task stores its categories by name. Each user sees a category in the colour of
   their own category with that name, or in grey when they have none. This is how Outlook
   handles categories, and it lets members of a shared list keep their own colours.
 - **Decided:** a new user starts with To Do's six categories, named in their language: *Blue
   category*, *Green category*, *Orange category*, *Purple category*, *Red category* and *Yellow
   category*, each in its colour.
-- **Proposed:** in the settings your categories are in alphabetical order. You add one by typing
+- **Decided:** in the settings your categories are in alphabetical order. You add one by typing
   its name; it gets the first colour of the palette you do not use yet. You rename it in place,
   pick another colour from the palette, or delete it. Two categories cannot have the same name,
   ignoring case.
@@ -277,23 +277,23 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** the administrator can change the 25 MB limit (see
   [Administrator settings](#administrator-settings)).
 - **Decided:** the administrator can set how much space a user's attachments may take in total.
-- **Proposed:** it counts the attachments the user added, in all lists, shared lists included.
+- **Decided:** it counts the attachments the user added, in all lists, shared lists included.
   There is no limit by default. A file that does not fit is refused, and the app says why; the
   files already there stay.
-- **Proposed:** a file's name has at most 255 characters, without folders. The server gives the
+- **Decided:** a file's name has at most 255 characters, without folders. The server gives the
   file its type from the name.
-- **Proposed:** *Add file* (a paperclip) in a task's details comes after the categories and
+- **Decided:** *Add file* (a paperclip) in a task's details comes after the categories and
   before the note, as in To Do. You can choose several files at once, or drop files onto the
   task. Each file shows with its icon, name and size; one on its way shows with a spinner. A file
   that is too large or does not fit is refused with a message that says why. A file larger than
   the limit is refused before it is sent.
-- **Proposed:** clicking a file on the web opens images, videos, audio and PDFs in Nextcloud's
+- **Decided:** clicking a file on the web opens images, videos, audio and PDFs in Nextcloud's
   Viewer, as Files and Mail do; other files are downloaded. A file's menu has *Download* and
   *Delete file*.
-- **Proposed:** any member can delete a file. Deleting asks first when *Confirm before deleting*
+- **Decided:** any member can delete a file. Deleting asks first when *Confirm before deleting*
   is on, as for a step. It cannot be undone: the server deletes the file at once.
-- **Proposed:** who added a file is not shown.
-- **Proposed:** a task with files shows a paperclip in the list.
+- **Decided:** who added a file is not shown.
+- **Decided:** a task with files shows a paperclip in the list.
 
 ## My Day
 
