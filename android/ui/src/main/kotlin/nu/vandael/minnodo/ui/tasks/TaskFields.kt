@@ -267,7 +267,11 @@ private fun AssignRow(
     Box(modifier = Modifier.fillMaxWidth()) {
         FieldRow(
             R.drawable.minnodo_ic_assigned,
-            if (assignee == null) stringResource(R.string.minnodo_assign_to) else stringResource(R.string.minnodo_assigned_to, overview.personName(assignee)),
+            when (assignee) {
+                null -> stringResource(R.string.minnodo_assign_to)
+                overview.userId -> stringResource(R.string.minnodo_assigned_to_you)
+                else -> stringResource(R.string.minnodo_assigned_to, overview.personName(assignee))
+            },
             onClick = { open = true },
             active = assignee != null,
             onRemove = { actions.change { setAssignee(task.id, null) } }.takeIf { assignee != null },

@@ -229,6 +229,7 @@
     <string name="minnodo_added_to_my_day">Zu „Mein Tag“ hinzugefügt</string>
     <string name="minnodo_assign_to">Zuweisen an</string>
     <string name="minnodo_assigned_to">Zugewiesen an %1$s</string>
+    <string name="minnodo_assigned_to_you">Zugewiesen an dich</string>
     <string name="minnodo_remove_assignment">Zuweisung entfernen</string>
     <string name="minnodo_name_you">%1$s (du)</string>
     <string name="minnodo_loading">Wird geladen…</string>

@@ -233,6 +233,7 @@
     <string name="minnodo_added_to_my_day">Added to My Day</string>
     <string name="minnodo_assign_to">Assign to</string>
     <string name="minnodo_assigned_to">Assigned to %1$s</string>
+    <string name="minnodo_assigned_to_you">Assigned to you</string>
     <string name="minnodo_remove_assignment">Remove assignment</string>
     <string name="minnodo_name_you">%1$s (you)</string>
     <string name="minnodo_loading">Loading…</string>

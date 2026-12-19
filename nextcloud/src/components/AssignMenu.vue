@@ -11,6 +11,7 @@ import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import { fetchListUsers } from '../api/share.ts'
 import { useSyncStore } from '../store/sync.ts'
+import { assignedLabel } from './assignee.ts'
 
 /**
  * Assign to, in the task's sidebar: everyone who has the task's list, asked from the server when
@@ -26,7 +27,7 @@ const users = ref<ListUser[] | null>(null)
 const failed = ref(false)
 const label = computed(() => props.task.assigneeId === null
 	? t('minnodo', 'Assign to')
-	: t('minnodo', 'Assigned to {name}', { name: store.personName(props.task.assigneeId) }, undefined, { escape: false, sanitize: false }))
+	: assignedLabel(props.task.assigneeId, store.userId, store.personName(props.task.assigneeId)))
 
 /**
  * Gets the people the task can be assigned to, each time the menu opens: who has the list may

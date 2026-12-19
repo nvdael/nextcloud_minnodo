@@ -136,7 +136,10 @@ private fun TaskMeta(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (inMyDay) Meta(R.drawable.minnodo_ic_my_day, stringResource(R.string.minnodo_my_day))
         if (list != null) Meta(null, listName(list).text)
-        task.assigneeId?.let { Meta(R.drawable.minnodo_ic_assigned, overview.personName(it)) }
+        // As To Do: the name of whoever has it, or that it is yours.
+        task.assigneeId?.let {
+            Meta(R.drawable.minnodo_ic_assigned, if (it == overview.userId) stringResource(R.string.minnodo_assigned_to_you) else overview.personName(it))
+        }
         steps?.let { Meta(null, stringResource(R.string.minnodo_steps_done, it.done, it.total)) }
         task.dueDate?.let { due ->
             val overdue = task.completedAt == null && due < overview.today

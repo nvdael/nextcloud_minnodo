@@ -13,6 +13,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import CategoryLabel from './CategoryLabel.vue'
 import TaskMenu from './TaskMenu.vue'
 import { useSyncStore } from '../store/sync.ts'
+import { assignedLabel, assigneeText } from './assignee.ts'
 import { dateLabel, isOverdue, reminderLabel } from './dates.ts'
 import { dragged, endDrag, startDrag } from './drag.ts'
 import { listName } from './listName.ts'
@@ -97,7 +98,7 @@ function openMenuAt(event: MouseEvent): void {
 					{{ t('minnodo', 'My Day') }}
 				</span>
 				<span v-if="listText !== null">{{ listText }}</span>
-				<span v-if="task.assigneeId !== null" class="task__label" :title="t('minnodo', 'Assigned to {name}', { name: store.personName(task.assigneeId) }, undefined, { escape: false, sanitize: false })">
+				<span v-if="task.assigneeId !== null" class="task__label" :title="assignedLabel(task.assigneeId, store.userId, store.personName(task.assigneeId))">
 					<NcAvatar
 						:user="task.assigneeId"
 						:displayName="store.personName(task.assigneeId)"
@@ -105,7 +106,7 @@ function openMenuAt(event: MouseEvent): void {
 						disableMenu
 						disableTooltip
 						hideStatus />
-					{{ store.personName(task.assigneeId) }}
+					{{ assigneeText(task.assigneeId, store.userId, store.personName(task.assigneeId)) }}
 				</span>
 				<span v-if="steps !== null" :title="t('minnodo', 'Steps')">
 					{{ t('minnodo', '{done} of {total}', { done: steps.done, total: steps.total }) }}

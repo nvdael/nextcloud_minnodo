@@ -245,6 +245,7 @@ OC.L10N.register(
         "Deleted user": "Gelöschter Benutzer",
         "Assign to": "Zuweisen an",
         "Assigned to {name}": "Zugewiesen an {name}",
+        "Assigned to you": "Zugewiesen an dich",
         "No connection to the server. Try again later.": "Keine Verbindung zum Server. Versuche es später noch einmal.",
         "Loading…": "Wird geladen…",
         "{name} (you)": "{name} (du)",

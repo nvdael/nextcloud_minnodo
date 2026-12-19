@@ -391,6 +391,8 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   holds when they lose the list because they left a group that has it.
 - **Decided:** an assigned task shows the assignee's avatar and name in its row. The task's
   details have *Assign to*, with everyone who has the list.
+- **Decided:** a task assigned to you says *Assigned to you*, in its row and in its details,
+  instead of your name.
 
 ### Users that are deleted
 

@@ -187,6 +187,19 @@ class MainScreenTest {
     }
 
     @Test
+    fun saysATaskAssignedToTheUserIsTheirs() {
+        account.server.listUsers["l1"] = listOf(ListUser("anna", "Anna", "owner"), ListUser("bram", "Bram"))
+        openTask()
+        compose.onNodeWithText(text(R.string.minnodo_assign_to)).performClick()
+        val you = text(R.string.minnodo_name_you, "Anna")
+        waitFor { compose.onAllNodesWithText(you).fetchSemanticsNodes().isNotEmpty() }
+        serverKeeps(tasks = listOf(TASK.copy(assigneeId = "anna", seq = 2)))
+        compose.onNodeWithText(you).performClick()
+        waitFor { account.sent { it.id == "t1" && it.fields?.get("assigneeId") == JsonPrimitive("anna") } }
+        compose.onNodeWithText(text(R.string.minnodo_assigned_to_you)).assertIsDisplayed()
+    }
+
+    @Test
     fun deletesATaskAfterAsking() {
         openTask()
         compose.onNodeWithContentDescription(text(R.string.minnodo_delete_task)).performClick()
