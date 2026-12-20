@@ -159,14 +159,17 @@ jobs:
       ANDROID_HOME: /opt/android-sdk
       # Settings that fit the build into the 2 GB container: one Gradle JVM with the Kotlin
       # compiler and KSP inside it, and at most two tasks at a time. Its heap holds at most about
-      # 500 MB of live data, but grows to its limit, so the limit is 768 MB rather than 1 GB. A
-      # smaller code cache, two JIT compiler threads and the serial collector keep the memory
-      # outside the heap small. KSP doesn't keep its processors' class loaders, which fill the
-      # metaspace. Every Gradle run gets them on its command line, which beats any
-      # gradle.properties and GRADLE_OPTS: a file in $HOME is not always where Gradle looks, and
-      # settings on the runner once left the JVM without a heap limit.
+      # 500 MB of live data, but grows to its limit, so the limit is 768 MB rather than 1 GB. The
+      # compilers' classes take about 330 MB of metaspace, at times close to 400 MB, so its limit
+      # is 512 MB; the JVM only takes what it uses. A smaller code cache, two JIT compiler threads
+      # and the serial collector keep the memory outside the heap small. KSP doesn't keep its
+      # processors' class loaders, which fill the metaspace. Every Gradle run gets them on its
+      # command line, which beats any gradle.properties and GRADLE_OPTS on the runner.
+      #
+      # When Gradle says the build ran out of memory, the "max heap space" it names is the heap's
+      # old generation: two thirds of -Xmx with the serial collector, so 512 MiB here.
       GRADLE_JVMARGS: >-
-        -Xmx768m -XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=128m -XX:CICompilerCount=2
+        -Xmx768m -XX:MaxMetaspaceSize=512m -XX:ReservedCodeCacheSize=128m -XX:CICompilerCount=2
         -XX:+UseSerialGC -Dfile.encoding=UTF-8
       GRADLE_FLAGS: >-
         --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
@@ -180,14 +183,6 @@ jobs:
           echo "Memory limit: $limit"
           for dir in /opt/hostedtoolcache /root/.gradle "$ANDROID_HOME"; do
             if mountpoint -q "$dir"; then echo "$dir: volume"; else echo "$dir: not cached"; fi
-          done
-          # JVM settings already on the runner, which the command line of each Gradle run beats.
-          echo "HOME=$HOME GRADLE_USER_HOME=${GRADLE_USER_HOME:-unset}"
-          for var in GRADLE_OPTS JAVA_OPTS JAVA_TOOL_OPTIONS; do
-            if printenv "$var" >/dev/null; then echo "$var is set"; fi
-          done
-          for file in "$HOME/.gradle/gradle.properties" /root/.gradle/gradle.properties; do
-            if [ -f "$file" ]; then echo "$file: $(grep '^org.gradle.jvmargs' "$file" || echo 'no jvmargs')"; fi
           done
           case "$limit" in
             '' | *[!0-9]*)
