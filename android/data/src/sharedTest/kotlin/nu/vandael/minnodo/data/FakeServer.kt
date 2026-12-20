@@ -106,6 +106,10 @@ class FakeServer : Closeable {
             put("maxAttachmentSize", 26214400)
         }
 
+    /** The theming app's capabilities; null as if it were not there. */
+    @Volatile
+    var theming: JsonObject? = null
+
     @Volatile
     var userId = "anna"
 
@@ -162,7 +166,14 @@ class FakeServer : Closeable {
                     )
                 } ?: MockResponse(code = 404)
             path == "/ocs/v2.php/cloud/capabilities" ->
-                ocs(buildJsonObject { putJsonObject("capabilities") { capabilities?.let { put("minnodo", it) } } })
+                ocs(
+                    buildJsonObject {
+                        putJsonObject("capabilities") {
+                            capabilities?.let { put("minnodo", it) }
+                            theming?.let { put("theming", it) }
+                        }
+                    },
+                )
             path == "/ocs/v2.php/cloud/user" ->
                 ocs(
                     buildJsonObject {

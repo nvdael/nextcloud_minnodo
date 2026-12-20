@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonPrimitive
@@ -148,6 +150,28 @@ class DeviceTest {
         assertFalse(file.exists())
         assertNull(AccountStore(preferences, box).account())
         assertTrue("DELETE /ocs/v2.php/core/apppassword" in server.requests)
+    }
+
+    @Test
+    fun keepsTheUsersColourUntilLoggingOut() = runBlocking {
+        server.theming = buildJsonObject { put("color", "#c2185b") }
+        val minnodo = graph()
+        assertNull(minnodo.themeColor.value)
+        minnodo.logIn(server.loginFor())
+        assertEquals(0xFFC2185B.toInt(), minnodo.themeColor.value)
+        // Kept for the next start, also offline.
+        assertEquals(0xFFC2185B.toInt(), AccountStore(preferences, box).themeColor())
+
+        // The user chose another colour in Nextcloud: the app takes it when it next comes to the front.
+        server.theming = buildJsonObject { put("color", "#2e7d32") }
+        val session = (minnodo.state.value as AccountState.LoggedIn).session
+        val polling = launch(Dispatchers.Default) { session.poll() }
+        withTimeout(10_000) { minnodo.themeColor.first { it == 0xFF2E7D32.toInt() } }
+        polling.cancel()
+
+        minnodo.logOut().join()
+        assertNull(minnodo.themeColor.value)
+        assertNull(AccountStore(preferences, box).themeColor())
     }
 
     @Test

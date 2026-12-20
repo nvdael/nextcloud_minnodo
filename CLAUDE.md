@@ -22,7 +22,8 @@ commit messages are in English.
   *Proposed*, and ask the user about *Open* points. Where it says nothing, do what Microsoft To
   Do does.
 - To Do decides *what* is on the screen and *where*. The platform decides how it looks: Nextcloud's
-  components and theming on the web, Material 3 and Material You on Android.
+  components and theming on the web, Material 3 in the colours of the user's Nextcloud on
+  Android.
 
 ## Fixed decisions
 

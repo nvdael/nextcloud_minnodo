@@ -15,6 +15,7 @@ apps are built from these libraries in other repositories.
 - [Reminders](#reminders)
 - [Notifications](#notifications)
 - [Screens](#screens)
+- [Colours](#colours)
 - [Widget, sharing and shortcuts](#widget-sharing-and-shortcuts)
 - [Attachments](#attachments)
 - [Permissions](#permissions)
@@ -41,9 +42,9 @@ finding the emoji at the start of a list name, belongs in `ui`.
 
 ### Fixed choices
 
-- Kotlin, Jetpack Compose, Material 3 with dynamic colour (Material You). Minimum Android 12
-  (API 31), so dynamic colour is always there. Target and compile against the newest stable API
-  level.
+- Kotlin, Jetpack Compose, Material 3 in the colours of the user's Nextcloud (see
+  [Colours](#colours)). Minimum Android 12 (API 31), so the wallpaper's colours (Material You)
+  are always there before logging in. Target and compile against the newest stable API level.
 - The Android Gradle Plugin 9 with its built-in Kotlin: do not add the
   `org.jetbrains.kotlin.android` plugin, and configure Kotlin with
   `kotlin { compilerOptions { } }`. All versions live in `gradle/libs.versions.toml`.
@@ -53,7 +54,9 @@ finding the emoji at the start of a list name, belongs in `ui`.
   in the repository's `.editorconfig`).
 - Libraries: Room, WorkManager, OkHttp, kotlinx.serialization, kotlinx.coroutines, Lifecycle,
   Navigation 3 with Material 3 Adaptive, Glance, Coil, AndroidX Browser (Custom Tabs), Reorderable
-  (dragging in lists), AboutLibraries (the licences of the libraries used). Each new dependency must pass the
+  (dragging in lists), AboutLibraries (the licences of the libraries used), Material Color
+  Utilities as MaterialKolor publishes them (`com.materialkolor:material-color-utilities`, MIT
+  and Apache-2.0; the colours made from Nextcloud's). Each new dependency must pass the
   [licence rule](architecture.md#dependencies-and-licences): Apache-2.0, MIT, BSD or ISC only.
   No Google Play Services and no Firebase.
 
@@ -330,6 +333,27 @@ can be added from text shared from other apps and from the shortcuts on the app 
   Adaptive would put it in the pane's first text field, which opens the keyboard.
 - The groups folded shut in the start screen, and the *Completed* sections folded shut, are kept
   on the phone only.
+
+## Colours
+
+The app is in the colours of the user's Nextcloud, as the web client is
+([spec](spec.md#android-app)).
+
+- The colour is `theming.color` in Nextcloud's capabilities ([api.md](api.md#capabilities)): the
+  user's own colour if they chose one in Nextcloud's appearance settings, else the server's.
+- The app reads it right after logging in and each time it comes to the front, with Minnodo's
+  capabilities. It keeps it with the account, so that it starts in that colour offline too, and
+  forgets it when logging out (`Minnodo.themeColor`, kept by `AccountStore`).
+- `MinnodoTheme` makes Material 3's colours from it with Material Color Utilities: the *tonal
+  spot* scheme of 2021, which Material You makes from the wallpaper on Android 12 and Nextcloud's
+  own Android apps make from the server's colour. So the colour shows in Material 3's tones, which
+  keep text readable, not as the exact colour everywhere.
+- Light or dark follows the phone; there is no setting ([spec](spec.md#your-settings)).
+- The widget takes the same colours (Glance Material 3), and the notifications take the primary
+  colour.
+- Before logging in, and on a server without the theming app, the app is in the colours of the
+  wallpaper (Material You).
+- The colours of the list themes stay the palette's ([data-model.md](data-model.md#themes)).
 
 ## Widget, sharing and shortcuts
 

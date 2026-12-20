@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -39,6 +40,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.material3.ColorProviders
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.state.GlanceStateDefinition
@@ -62,6 +64,7 @@ import nu.vandael.minnodo.ui.common.iconRes
 import nu.vandael.minnodo.ui.common.listName
 import nu.vandael.minnodo.ui.common.nameRes
 import nu.vandael.minnodo.ui.start.Place
+import nu.vandael.minnodo.ui.theme.colorSchemeOf
 
 /**
  * The widget on the home screen (docs/android.md#widget-sharing-and-shortcuts): the open tasks of
@@ -81,8 +84,9 @@ class TaskWidget : GlanceAppWidget() {
         val minnodo = Minnodo.get(context)
         provideContent {
             val state by minnodo.state.collectAsState()
+            val themeColor by minnodo.themeColor.collectAsState()
             val place = placeOf(currentState(PLACE))
-            GlanceTheme {
+            GlanceTheme(colors = themeColor?.let { remember(it) { colorsOf(it) } } ?: GlanceTheme.colors) {
                 when (val session = (state as? AccountState.LoggedIn)?.session) {
                     null -> Message(context, context.getString(R.string.minnodo_widget_log_in), Destination.OfSmartList(SmartList.MY_DAY))
 
@@ -106,6 +110,9 @@ class TaskWidget : GlanceAppWidget() {
         }
     }
 }
+
+/** The widget's colours, light and dark, made from the user's colour in Nextcloud as the app's are. */
+private fun colorsOf(themeColor: Int) = ColorProviders(light = colorSchemeOf(themeColor, dark = false), dark = colorSchemeOf(themeColor, dark = true))
 
 /** Places the widget on the home screen. */
 class TaskWidgetReceiver : GlanceAppWidgetReceiver() {

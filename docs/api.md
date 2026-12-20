@@ -44,6 +44,10 @@ Clients read Minnodo's capabilities from Nextcloud's `GET /ocs/v2.php/cloud/capa
 - `apiVersion` is the highest API version the server offers. A client that needs a newer one
   asks the user to update Minnodo on the server.
 - `pollInterval` (seconds) and `maxAttachmentSize` (bytes) are the administrator's settings.
+- From the same response Android reads `color` in the entry of Nextcloud's theming app,
+  `theming`: the user's own colour, or the server's when they chose none or the administrator
+  turned off the users' own colours. The app's colours are made from it; see
+  [android.md](android.md#colours).
 
 ## Sync
 

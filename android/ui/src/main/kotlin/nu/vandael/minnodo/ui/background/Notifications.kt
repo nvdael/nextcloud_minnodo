@@ -14,6 +14,7 @@ import nu.vandael.minnodo.model.Task
 import nu.vandael.minnodo.model.View
 import nu.vandael.minnodo.ui.Destination
 import nu.vandael.minnodo.ui.R
+import nu.vandael.minnodo.ui.theme.notificationColor
 
 /**
  * The app's notifications (docs/android.md#notifications): reminders, with a button that completes
@@ -69,6 +70,7 @@ internal object Notifications {
                 .setContentText(listName)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .colored(context)
                 .setAutoCancel(true)
                 .setContentIntent(Destination.OfTask(task.id).pendingIntent(context))
                 .addAction(R.drawable.minnodo_ic_check, context.getString(R.string.minnodo_mark_completed), completeIntent(context, task.id))
@@ -127,12 +129,16 @@ internal object Notifications {
                     .setStyle(NotificationCompat.InboxStyle().also { style -> all.forEach(style::addLine) })
                     .setNumber(all.size)
                     .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+                    .colored(context)
                     .setAutoCancel(true)
                     .setContentIntent(Destination.OfList(listId).pendingIntent(context))
                     .build()
             NotificationManagerCompat.from(context).notify(tag, ID, notification)
         }
     }
+
+    /** In the app's colour, when it has the user's colour in Nextcloud. */
+    private fun NotificationCompat.Builder.colored(context: Context) = apply { notificationColor(context)?.let(::setColor) }
 
     /** What an event says, as Nextcloud's notification says it. */
     private fun activityText(

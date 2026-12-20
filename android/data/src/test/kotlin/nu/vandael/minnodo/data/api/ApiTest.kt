@@ -1,6 +1,8 @@
 package nu.vandael.minnodo.data.api
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import nu.vandael.minnodo.data.FakeServer
@@ -36,6 +38,17 @@ class ApiTest {
         assertEquals(5, api.capabilities()?.pollInterval)
         server.capabilities = null
         assertNull(api.capabilities())
+    }
+
+    @Test
+    fun `reads the user's colour from the theming app, and none without it`() = runBlocking {
+        assertNull(api.capabilities()?.themeColor)
+        server.theming = buildJsonObject { put("color", "#C2185b") }
+        assertEquals(0xFFC2185B.toInt(), api.capabilities()?.themeColor)
+        server.theming = buildJsonObject { put("color", "blue") }
+        assertNull(api.capabilities()?.themeColor)
+        server.theming = buildJsonObject { put("name", "Nextcloud") }
+        assertNull(api.capabilities()?.themeColor)
     }
 
     @Test

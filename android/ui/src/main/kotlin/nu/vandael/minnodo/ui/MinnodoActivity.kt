@@ -27,7 +27,7 @@ class MinnodoActivity : ComponentActivity() {
         // Not again when the activity is made anew, as after turning the phone.
         if (savedInstanceState == null) destination.value = Destination.of(intent)
         setContent {
-            MinnodoTheme {
+            MinnodoTheme(minnodo) {
                 MinnodoApp(minnodo, destination)
             }
         }

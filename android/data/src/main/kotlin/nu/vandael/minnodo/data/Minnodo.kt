@@ -74,6 +74,14 @@ class Minnodo internal constructor(
 
     val state: StateFlow<AccountState>
 
+    private val mutableThemeColor = MutableStateFlow(accounts.themeColor())
+
+    /**
+     * The user's colour in Nextcloud as ARGB, which the app's colours are made from
+     * (docs/android.md#colours). Null without an account, or when the server has none.
+     */
+    val themeColor: StateFlow<Int?> = mutableThemeColor.asStateFlow()
+
     /** Login Flow v2, for the login screen. */
     val loginFlow = LoginFlow(http)
 
@@ -124,6 +132,7 @@ class Minnodo internal constructor(
                     displayName = user.displayName,
                 )
             accounts.save(account, login.appPassword)
+            saveThemeColor(capabilities.themeColor)
             val session = session(account, login.appPassword, capabilities)
             mutableState.value = AccountState.LoggedIn(session)
             scope.launch { session.sync() }
@@ -139,6 +148,7 @@ class Minnodo internal constructor(
             (mutableState.value as? AccountState.LoggedIn)?.session?.close()
             mutableState.value = AccountState.None
             accounts.account()?.let { forget(it) }
+            mutableThemeColor.value = null
         }
     }
 
@@ -172,10 +182,16 @@ class Minnodo internal constructor(
         local = RoomStore(openDatabase(account)),
         files = AttachmentFiles.of(context, account.id),
         onUnauthorized = ::onUnauthorized,
+        onThemeColor = ::saveThemeColor,
         pollIntervalSeconds = capabilities?.pollInterval ?: Capabilities().pollInterval,
         maxAttachmentSize = capabilities?.maxAttachmentSize?.takeIf { it > 0 } ?: Session.DEFAULT_MAX_ATTACHMENT_SIZE,
         blockedByLocalNetwork = { localNetwork.isNeededFor(account.server) },
     )
+
+    private fun saveThemeColor(color: Int?) {
+        accounts.saveThemeColor(color)
+        mutableThemeColor.value = color
+    }
 
     private fun onUnauthorized(session: Session) {
         scope.launch {

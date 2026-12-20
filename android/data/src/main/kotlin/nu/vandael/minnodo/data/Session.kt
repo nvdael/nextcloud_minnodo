@@ -145,6 +145,8 @@ class Session internal constructor(
     private val files: AttachmentFiles,
     /** Called when the server refuses the app password; it must not wait for [close]. */
     private val onUnauthorized: (Session) -> Unit,
+    /** Called with the user's colour in Nextcloud each time the capabilities are read. */
+    private val onThemeColor: (Int?) -> Unit = {},
     pollIntervalSeconds: Int = 5,
     maxAttachmentSize: Long = DEFAULT_MAX_ATTACHMENT_SIZE,
     private val now: () -> Long = System::currentTimeMillis,
@@ -471,7 +473,7 @@ class Session internal constructor(
 
     /**
      * Syncs while the caller is active: at once, then every [pollIntervalSeconds], which the
-     * server says after the first sync that reaches it.
+     * server says after the first sync that reaches it, with the user's colour in Nextcloud.
      */
     suspend fun poll() {
         var intervalKnown = false
@@ -482,6 +484,7 @@ class Session internal constructor(
                     api.capabilities()?.let {
                         pollIntervalSeconds = it.pollInterval.coerceAtLeast(1)
                         if (it.maxAttachmentSize > 0) maxAttachmentSize = it.maxAttachmentSize
+                        onThemeColor(it.themeColor)
                     }
                     intervalKnown = true
                 } catch (_: IOException) {

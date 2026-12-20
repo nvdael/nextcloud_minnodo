@@ -106,7 +106,7 @@ class QuickAddActivity : ComponentActivity() {
             }
         val minnodo = Minnodo.get(this)
         setContent {
-            MinnodoTheme {
+            MinnodoTheme(minnodo) {
                 val state by minnodo.state.collectAsStateWithLifecycle()
                 QuickAddSheet(
                     state = state,

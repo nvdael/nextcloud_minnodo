@@ -71,7 +71,7 @@ class TaskWidgetSetup : ComponentActivity() {
         val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(widgetId)
         val minnodo = Minnodo.get(this)
         setContent {
-            MinnodoTheme {
+            MinnodoTheme(minnodo) {
                 val state by minnodo.state.collectAsStateWithLifecycle()
                 val scope = rememberCoroutineScope()
                 WidgetSetup(state, glanceId) { place ->

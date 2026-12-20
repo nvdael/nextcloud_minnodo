@@ -1,6 +1,7 @@
 package nu.vandael.minnodo.data.api
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -34,7 +35,7 @@ class Login(
     override fun toString() = "Login(server=$server, loginName=$loginName)"
 }
 
-/** Minnodo's capabilities (docs/api.md#capabilities). */
+/** Minnodo's capabilities (docs/api.md#capabilities), with the user's colour in Nextcloud. */
 @Serializable
 data class Capabilities(
     val version: String = "",
@@ -42,6 +43,12 @@ data class Capabilities(
     /** Seconds between syncs while the app is visible. */
     val pollInterval: Int = 5,
     val maxAttachmentSize: Long = 0,
+    /**
+     * The user's colour in Nextcloud as ARGB: their own if they chose one, else the server's. Null
+     * when the server has no theming app. It is not Minnodo's: [MinnodoApi.capabilities] takes it
+     * from the theming app's capabilities.
+     */
+    @Transient val themeColor: Int? = null,
 )
 
 /** Someone who has a list: whom a task in it can be assigned to (docs/api.md#sharing). */
@@ -219,8 +226,10 @@ class MinnodoApi(
     /** Minnodo's capabilities, or null when Minnodo is not installed or not enabled for the user. */
     suspend fun capabilities(): Capabilities? {
         val url = ocs.newBuilder().addPathSegments("cloud/capabilities").build()
-        val minnodo = call(request(url).get()).ocsData().member("capabilities")?.member("minnodo") ?: return null
-        return minnodo.decode(Capabilities.serializer())
+        val capabilities = call(request(url).get()).ocsData().member("capabilities")
+        val minnodo = capabilities?.member("minnodo") ?: return null
+        val color = (capabilities.member("theming")?.member("color") as? JsonPrimitive)?.contentOrNull
+        return minnodo.decode(Capabilities.serializer()).copy(themeColor = color?.let(::argbOf))
     }
 
     /** The user the app password belongs to. */
@@ -264,3 +273,8 @@ private val JSON = "application/json; charset=utf-8".toMediaType()
 private const val EMPTY_BODY = "{}"
 
 internal fun String.toJsonBody(): RequestBody = toRequestBody(JSON)
+
+private val HEX_COLOR = Regex("#[0-9a-fA-F]{6}")
+
+/** A colour as Nextcloud writes it, `#rrggbb`, as ARGB; null when it is not one. */
+internal fun argbOf(color: String): Int? = if (HEX_COLOR.matches(color)) 0xFF000000.toInt() or color.substring(1).toInt(16) else null

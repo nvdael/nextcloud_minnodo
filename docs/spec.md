@@ -40,7 +40,7 @@ Where this specification says nothing, Minnodo does what Microsoft To Do does.
   in a later version.
 - **Decided:** To Do decides *what* is on the screen and *where*. The platform decides how it
   looks: Nextcloud's components and theming (including dark mode) in the web client, Material 3
-  and Material You on Android.
+  in the colours of your Nextcloud on Android.
 - **Decided:** tasks are stored in Minnodo's own database tables on the Nextcloud server, not in
   CalDAV calendars. Other task apps cannot see them. Showing tasks in a calendar may come
   later (see [Later](#later)).
@@ -551,8 +551,11 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 ## Android app
 
-- **Decided:** Kotlin, Jetpack Compose and Material 3 with Material You colours. The minimum is
-  Android 12.
+- **Decided:** Kotlin, Jetpack Compose and Material 3. The minimum is Android 12.
+- **Decided:** the app is in the colours of your Nextcloud, as the web client is: your own colour
+  if you chose one in Nextcloud, else the server's, made into Material 3 colours as Nextcloud's
+  own Android apps make them. Light or dark follows the phone. Before you log in, and on a server
+  without a colour, the app takes the colours of your wallpaper (Material You).
 - **Decided:** everything works offline. Changes are synced when the app opens, right after
   every change, every few seconds while the app is open, and every 15 minutes in the
   background.

@@ -57,6 +57,18 @@ class AccountStore(
         }
     }
 
+    /**
+     * The user's colour in Nextcloud as ARGB, as the server last said it; null when it said none,
+     * or before it said any.
+     */
+    fun themeColor(): Int? = if (preferences.contains(THEME_COLOR)) preferences.getInt(THEME_COLOR, 0) else null
+
+    fun saveThemeColor(color: Int?) {
+        preferences.edit(commit = true) {
+            if (color == null) remove(THEME_COLOR) else putInt(THEME_COLOR, color)
+        }
+    }
+
     /** Forgets the app password, after the server refused it. */
     fun forgetAppPassword() {
         preferences.edit(commit = true) { remove(APP_PASSWORD) }
@@ -74,5 +86,6 @@ class AccountStore(
         const val USER_ID = "userId"
         const val DISPLAY_NAME = "displayName"
         const val APP_PASSWORD = "appPassword"
+        const val THEME_COLOR = "themeColor"
     }
 }
