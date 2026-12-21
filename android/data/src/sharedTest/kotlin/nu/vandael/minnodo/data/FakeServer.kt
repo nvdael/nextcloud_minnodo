@@ -45,6 +45,14 @@ class FakeServer : Closeable {
      */
     val kept = ConcurrentLinkedQueue<Changes>()
 
+    /**
+     * What the server keeps of each batch, made from the batch, besides [kept]: for rows whose IDs
+     * the app makes, such as a task it adds, which a test cannot write down beforehand. Null keeps
+     * nothing.
+     */
+    @Volatile
+    var keptOf: (List<Mutation>) -> Changes? = { null }
+
     /** The statuses that each `POST /sync` returns per mutation; `applied` when none are queued. */
     val results = ConcurrentLinkedQueue<List<String>>()
 
@@ -242,6 +250,7 @@ class FakeServer : Closeable {
         val mutations = body.getValue("mutations").jsonArray.map { MinnodoJson.decodeFromJsonElement(Mutation.serializer(), it) }
         batches += mutations
         keep()
+        keptOf(mutations)?.let(pages::add)
         val statuses = results.poll() ?: mutations.map { "applied" }
         return ocs(
             buildJsonObject {

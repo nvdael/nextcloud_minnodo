@@ -14,10 +14,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import nu.vandael.minnodo.data.FakeServer
 import nu.vandael.minnodo.data.setSetting
 import nu.vandael.minnodo.model.Access
 import nu.vandael.minnodo.model.Changes
+import nu.vandael.minnodo.model.Mutation
 import nu.vandael.minnodo.model.Setting
 import nu.vandael.minnodo.model.SmartLists.SmartList
 import nu.vandael.minnodo.model.Task
@@ -54,6 +57,7 @@ class AddTaskTest {
         destination: Destination,
         before: () -> Unit = {},
     ) {
+        serverKeepsTheNewTask()
         compose.setContent { MinnodoTheme { MainScreen(account.session, onLogOut = {}, destination = MutableStateFlow(destination)) } }
         compose.waitUntil(15_000) { compose.onAllNodes(hasSetTextAction() and isFocused()).fetchSemanticsNodes().isNotEmpty() }
         before()
@@ -61,6 +65,31 @@ class AddTaskTest {
         compose.onNode(hasSetTextAction() and isFocused()).performImeAction()
         compose.waitUntil(15_000) { compose.onAllNodes(newTask).fetchSemanticsNodes().isNotEmpty() }
     }
+
+    /**
+     * Has the fake server keep [NEW] once the app sends it, as a real one would. Without it the
+     * task goes again at the sync after it is sent (see [FakeServer.kept]): on a slow emulator
+     * before the test has seen it.
+     */
+    private fun serverKeepsTheNewTask() {
+        account.server.keptOf = { batch ->
+            batch.firstOrNull { it.type == "task" && it.text("title") == NEW }?.let { added ->
+                Changes(
+                    cursor = "c3",
+                    serverTime = FakeServer.SERVER_TIME,
+                    tasks = listOf(
+                        Task(id = added.id, listId = added.text("listId")!!, title = NEW, position = added.text("position")!!, createdAt = CREATED, createdBy = "anna", seq = 2),
+                    ),
+                    taskPrefs =
+                    batch
+                        .filter { it.type == "taskPref" && it.id == added.id }
+                        .map { TaskPref(added.id, myDayDate = it.text("myDayDate"), myDayPosition = it.text("myDayPosition"), seq = 2) },
+                )
+            }
+        }
+    }
+
+    private fun Mutation.text(field: String) = fields?.get(field)?.jsonPrimitive?.contentOrNull
 
     /** That the new task shows whole above the bar to add a task. */
     private fun assertShowsTheNewTask() {
