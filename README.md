@@ -12,10 +12,10 @@ This repository holds:
 | [`android/`](android/) | The Android app as libraries, plus **Minnodo Dev**, an app to develop and test them with. |
 | [`docs/`](docs/) | The specification and all other documentation. |
 
-**Status:** in development, with 0.1.0 as its first release; it is not in the Nextcloud App Store
-yet. The web client has lists and groups, My Day, the smart lists, steps, repeating tasks,
-reminders, themes, categories, files, search, keyboard shortcuts, sharing with notifications of what
-others do, and settings, and Nextcloud shows My Day on its dashboard, finds tasks in its search and
+**Status:** version 1.0.0; it is not in the Nextcloud App Store yet. The web client has lists and
+groups, My Day, the smart lists, steps, repeating tasks, reminders, themes, categories, files,
+search, keyboard shortcuts, sharing with notifications of what others do, and settings, and
+Nextcloud shows My Day on its dashboard, finds tasks in its search and
 has an administration page for Minnodo; the Android app logs in, takes your Nextcloud's colours,
 works offline, and shows the lists and smart lists, where you add tasks with a due date, reminder
 and repeat, tick, star, swipe, drag, sort and delete them, use their menu and open them to change

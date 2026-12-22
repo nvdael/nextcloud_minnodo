@@ -5,7 +5,7 @@
 	<name>Minnodo</name>
 	<summary>Tasks with My Day, smart lists, steps, reminders and shared lists</summary>
 	<description><![CDATA[Minnodo is a task manager with everything Microsoft To Do offers: My Day, smart lists, steps, reminders, repeating tasks, and lists you share with the people you live or work with. Your tasks stay on your own Nextcloud server.]]></description>
-	<version>0.1.0</version>
+	<version>1.0.0</version>
 	<licence>MIT</licence>
 	<author mail="support@vandael.nu">Nathan van Dael</author>
 	<namespace>Minnodo</namespace>
