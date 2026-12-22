@@ -106,3 +106,15 @@ jobs:
               -F "attachment=@$file" "$API/releases/$id/assets?name=$name"
             echo "Attached $name"
           done
+
+      # The copy of this repository on GitHub gets the releases too, with their notes and files; a
+      # push mirror in the repository's settings brings it the branches and tags. A release or file
+      # still missing there, such as one from before this step, is copied in the next run. See
+      # docs/releasing.md#the-copy-on-github.
+      - name: Copy the releases to GitHub
+        env:
+          TOKEN: ${{ github.token }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          MIRROR_TOKEN: ${{ secrets.MIRROR_GITHUB_TOKEN }}
+          MIRROR_API: https://api.github.com/repos/nvdael/nextcloud_minnodo
+        run: node .forgejo/scripts/copy-releases-to-github.mjs

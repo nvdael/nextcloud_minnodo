@@ -80,7 +80,7 @@ The details of each part are in [nextcloud-app.md](nextcloud-app.md) and
 | Web client | Vue 3, TypeScript, `@nextcloud/vue` 9, Pinia, Vue Router, Vite with `@nextcloud/vite-config`. |
 | Android | Kotlin, Jetpack Compose, Material 3, Room, WorkManager, OkHttp, kotlinx.serialization, Glance (widget), Coil (images). |
 | Android build | Gradle with the Android Gradle Plugin 9 and its built-in Kotlin; all versions in `gradle/libs.versions.toml`. |
-| CI and releases | Forgejo Actions. |
+| CI and releases | Forgejo Actions; a copy of the repository and its releases on GitHub. |
 
 Look up the current stable version of each tool and library when adding it; this document
 names no versions on purpose.

@@ -56,7 +56,7 @@ In `.forgejo/workflows/`, with the scripts they use in `.forgejo/scripts/`:
 | Workflow | Runs on | Does |
 |---|---|---|
 | `ci.yml` | Every push to `main` and every pull request | See the jobs below. |
-| `release.yml` | A tag `v*` | Runs `ci.yml` for the tagged commit; checks that the tag matches the version; builds the app archive; publishes the Forgejo release with its notes and attaches the archive. |
+| `release.yml` | A tag `v*` | Runs `ci.yml` for the tagged commit; checks that the tag matches the version; builds the app archive; publishes the Forgejo release with its notes and attaches the archive; copies the releases to GitHub. |
 
 The jobs of `ci.yml`:
 
@@ -96,6 +96,27 @@ It goes through all tags in version order and publishes a release for every tag 
 so a release that failed is published by the next run. The step after it attaches the archive to
 the release of the tag being built.
 
+### The copy on GitHub
+
+This repository has a public copy on GitHub, https://github.com/nvdael/nextcloud_minnodo, with the
+releases and their archives, so that the archive can be downloaded from there (see
+[The Nextcloud App Store](#the-nextcloud-app-store)). The work is done on Forgejo only: the copy
+is overwritten with what Forgejo has, so a change made on GitHub is lost.
+
+- The branches and tags get there through a push mirror in the repository's settings on Forgejo
+  (*Settings → Repository → Mirror settings*), which pushes on every push.
+- The releases get there through the last step of `release.yml`, "Copy the releases to GitHub"
+  (`.forgejo/scripts/copy-releases-to-github.mjs`). It gives every Forgejo release a GitHub release
+  with the same tag, name and notes, and attaches the same files: those of the tag being built from
+  `dist/`, older ones downloaded from Forgejo. It leaves alone what GitHub has already, so the next
+  run completes a run that failed, and copies releases from before this step too. The newest
+  release becomes GitHub's latest.
+- That step needs the repository secret `MIRROR_GITHUB_TOKEN`; without it the release job fails
+  there, after the Forgejo release is published. The mirror needs a token too. Each is a
+  fine-grained GitHub token for that repository only, with *Contents: Read and write*.
+- GitHub tokens expire. An expired token stops the mirror without a message anywhere but in its
+  settings, so renew both tokens before they expire.
+
 ## Making a release
 
 1. Make sure `main` is green in CI.
@@ -109,34 +130,41 @@ the release of the tag being built.
    git push origin v0.3.0
    ```
 
-4. The release workflow builds and publishes the release. Check the release page and its notes.
+4. The release workflow builds and publishes the release, on Forgejo and on GitHub. Check both
+   release pages and their notes.
 
-Administrators update by downloading the archive and replacing `custom_apps/minnodo` with it,
-then running `occ upgrade` (or opening Nextcloud, which offers the update).
+Administrators update by downloading the archive from either release page and replacing
+`custom_apps/minnodo` with it, then running `occ upgrade` (or opening Nextcloud, which offers the
+update).
 
 ## The Nextcloud App Store
 
 Minnodo goes into the App Store once the first version is stable. Until then, releases are only on
-Forgejo. The steps, for when the time comes:
+Forgejo and GitHub. The steps, for when the time comes:
 
-1. Make the repository visible to the public: the App Store requires a public repository.
-2. Make a private key and a certificate signing request for the app ID:
+1. Make a private key and a certificate signing request for the app ID:
 
    ```sh
    openssl req -nodes -newkey rsa:4096 -keyout minnodo.key -out minnodo.csr -subj "/CN=minnodo"
    ```
 
-3. Send `minnodo.csr` in a pull request to Nextcloud's certificate repository on GitHub, with a
-   link to the public repository. Nextcloud answers with `minnodo.crt`.
-4. Register the app in the App Store with the certificate and a signature of the app ID.
-5. Store the private key and an App Store token as secrets in Forgejo. The release workflow then
-   signs each archive (`openssl dgst -sha512 -sign`) and uploads it to the App Store after
-   publishing it on Forgejo.
-6. Replace the status in `README.md` with a link to Minnodo in the App Store.
+2. Send `minnodo.csr` as `minnodo/minnodo.csr` in a pull request to Nextcloud's certificate
+   repository on GitHub, with its pull request template filled in and a link to the
+   [copy on GitHub](#the-copy-on-github). Its commit needs a `Signed-off-by` line, added by the
+   person who sends it (`git commit -s`). Nextcloud answers with `minnodo/minnodo.crt`.
+3. Register the app in the App Store with the certificate and a signature of the app ID.
+4. Store the private key and an App Store token as secrets in Forgejo. The release workflow then
+   signs each archive (`openssl dgst -sha512 -sign`) and, after copying the release to GitHub,
+   uploads it to the App Store with the link to the archive there:
+   `https://github.com/nvdael/nextcloud_minnodo/releases/download/v<version>/minnodo-<version>.tar.gz`.
+   The App Store keeps that link, not the archive: every Nextcloud that installs or updates Minnodo
+   downloads it from GitHub.
+5. Replace the status in `README.md` with a link to Minnodo in the App Store.
 
-Keep the private key safe and out of the repository: renewing the certificate deletes all earlier
-releases in the App Store. The App Store has its own rules for apps; read them again before
-registering.
+Keep the private key safe and out of the repository. A new key needs a new certificate, and
+registering the app with it deletes all earlier releases in the App Store; renewing a certificate
+that expires keeps the key and the releases. The App Store has its own rules for apps; read them
+again before registering.
 
 ## Android
 
