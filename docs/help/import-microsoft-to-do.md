@@ -49,17 +49,25 @@ Good to know:
 **Microsoft says I need approval, or refuses.** This can happen with an account of your work or
 school. Your organisation decides which apps may read your tasks; ask its IT department.
 
-**The import stopped with an error.** Choose **Try again** before you close the window. It goes on where
-it was, and nothing comes twice. With a lot of tasks or files you may have to sign in again halfway.
+**The import seems to stand still.** If Microsoft or your server does not answer, Minnodo waits and tries
+again by itself. The window says so. Keep the page open.
 
-**Some files are missing.** They are too large, or do not fit in your space for attachments. The names
+**The import stopped with an error.** Choose **Try again**. It goes on where it was. With a lot of tasks
+or files you may have to sign in again halfway.
+
+**Some files are missing.** They are too large, do not fit in your space for attachments, or could not be fetched. The names
 are in the list at the end of the import. You can still get them from Microsoft To Do.
 
-**I closed the window or the page too early.** What was imported stays. Starting again imports
-everything anew, so first delete the lists the import made.
+**I closed the window or the page too early.** What was imported stays. Import the
+same lists again: Minnodo adds what is missing.
 
-**I have tasks twice.** You imported the same list twice. Delete the extra list. In *Tasks* you have to
-delete the double tasks one by one, because that list itself cannot be deleted.
+**Can I import a list again?** Yes. Tasks that are already in Minnodo stay as they are, so later changes in
+Microsoft To Do do not come along. Imported tasks you deleted in Minnodo come back.
+
+**I have tasks twice.** Version 1.1.0 added everything again with each import. Ask your administrator for
+a newer version and import the same list once more, with **Import completed tasks too** turned on. That
+removes the double tasks. A double task you changed, completed or put in My Day stays; delete
+it yourself if you do not need it.
 
 ## Your privacy
 

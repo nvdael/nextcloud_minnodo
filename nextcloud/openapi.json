@@ -2706,7 +2706,7 @@
             "post": {
                 "operationId": "import-import-list",
                 "summary": "Import a list, without its tasks",
-                "description": "Makes a new list, or gives the caller's own list Tasks for the other app's default list. Doing it again in the same import gives the same list.",
+                "description": "Makes a new list, or gives the caller's own list Tasks for the other app's default list. Doing it again gives the same list, unless the user deleted it.",
                 "tags": [
                     "import"
                 ],
@@ -2725,11 +2725,6 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "importId": {
-                                        "type": "string",
-                                        "default": "",
-                                        "description": "The import, a UUID the client made"
-                                    },
                                     "listId": {
                                         "type": "string",
                                         "default": "",
@@ -2793,7 +2788,7 @@
                         }
                     },
                     "400": {
-                        "description": "The import's ID is not valid",
+                        "description": "The request is not valid",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2977,7 +2972,7 @@
             "post": {
                 "operationId": "import-import-tasks",
                 "summary": "Import a page of the tasks of a list",
-                "description": "With their steps, reminders and categories, not their files. Doing it again in the same import adds nothing twice.",
+                "description": "With their steps, reminders and categories, not their files. Doing it again adds nothing twice: a task that was imported before stays as it is.",
                 "tags": [
                     "import"
                 ],
@@ -2996,11 +2991,6 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "importId": {
-                                        "type": "string",
-                                        "default": "",
-                                        "description": "The import, a UUID the client made"
-                                    },
                                     "listId": {
                                         "type": "string",
                                         "default": "",
@@ -3268,7 +3258,7 @@
             "post": {
                 "operationId": "import-import-files",
                 "summary": "Import the files of an imported task",
-                "description": "Doing it again in the same import adds nothing twice.",
+                "description": "Doing it again adds nothing twice.",
                 "tags": [
                     "import"
                 ],
@@ -3287,11 +3277,6 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "importId": {
-                                        "type": "string",
-                                        "default": "",
-                                        "description": "The import, a UUID the client made"
-                                    },
                                     "listId": {
                                         "type": "string",
                                         "default": "",
@@ -3330,7 +3315,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "How many files were imported, and the names of those that were not: they are too large or do not fit",
+                        "description": "How many files were imported, and the names of those that were not: they are too large, do not fit or cannot be fetched",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3360,7 +3345,7 @@
                         }
                     },
                     "400": {
-                        "description": "The import's ID is not valid",
+                        "description": "The request is not valid",
                         "content": {
                             "application/json": {
                                 "schema": {

@@ -332,7 +332,6 @@ OC.L10N.register(
         "All lists": "Alle Listen",
         "{name} (goes into your list Tasks)": "{name} (kommt in deine Liste Aufgaben)",
         "Import completed tasks too": "Auch erledigte Aufgaben importieren",
-        "My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, its tasks are added a second time.": "Mein Tag, Gruppen, Designs, Freigaben und deine eigene Reihenfolge der Aufgaben werden nicht übernommen. Wenn du eine Liste erneut importierst, werden ihre Aufgaben ein zweites Mal hinzugefügt.",
         "Importing list {number} of {total}: {name}": "Liste {number} von {total} wird importiert: {name}",
         "Keep this page open until the import is done.": "Lass diese Seite geöffnet, bis der Import fertig ist.",
         "The import was stopped. What was imported so far is in your lists.": "Der Import wurde gestoppt. Was bereits importiert wurde, ist in deinen Listen.",
@@ -353,7 +352,6 @@ OC.L10N.register(
             "%n Aufgabe konnte nicht importiert werden.",
             "%n Aufgaben konnten nicht importiert werden."
         ],
-        "These files were left out, because they are too large or do not fit in your space for attachments:": "Diese Dateien wurden ausgelassen, weil sie zu groß sind oder nicht in deinen Speicherplatz für Anhänge passen:",
         "Stop": "Stoppen",
         "Try again": "Erneut versuchen",
         "Close": "Schließen",
@@ -364,7 +362,15 @@ OC.L10N.register(
         "A client ID looks like 00000000-0000-0000-0000-000000000000.": "Eine Client-ID sieht aus wie 00000000-0000-0000-0000-000000000000.",
         "Without a client ID, nobody sees the import. During an import, this server connects to Microsoft.": "Ohne Client-ID sieht niemand den Import. Während eines Imports verbindet sich dieser Server mit Microsoft.",
         "Help with importing": "Hilfe zum Importieren",
-        "Step-by-step instructions": "Anleitung Schritt für Schritt (Englisch)"
+        "Step-by-step instructions": "Anleitung Schritt für Schritt (Englisch)",
+        "My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, tasks that are still in Minnodo stay as they are.": "Mein Tag, Gruppen, Designs, Freigaben und deine eigene Reihenfolge der Aufgaben werden nicht übernommen. Wenn du eine Liste erneut importierst, bleiben Aufgaben, die noch in Minnodo sind, wie sie sind.",
+        "These files were left out, because they are too large, do not fit in your space for attachments or could not be fetched:": "Diese Dateien wurden ausgelassen, weil sie zu groß sind, nicht in deinen Speicherplatz für Anhänge passen oder nicht abgerufen werden konnten:",
+        "No answer yet from {name} or the server. Minnodo tries again by itself.": "Noch keine Antwort von {name} oder dem Server. Minnodo versucht es von selbst erneut.",
+        "The import is not complete yet.": "Der Import ist noch nicht vollständig.",
+        "_The files of %n task could not be fetched._::_The files of %n tasks could not be fetched._": [
+            "Die Dateien von %n Aufgabe konnten nicht abgerufen werden.",
+            "Die Dateien von %n Aufgaben konnten nicht abgerufen werden."
+        ]
     },
     "nplurals=2; plural=(n != 1);"
 );

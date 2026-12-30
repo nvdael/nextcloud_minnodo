@@ -10,6 +10,11 @@ use OCA\Minnodo\Import\MicrosoftTodo;
 use OCA\Minnodo\Service\AdminSettings;
 use OCA\Minnodo\Service\AttachmentService;
 use OCA\Minnodo\Service\ImportService;
+use OCA\Minnodo\Service\MutationService;
+use OCA\Minnodo\Sync\Clock;
+use OCA\Minnodo\Sync\Mutation;
+use OCA\Minnodo\Sync\Repeat;
+use OCA\Minnodo\Sync\Uuid;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -29,7 +34,6 @@ use Psr\Log\LoggerInterface;
  */
 final class ImportTest extends SyncTestCase {
 	private const CLIENT_ID = '11111111-2222-4333-8444-555555555555';
-	private const IMPORT = '0193c1f0-0000-7000-8000-000000000001';
 	private const GRAPH = 'https://graph.microsoft.com/v1.0/me/todo/lists';
 	private const LOGIN = 'https://login.microsoftonline.com/common/oauth2/v2.0';
 
@@ -120,7 +124,7 @@ final class ImportTest extends SyncTestCase {
 
 	public function testMicrosoftsErrorsHaveTheirOwnCode(): void {
 		$this->signIn();
-		foreach ([401 => [409, 'notSignedIn'], 404 => [404, 'notFound'], 429 => [503, 'sourceBusy'], 500 => [502, 'sourceFailed']] as $answer => [$status, $error]) {
+		foreach ([401 => [409, 'notSignedIn'], 404 => [404, 'notFound'], 429 => [503, 'sourceBusy'], 500 => [503, 'sourceBusy'], 504 => [503, 'sourceBusy'], 400 => [502, 'sourceFailed']] as $answer => [$status, $error]) {
 			$this->answers[self::GRAPH] = [$answer, []];
 			$this->assertError($status, $error, $this->controller->lists(MicrosoftTodo::ID));
 		}
@@ -197,6 +201,102 @@ final class ImportTest extends SyncTestCase {
 		$this->assertCount(2, $again['steps']);
 	}
 
+	public function testWhatTheUserDeletedComesBackAndWhatTheyChangedStays(): void {
+		$this->signIn();
+		$this->answers[self::GRAPH . '/LG%3D/tasks'] = [200, ['value' => [
+			self::task('t1', 'Milk', '2025-03-01T10:00:00Z', ['categories' => ['Shop'], 'checklistItems' => [['id' => 's1', 'displayName' => 'Oat', 'isChecked' => false]]]),
+			self::task('t2', 'Bread', '2025-03-02T10:00:00Z', []),
+		]]];
+		$listId = $this->importList('LG=');
+		$this->importTasks('LG=', $listId);
+		$before = $this->syncAs(self::ANNA);
+		$ids = array_column($before['tasks'], 'id', 'title');
+		$shop = array_column($before['categories'], 'id', 'name')['Shop'];
+		$this->assertApplied($this->send(self::ANNA, 'task', 'delete', $ids['Milk'], self::T));
+		$this->assertApplied($this->send(self::ANNA, 'task', 'upsert', $ids['Bread'], self::T, ['completedAt' => '2026-12-01T10:00:00.000Z']));
+		$this->assertApplied($this->send(self::ANNA, 'list', 'upsert', $listId, PHP_INT_MAX >> 10, ['name' => 'Food']));
+		$this->assertApplied($this->send(self::ANNA, 'category', 'upsert', $shop, PHP_INT_MAX >> 10, ['name' => 'Market']));
+
+		$this->assertSame($listId, $this->importList('LG='));
+		$this->assertSame(2, $this->importTasks('LG=', $listId)['imported']);
+		$after = $this->syncAs(self::ANNA);
+		$live = self::live($after['tasks']);
+		$this->assertEqualsCanonicalizing(['Milk', 'Bread'], array_column($live, 'title'));
+		$this->assertNotNull(array_column($live, 'completedAt', 'title')['Bread']);
+		$this->assertSame('Food', $this->rowWithId($after['lists'], $listId)['name']);
+		$this->assertSame('Market', $this->rowWithId($after['categories'], $shop)['name']);
+		$milk = array_column($live, 'id', 'title')['Milk'];
+		$this->assertContains($milk, array_column($after['steps'], 'taskId'), 'It comes back with its steps');
+
+		// A deleted list comes back as a new one, with all its tasks.
+		$this->assertApplied($this->send(self::ANNA, 'list', 'delete', $listId, self::T));
+		$new = $this->importList('LG=');
+		$this->assertNotSame($listId, $new);
+		$this->assertSame(2, $this->importTasks('LG=', $new)['imported']);
+		$tasks = self::live($this->syncAs(self::ANNA)['tasks']);
+		$this->assertSame([$new, $new], array_column($tasks, 'listId'));
+	}
+
+	public function testTheDoubleTasksOfTheFirstVersionGoUnlessTheyWereTouched(): void {
+		$this->signIn();
+		$done = ['status' => 'completed', 'completedDateTime' => ['dateTime' => '2025-03-04T00:00:00', 'timeZone' => 'UTC']];
+		$this->answers[self::GRAPH . '/LT%3D/tasks'] = [200, ['value' => [
+			self::task('t1', 'Milk', '2025-03-01T10:00:00Z', ['checklistItems' => [['id' => 's1', 'displayName' => 'Oat', 'isChecked' => false]]]),
+			self::task('t2', 'Bread', '2025-03-02T10:00:00Z', $done),
+			self::task('t3', 'Eggs', '2025-03-03T10:00:00Z', []),
+			self::task('t4', 'Salt', '2025-03-03T11:00:00Z', []),
+			// The same task twice in To Do itself.
+			self::task('t5', 'Twin', '2025-03-05T10:00:00Z', []),
+			self::task('t6', 'Twin', '2025-03-05T10:00:00Z', []),
+		]]];
+		$listId = $this->importList('LT=');
+		$old = [];
+		foreach (['a', 'b'] as $run) {
+			$old["milk-$run"] = $this->oldTask($listId, "$run/1", 'Milk', '2025-03-01T10:00:00Z');
+			$this->oldRow('step', Uuid::v5(Repeat::NAMESPACE, "$run/s1"), '2025-03-01T10:00:00Z', ['taskId' => $old["milk-$run"], 'title' => 'Oat', 'position' => 'a0']);
+			$old["bread-$run"] = $this->oldTask($listId, "$run/2", 'Bread', '2025-03-02T10:00:00Z', '2025-03-04T00:00:00.000Z');
+			$old["eggs-$run"] = $this->oldTask($listId, "$run/3", 'Eggs', '2025-03-03T10:00:00Z');
+			$old["salt-$run"] = $this->oldTask($listId, "$run/4", 'Salt', '2025-03-03T11:00:00Z');
+			$old["twin-$run"] = $this->oldTask($listId, "$run/5", 'Twin', '2025-03-05T10:00:00Z');
+		}
+		$gone = $this->oldTask($listId, 'a/9', 'No longer in To Do', '2025-03-01T10:00:00Z');
+		// Anna changed one, and put another in My Day.
+		$this->assertApplied($this->send(self::ANNA, 'task', 'upsert', $old['eggs-a'], self::T, ['note' => 'A dozen']));
+		$this->assertApplied($this->send(self::ANNA, 'taskPref', 'upsert', $old['salt-b'], self::T, ['myDayDate' => '2026-12-30']));
+		$own = $this->makeTask(self::ANNA, $listId);
+
+		for ($i = 0; $i < 2; $i++) {
+			$this->assertSame(6, $this->importTasks('LT=', $listId)['imported']);
+			$tasks = self::live($this->syncAs(self::ANNA)['tasks']);
+			$ids = array_column($tasks, 'id');
+			$this->assertEqualsCanonicalizing([$old['eggs-a'], $old['salt-b']], array_values(array_intersect($old, $ids)));
+			$this->assertContains($gone, $ids);
+			$this->assertContains($own, $ids);
+			$this->assertCount(6 + 4, $tasks);
+		}
+	}
+
+	public function testARefusedFileIsLeftOut(): void {
+		$this->signIn();
+		$this->answers[self::GRAPH . '/LG%3D/tasks'] = [200, ['value' => [self::task('t1', 'Taxes', '2025-03-01T10:00:00Z', ['hasAttachments' => true])]]];
+		$files = self::GRAPH . '/LG%3D/tasks/t1/attachments';
+		$this->answers[$files] = [200, ['value' => [['id' => 'f1', 'name' => 'link', 'size' => 1], ['id' => 'f2', 'name' => 'receipt.txt', 'size' => 12]]]];
+		$this->answers[$files . '/f1/$value'] = [400, []];
+		$this->answers[$files . '/f2/$value'] = [200, 'Paid in cash'];
+		$listId = $this->importList('LG=');
+		$this->importTasks('LG=', $listId);
+		$import = fn (): DataResponse => $this->controller->importFiles(MicrosoftTodo::ID, 'LG=', 't1');
+		$this->assertSame(['imported' => 1, 'skipped' => ['link']], $import()->getData());
+		$this->answers[$files . '/f1/$value'] = [503, []];
+		$this->assertError(Http::STATUS_SERVICE_UNAVAILABLE, 'sourceBusy', $import());
+	}
+
+	public function testTheNextPageAtAnotherAddressIsNotIgnored(): void {
+		$this->signIn();
+		$this->answers[self::GRAPH . '/LG%3D/tasks'] = [200, ['value' => [], '@odata.nextLink' => 'https://example.com/next']];
+		$this->assertError(Http::STATUS_BAD_GATEWAY, 'sourceFailed', $this->tasksResponse('LG=', $this->importList('LG=')));
+	}
+
 	public function testTheDefaultListGoesIntoTasksWithoutCompletedOnes(): void {
 		$this->signIn();
 		$this->answers[self::GRAPH . '/LT%3D/tasks'] = [200, ['value' => [
@@ -229,7 +329,7 @@ final class ImportTest extends SyncTestCase {
 		for ($i = 0; $i < 2; $i++) {
 			$this->assertSame(
 				['imported' => 1, 'skipped' => ['film.mp4']],
-				$this->controller->importFiles(MicrosoftTodo::ID, self::IMPORT, 'LG=', 't1')->getData(),
+				$this->controller->importFiles(MicrosoftTodo::ID, 'LG=', 't1')->getData(),
 			);
 		}
 		$attachments = $this->syncAs(self::ANNA)['attachments'];
@@ -257,13 +357,36 @@ final class ImportTest extends SyncTestCase {
 		$this->assertSame([], $this->syncAs(self::BRAM)['tasks']);
 	}
 
+	/** A task as version 1.1.0 imported it. */
+	private function oldTask(string $listId, string $name, string $title, string $createdAt, ?string $completedAt = null): string {
+		$id = Uuid::v5(Repeat::NAMESPACE, $name);
+		$this->oldRow('task', $id, $createdAt, ['listId' => $listId, 'title' => $title, 'position' => 'a0', 'completedAt' => $completedAt]);
+		return $id;
+	}
+
+	/**
+	 * @param array<string, mixed> $fields
+	 */
+	private function oldRow(string $type, string $id, string $createdAt, array $fields): void {
+		$clock = new Clock((int)strtotime($createdAt) * 1000, Clock::SERVER_DEVICE);
+		$this->assertSame('applied', Server::get(MutationService::class)->applyServer(self::ANNA, Mutation::server($type, $id, $clock, $fields))['status']);
+	}
+
+	/**
+	 * @param list<array<string, mixed>> $rows
+	 * @return list<array<string, mixed>>
+	 */
+	private static function live(array $rows): array {
+		return array_values(array_filter($rows, static fn (array $row): bool => ($row['deletedAt'] ?? null) === null));
+	}
+
 	private function signIn(): void {
 		$this->controller->signIn(MicrosoftTodo::ID);
 		$this->controller->checkSignIn(MicrosoftTodo::ID);
 	}
 
 	private function importList(string $listId): string {
-		$response = $this->controller->importList(MicrosoftTodo::ID, self::IMPORT, $listId);
+		$response = $this->controller->importList(MicrosoftTodo::ID, $listId);
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		return $response->getData()['listId'];
 	}
@@ -278,7 +401,7 @@ final class ImportTest extends SyncTestCase {
 	}
 
 	private function tasksResponse(string $listId, string $into, string $cursor = '', bool $completed = true): DataResponse {
-		return $this->controller->importTasks(MicrosoftTodo::ID, self::IMPORT, $listId, $into, 'Europe/Amsterdam', $cursor, $completed);
+		return $this->controller->importTasks(MicrosoftTodo::ID, $listId, $into, 'Europe/Amsterdam', $cursor, $completed);
 	}
 
 	private function assertError(int $status, string $error, DataResponse $response): void {

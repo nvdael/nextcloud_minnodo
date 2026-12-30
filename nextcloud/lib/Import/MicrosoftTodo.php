@@ -28,7 +28,8 @@ final class MicrosoftTodo implements ImportSource, CodeSignIn {
 	private const LISTS = self::GRAPH . 'me/todo/lists';
 	private const SCOPE = 'https://graph.microsoft.com/Tasks.Read';
 	private const SESSION_KEY = 'minnodo.import.' . self::ID;
-	private const PAGE_SIZE = 100;
+	/** Small enough for a slow server to write before its web server gives up on the request. */
+	private const PAGE_SIZE = 50;
 	private const TIMEOUT = 30;
 	private const DOWNLOAD_TIMEOUT = 300;
 
@@ -219,16 +220,22 @@ final class MicrosoftTodo implements ImportSource, CodeSignIn {
 				'timeout' => self::TIMEOUT,
 			]);
 		} catch (\Exception $e) {
-			throw $this->unreachable($e);
+			// The user has just signed in, so Microsoft can be reached: it takes too long, or the
+			// connection broke.
+			$this->unreachable($e);
+			throw ImportError::busy('Microsoft could not be reached');
 		}
 		$status = $response->getStatusCode();
 		if ($status >= 200 && $status < 300) {
 			return $response;
 		}
+		if ($status === 429 || $status >= 500) {
+			$this->failure('Microsoft Graph is busy or has a problem', $response, self::json($response));
+			throw ImportError::busy('Microsoft asks to slow down, or has a problem');
+		}
 		throw match ($status) {
 			401 => ImportError::notSignedIn('Microsoft no longer accepts the access'),
 			404 => ImportError::notFound('Microsoft To Do no longer has this list, task or file'),
-			429, 503, 504 => ImportError::busy('Microsoft asks to slow down'),
 			default => $this->failure('Microsoft Graph answered with an error', $response, self::json($response)),
 		};
 	}
@@ -307,9 +314,14 @@ final class MicrosoftTodo implements ImportSource, CodeSignIn {
 
 	/**
 	 * @param array<array-key, mixed> $data
+	 * @throws ImportError
 	 */
 	private static function nextPage(array $data): ?string {
 		$url = Json::text($data, '@odata.nextLink');
-		return $url !== null && str_starts_with($url, self::GRAPH) ? $url : null;
+		if ($url !== null && !str_starts_with($url, self::GRAPH)) {
+			// Stopping here without a word would leave out the rest.
+			throw ImportError::failed('Microsoft gives the next page at another address');
+		}
+		return $url;
 	}
 }

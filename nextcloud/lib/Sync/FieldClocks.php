@@ -55,6 +55,18 @@ final class FieldClocks {
 	}
 
 	/**
+	 * Whether no field was set by any other change than the one with this clock.
+	 */
+	public function areAll(Clock $clock): bool {
+		foreach ($this->clocks as $current) {
+			if ($current->millis !== $clock->millis || $current->device !== $clock->device) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * The changes whose clock wins over that of their field.
 	 *
 	 * @template T

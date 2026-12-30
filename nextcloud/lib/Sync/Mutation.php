@@ -31,6 +31,13 @@ final class Mutation {
 	}
 
 	/**
+	 * A deletion the server makes itself.
+	 */
+	public static function serverDelete(string $type, string $id, Clock $clock): self {
+		return new self($type, 'delete', $id, $clock, []);
+	}
+
+	/**
 	 * @throws Rejected when the mutation is not well-formed
 	 */
 	public static function parse(mixed $raw, string $deviceId): self {

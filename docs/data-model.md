@@ -247,10 +247,10 @@ Tables with a user in their key (`list_prefs`, `task_prefs`, `settings`, `list_g
   ID independently:
   - the next task of a repeating task: name `"<previous task ID>/next"`;
   - a step of that next task: name `"<next task ID>/<previous step ID>"`;
-  - what an [import](nextcloud-app.md#importing) makes: name `"<import ID>/<kind>/<ID in the source>"`,
-    `<kind>` being `list`, `task`, `step`, `category` or `file`. A step or file has its task's ID in
-    the source and a slash before its own; a category has its name in lower case. Doing part of an
-    import again then adds nothing twice.
+  - a list or task that an [import](nextcloud-app.md#importing) makes: name
+    `"import/<user ID>/<source>/<list or task>/<number>/<ID in the source>"`. `<number>` is 1, and one
+    higher each time the user deleted the one before. Importing again then adds nothing twice;
+  - a step or file of an imported task: name `"<task ID>/<step or file>/<ID in the source>"`.
 - The server checks that a new ID is a valid UUID and not in use by another kind of row.
 
 ## Positions

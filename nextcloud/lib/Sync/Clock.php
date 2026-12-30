@@ -11,6 +11,8 @@ namespace OCA\Minnodo\Sync;
 final class Clock {
 	/** The device ID of changes the server makes itself. */
 	public const SERVER_DEVICE = 'server';
+	/** The device ID of what an import writes. */
+	public const IMPORT_DEVICE = 'import';
 
 	public function __construct(
 		public readonly int $millis,

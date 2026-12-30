@@ -485,18 +485,22 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Proposed:** the user chooses which lists to import, and whether completed tasks come too; both
   start with everything. The dialog shows how far it is. *Stop* keeps what was imported so far, and
   after a failure *Try again* goes on where it was.
+- **Proposed:** when the other app or the server does not answer, the import tries again by itself for
+  about two minutes before it says that it failed. One task or file that cannot be imported does not
+  stop the rest; the dialog says so at the end.
 - **Proposed:** what comes along: a list's name; a task's title, note, star, due date, repeat,
   categories, steps, files, when it was created and when it was completed; and reminders still to
   come. A category the user does not have is added.
 - **Proposed:** To Do's list *Tasks* goes into the user's own *Tasks*; every other list becomes a new
-  list. Importing a list again adds its tasks a second time.
+  list. Importing a list again adds only what is not in Minnodo: what was imported before stays as it
+  is, and what the user deleted since then comes back.
 - **Proposed:** Microsoft does not give My Day, list groups, themes, assignments and the order of
   tasks, so those do not come along; tasks come with the oldest first. A shared list becomes a list
   of the user alone. *Flagged email* is not offered.
 - **Proposed:** a repeat that To Do itself cannot make, such as the second Tuesday of every month,
   becomes monthly or yearly. A completed task comes without its repeat.
 - **Proposed:** a file above the largest attachment, or that does not fit in the user's space for
-  attachments, is left out, and the dialog names it at the end.
+  attachments, is left out, and so is one that cannot be fetched; the dialog names it at the end.
 
 ## Settings
 

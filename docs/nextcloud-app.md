@@ -219,7 +219,14 @@ What importing does is in the [specification](spec.md#importing), its requests i
   later change wins.
 - The client asks for one list, page or task with files at a time, so no request takes long and the
   user sees how far it is. Nothing about an import is stored: the IDs are
-  [derived](data-model.md#identifiers), so a step can be done again.
+  [derived](data-model.md#identifiers), so a step can be done again, and so can a whole import.
+- What can pass does not end an import: when the source is busy, the connection breaks or a server
+  does not answer in time, the client waits, says so, and does the step again (`runImport()`). A task
+  or file that cannot be imported is left out and counted, and Nextcloud's log has the reason.
+- `DoubleImports` cleans up after version 1.1.0, which added every task again each time it was
+  imported. Importing a task now deletes the copies that version made of it, but only those nobody
+  changed, completed, put in My Day or added something to. They are recognised by their clock: that
+  version wrote as the device `server`, an import now writes as `import`.
 
 **Another source** is a class in `Import/` that implements `ImportSource` and `CodeSignIn`, added to
 `ImportSources`, with a help article in `docs/help/`, added to `src/model/help.ts`. The API and the web client then offer it by themselves. A source that gets its data

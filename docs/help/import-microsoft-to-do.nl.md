@@ -51,19 +51,26 @@ voor een nieuwe code.
 **Microsoft zegt dat ik goedkeuring nodig heb, of weigert.** Dat kan gebeuren met een account van je
 werk of school. Je organisatie bepaalt welke apps je taken mogen lezen; vraag het de IT-afdeling.
 
-**De import stopte met een fout.** Kies **Opnieuw proberen** voordat je het venster sluit. De import
-gaat verder waar hij was, en niets komt dubbel. Bij veel taken of bestanden moet je je misschien
-halverwege opnieuw aanmelden.
+**De import lijkt stil te staan.** Als Microsoft of je server niet antwoordt, wacht Minnodo even en
+probeert het vanzelf opnieuw. Dat staat dan in het venster. Houd de pagina open.
 
-**Er ontbreken bestanden.** Ze zijn te groot, of passen niet in je ruimte voor bijlagen. De namen staan
+**De import stopte met een fout.** Kies **Opnieuw proberen**. De import gaat verder waar hij was. Bij veel
+taken of bestanden moet je je misschien halverwege opnieuw aanmelden.
+
+**Er ontbreken bestanden.** Ze zijn te groot, passen niet in je ruimte voor bijlagen of konden niet worden opgehaald. De namen staan
 aan het einde van de import in het venster. In Microsoft To Do kun je ze nog ophalen.
 
-**Ik heb het venster of de pagina te vroeg gesloten.** Wat al was geïmporteerd, blijft staan. Een
-nieuwe import haalt alles opnieuw op, dus verwijder eerst de lijsten die de import heeft gemaakt.
+**Ik heb het venster of de pagina te vroeg gesloten.** Wat al was geïmporteerd, blijft staan.
+Importeer dezelfde lijsten opnieuw: Minnodo voegt toe wat er nog ontbreekt.
 
-**Ik heb taken dubbel.** Je hebt dezelfde lijst twee keer geïmporteerd. Verwijder de lijst die te veel
-is. In *Taken* moet je de dubbele taken één voor één verwijderen, want die lijst zelf kun je niet
-verwijderen.
+**Kan ik een lijst opnieuw importeren?** Ja. Taken die al in Minnodo staan, blijven zoals ze zijn. Latere
+wijzigingen in Microsoft To Do komen dus niet mee. Geïmporteerde taken die je in Minnodo had
+verwijderd, komen terug.
+
+**Ik heb taken dubbel.** Versie 1.1.0 voegde bij elke import alles opnieuw toe. Vraag je beheerder om een
+nieuwere versie en importeer dezelfde lijst nog een keer, met **Ook voltooide taken importeren** aan. Dat
+verwijdert de dubbele taken. Een dubbele taak die je hebt gewijzigd, voltooid of in Mijn dag hebt
+gezet, blijft staan; verwijder die zelf als je hem niet nodig hebt.
 
 ## Je privacy
 

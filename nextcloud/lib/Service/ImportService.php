@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\Service;
 
+use OCA\Minnodo\AppInfo\Application;
+use OCA\Minnodo\Db\AccessStore;
 use OCA\Minnodo\Db\Categories;
 use OCA\Minnodo\Db\Kind;
+use OCA\Minnodo\Db\Row;
 use OCA\Minnodo\Db\RowStore;
+use OCA\Minnodo\Db\Table;
 use OCA\Minnodo\Db\Tables;
 use OCA\Minnodo\Import\ImportedTask;
 use OCA\Minnodo\Import\ImportError;
@@ -19,15 +23,17 @@ use OCA\Minnodo\Sync\Timestamp;
 use OCA\Minnodo\Sync\Uuid;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ITempManager;
+use Psr\Log\LoggerInterface;
 
 /**
  * Writes what an ImportSource reads (docs/nextcloud-app.md#importing). The client goes through the
  * lists one by one and through their tasks page by page, so no request takes long.
  *
  * Everything is written as mutations the server makes, so the rules and limits of any change
- * apply, and the clients receive it with their next sync. The IDs are derived from the import's own
- * ID and the IDs in the source: doing a step again, after a lost connection, adds nothing twice,
- * and a new import starts afresh.
+ * apply, and the clients receive it with their next sync. The IDs are derived from the user and the
+ * IDs in the source, so nothing comes twice: not when a step is done again after a lost connection,
+ * and not when the user imports again. What is there already stays as it is, and what the user
+ * deleted since then comes back.
  *
  * @psalm-import-type MinnodoImportedTasks from \OCA\Minnodo\ResponseDefinitions
  * @psalm-import-type MinnodoImportedFiles from \OCA\Minnodo\ResponseDefinitions
@@ -36,12 +42,15 @@ final class ImportService {
 	public function __construct(
 		private readonly MutationService $mutations,
 		private readonly NewUserService $newUsers,
+		private readonly DoubleImports $doubles,
 		private readonly RowStore $rows,
+		private readonly AccessStore $access,
 		private readonly AttachmentService $attachments,
 		private readonly AdminSettings $settings,
 		private readonly UserL10n $l10n,
 		private readonly ITimeFactory $time,
 		private readonly ITempManager $temp,
+		private readonly LoggerInterface $logger,
 	) {
 	}
 
@@ -49,12 +58,10 @@ final class ImportService {
 	 * Makes the list that a list of the source is imported into. The source's default list goes
 	 * into the user's own list Tasks.
 	 *
-	 * @param string $importId the import, a UUID the client made
 	 * @return string the list's ID in Minnodo
 	 * @throws ImportError
 	 */
-	public function list(string $userId, ImportSource $source, string $importId, string $listId): string {
-		self::assertImportId($importId);
+	public function list(string $userId, ImportSource $source, string $listId): string {
 		foreach ($source->lists() as $list) {
 			if ($list->id !== $listId) {
 				continue;
@@ -68,7 +75,10 @@ final class ImportService {
 					}
 				}
 			}
-			$id = self::derivedId($importId, 'list', $listId);
+			[$id, $row] = $this->place($userId, $source, Tables::lists(), $listId);
+			if ($row !== null) {
+				return $id;
+			}
 			$this->apply($userId, 'list', $id, Timestamp::now($this->time), [
 				'name' => self::line($list->name, Tables::LIST_NAME_LENGTH) ?? $this->l10n->get($userId)->t('Untitled'),
 			]);
@@ -87,8 +97,7 @@ final class ImportService {
 	 * @return MinnodoImportedTasks
 	 * @throws ImportError
 	 */
-	public function tasks(string $userId, ImportSource $source, string $importId, string $listId, string $intoListId, string $cursor, bool $completed, string $timeZone): array {
-		self::assertImportId($importId);
+	public function tasks(string $userId, ImportSource $source, string $listId, string $intoListId, string $cursor, bool $completed, string $timeZone): array {
 		if (!Uuid::isValid($intoListId)) {
 			throw ImportError::invalid('intoListId must be a UUID in lower case');
 		}
@@ -99,12 +108,22 @@ final class ImportService {
 		$page = $source->tasks($listId, $cursor, $zone);
 		$tasks = array_values(array_filter($page->tasks, static fn (ImportedTask $task): bool => $completed || $task->completedAt === null));
 
-		$this->addCategories($userId, $importId, $tasks);
+		$this->addCategories($userId, $tasks);
+		$doubles = $this->doubles->find($intoListId, $tasks);
 		$imported = 0;
 		$skipped = 0;
 		$withFiles = [];
+		$problem = null;
 		foreach ($tasks as $task) {
-			if (!$this->task($userId, $importId, $intoListId, $task, $zone)) {
+			try {
+				$done = $this->task($userId, $source, $intoListId, $task, $zone, $doubles);
+			} catch (\Exception $e) {
+				// One task that goes wrong must not keep the rest out.
+				$this->logger->error('A task could not be imported', ['app' => Application::APP_ID, 'exception' => $e]);
+				$problem = $e;
+				$done = false;
+			}
+			if (!$done) {
 				$skipped++;
 				continue;
 			}
@@ -112,6 +131,10 @@ final class ImportService {
 			if ($task->hasFiles) {
 				$withFiles[] = $task->id;
 			}
+		}
+		if ($imported === 0 && $problem !== null) {
+			// Then it is not the task, but for example the database.
+			throw $problem;
 		}
 		return ['imported' => $imported, 'skipped' => $skipped, 'withFiles' => $withFiles, 'cursor' => $page->cursor];
 	}
@@ -124,13 +147,15 @@ final class ImportService {
 	 * @return MinnodoImportedFiles
 	 * @throws ImportError
 	 */
-	public function files(string $userId, ImportSource $source, string $importId, string $listId, string $taskId): array {
-		self::assertImportId($importId);
-		$into = self::derivedId($importId, 'task', $taskId);
+	public function files(string $userId, ImportSource $source, string $listId, string $taskId): array {
+		[$into, $row] = $this->place($userId, $source, Tables::tasks(), $taskId);
+		if ($row === null) {
+			throw ImportError::notFound('The task was not imported, or is deleted');
+		}
 		$imported = 0;
 		$skipped = [];
 		foreach ($source->files($listId, $taskId) as $file) {
-			$id = self::derivedId($importId, 'file', $taskId . '/' . $file->id);
+			$id = self::derivedId("$into/file/$file->id");
 			if ($this->rows->find(Tables::attachments(), $id) !== null) {
 				$imported++;
 				continue;
@@ -152,6 +177,12 @@ final class ImportService {
 			} catch (AttachmentError) {
 				// Too large after all, no room left, or a name Minnodo does not take.
 				$skipped[] = $file->name;
+			} catch (ImportError $e) {
+				if ($e->error !== 'sourceFailed' && $e->error !== 'notFound') {
+					throw $e;
+				}
+				// The source does not give this file, now or later.
+				$skipped[] = $file->name;
 			} finally {
 				if (is_file($path)) {
 					unlink($path);
@@ -162,9 +193,25 @@ final class ImportService {
 	}
 
 	/**
+	 * @param list<Row> $doubles from DoubleImports::find()
 	 * @return bool false when Minnodo refused the task
 	 */
-	private function task(string $userId, string $importId, string $listId, ImportedTask $task, \DateTimeZone $timeZone): bool {
+	private function task(string $userId, ImportSource $source, string $listId, ImportedTask $task, \DateTimeZone $timeZone, array $doubles): bool {
+		[$id, $row] = $this->place($userId, $source, Tables::tasks(), $task->id);
+		$title = self::line($task->title, Tables::TASK_TITLE_LENGTH) ?? $this->l10n->get($userId)->t('Untitled');
+		if ($row === null && !$this->addTask($userId, $id, $listId, $task, $title, $timeZone)) {
+			return false;
+		}
+		// Also for a task that was there: the import may have stopped between it and its steps.
+		$this->addDetails($userId, $id, $task, $timeZone);
+		$this->doubles->remove($userId, $doubles, $task, $title);
+		return true;
+	}
+
+	/**
+	 * @return bool false when Minnodo refused the task
+	 */
+	private function addTask(string $userId, string $id, string $listId, ImportedTask $task, string $title, \DateTimeZone $timeZone): bool {
 		$open = $task->completedAt === null;
 		// A completed task has had its next one; opening and completing it again must not make another.
 		$repeat = $open ? $task->repeat : null;
@@ -173,12 +220,11 @@ final class ImportService {
 			// As for a repeat the user sets on a task without a due date.
 			$dueDate = $this->time->now()->setTimezone($timeZone)->format('Y-m-d');
 		}
-		$id = self::derivedId($importId, 'task', $task->id);
 		// The moment of creation as clock: it becomes the task's createdAt, and any change the user
 		// makes later is newer.
-		if (!$this->apply($userId, 'task', $id, $task->createdAt, [
+		return $this->apply($userId, 'task', $id, $task->createdAt, [
 			'listId' => $listId,
-			'title' => self::line($task->title, Tables::TASK_TITLE_LENGTH) ?? $this->l10n->get($userId)->t('Untitled'),
+			'title' => $title,
 			'note' => mb_substr($task->note, 0, Tables::NOTE_LENGTH),
 			'important' => $task->important,
 			'dueDate' => $dueDate,
@@ -186,13 +232,20 @@ final class ImportService {
 			'categories' => self::categoryNames($task),
 			'position' => Position::byMoment($task->createdAt),
 			'completedAt' => $task->completedAt === null ? null : Timestamp::toIso($task->completedAt),
-		])) {
-			return false;
-		}
+		]);
+	}
+
+	/**
+	 * Adds the steps and the reminder of an imported task that are not there yet.
+	 */
+	private function addDetails(string $userId, string $id, ImportedTask $task, \DateTimeZone $timeZone): void {
+		// Also the deleted ones: a step the user deleted from a task they kept stays away.
+		$have = $task->steps === [] ? [] : array_map(static fn (Row $step): string => $step->id, $this->rows->rowsWhere(Tables::steps(), ['task_id' => $id]));
 		foreach (array_slice($task->steps, 0, Tables::STEPS_PER_TASK) as $index => $step) {
 			$title = self::line($step->title, Tables::STEP_TITLE_LENGTH);
-			if ($title !== null) {
-				$this->apply($userId, 'step', self::derivedId($importId, 'step', $task->id . '/' . $step->id), $task->createdAt, [
+			$stepId = self::derivedId("$id/step/$step->id");
+			if ($title !== null && !in_array($stepId, $have, true)) {
+				$this->apply($userId, 'step', $stepId, $task->createdAt, [
 					'taskId' => $id,
 					'title' => $title,
 					'done' => $step->done,
@@ -201,13 +254,13 @@ final class ImportService {
 			}
 		}
 		// The other app has already given the reminders of the past.
-		if ($open && $task->reminderAt !== null && $task->reminderAt > Timestamp::now($this->time)) {
+		if ($task->completedAt === null && $task->reminderAt !== null && $task->reminderAt > Timestamp::now($this->time)
+			&& $this->rows->find(Tables::taskPrefs(), $id, $userId) === null) {
 			$this->apply($userId, 'taskPref', $id, $task->createdAt, [
 				'reminderAt' => Timestamp::toIso($task->reminderAt),
 				'reminderTimeZone' => $timeZone->getName(),
 			]);
 		}
-		return true;
 	}
 
 	/**
@@ -216,7 +269,7 @@ final class ImportService {
 	 *
 	 * @param list<ImportedTask> $tasks
 	 */
-	private function addCategories(string $userId, string $importId, array $tasks): void {
+	private function addCategories(string $userId, array $tasks): void {
 		$names = array_merge(...array_map(self::categoryNames(...), $tasks));
 		if ($names === []) {
 			return;
@@ -233,7 +286,8 @@ final class ImportService {
 				$have[$key] = true;
 				$color = Categories::nextColor($colors);
 				$colors[] = $color;
-				$this->apply($userId, 'category', self::derivedId($importId, 'category', $key), Timestamp::now($this->time), [
+				$now = Timestamp::now($this->time);
+				$this->apply($userId, 'category', Uuid::v7($now), $now, [
 					'name' => $name,
 					'color' => $color,
 				]);
@@ -262,7 +316,7 @@ final class ImportService {
 	 * @return bool false when the mutation was rejected
 	 */
 	private function apply(string $userId, string $type, string $id, int $clock, array $fields): bool {
-		$mutation = Mutation::server($type, $id, new Clock(max(1, $clock), Clock::SERVER_DEVICE), $fields);
+		$mutation = Mutation::server($type, $id, new Clock(max(1, $clock), Clock::IMPORT_DEVICE), $fields);
 		return $this->mutations->applyServer($userId, $mutation)['status'] !== 'rejected';
 	}
 
@@ -274,16 +328,28 @@ final class ImportService {
 		return $text === '' ? null : $text;
 	}
 
-	private static function derivedId(string $importId, string $kind, string $sourceId): string {
-		return Uuid::v5(Repeat::NAMESPACE, "$importId/$kind/$sourceId");
+	/**
+	 * Where a list or task of the source is in Minnodo, or can go: its ID, and its row when it was
+	 * imported before. When the user no longer has that one, it gets the next ID, because a deleted
+	 * row never comes back.
+	 *
+	 * @return array{string, ?Row}
+	 */
+	private function place(string $userId, ImportSource $source, Table $table, string $sourceId): array {
+		for ($number = 1; ; $number++) {
+			$id = self::derivedId("import/$userId/{$source->id()}/$table->type/$number/$sourceId");
+			$row = $this->rows->find($table, $id);
+			if ($row === null) {
+				return [$id, null];
+			}
+			$listId = $table === Tables::lists() ? $row->id : $row->string('listId');
+			if (!$row->isDeleted() && $this->access->role($listId, $userId) !== null) {
+				return [$id, $row];
+			}
+		}
 	}
 
-	/**
-	 * @throws ImportError
-	 */
-	private static function assertImportId(string $importId): void {
-		if (!Uuid::isValid($importId)) {
-			throw ImportError::invalid('importId must be a UUID in lower case');
-		}
+	private static function derivedId(string $name): string {
+		return Uuid::v5(Repeat::NAMESPACE, $name);
 	}
 }

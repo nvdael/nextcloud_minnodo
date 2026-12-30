@@ -193,7 +193,9 @@ A clock is a moment in milliseconds since 1970, made by the device, plus the dev
 - **Ties** (the same millisecond) are won by the higher device ID.
 - **Changes the server makes itself** (handing over a list, turning its invite link on or off,
   clearing assignments when a member leaves, copying reminders to a repeating task) use the
-  server's own time and the device ID `server`.
+  server's own time and the device ID `server`. What an
+  [import](nextcloud-app.md#importing) writes has the moment the task was created and the device ID
+  `import`.
 
 ## Local state on Android
 

@@ -56,19 +56,27 @@ einen neuen Code.
 Arbeit oder Schule passieren. Deine Organisation bestimmt, welche Apps deine Aufgaben lesen dürfen;
 frag die IT-Abteilung.
 
-**Der Import endete mit einem Fehler.** Wähle **Erneut versuchen**, bevor du das Fenster schließt. Der
-Import geht dort weiter, wo er war, und nichts kommt doppelt. Bei vielen Aufgaben oder Dateien musst du
-dich vielleicht zwischendurch erneut anmelden.
+**Der Import scheint stillzustehen.** Wenn Microsoft oder dein Server nicht antwortet, wartet Minnodo und
+versucht es von selbst erneut. Das steht dann im Fenster. Lass die Seite offen.
 
-**Es fehlen Dateien.** Sie sind zu groß oder passen nicht in deinen Speicherplatz für Anhänge. Die Namen
+**Der Import endete mit einem Fehler.** Wähle **Erneut versuchen**. Der Import geht dort weiter, wo er war.
+Bei vielen Aufgaben oder Dateien musst du dich vielleicht zwischendurch erneut anmelden.
+
+**Es fehlen Dateien.** Sie sind zu groß, passen nicht in deinen Speicherplatz für Anhänge oder konnten nicht abgerufen werden. Die Namen
 stehen am Ende des Imports im Fenster. In Microsoft To Do kannst du sie noch holen.
 
-**Ich habe das Fenster oder die Seite zu früh geschlossen.** Was schon importiert wurde, bleibt. Ein
-neuer Import holt alles noch einmal, also lösche zuerst die Listen, die der Import angelegt hat.
+**Ich habe das Fenster oder die Seite zu früh geschlossen.** Was schon importiert wurde, bleibt.
+Importiere dieselben Listen erneut: Minnodo fügt hinzu, was noch fehlt.
 
-**Ich habe Aufgaben doppelt.** Du hast dieselbe Liste zweimal importiert. Lösche die überzählige Liste.
-In *Aufgaben* musst du die doppelten Aufgaben einzeln löschen, denn diese Liste selbst lässt sich nicht
-löschen.
+**Kann ich eine Liste erneut importieren?** Ja. Aufgaben, die schon in Minnodo sind, bleiben, wie sie sind.
+Spätere Änderungen in Microsoft To Do kommen also nicht mit. Importierte Aufgaben, die du in Minnodo
+gelöscht hattest, kommen zurück.
+
+**Ich habe Aufgaben doppelt.** Version 1.1.0 fügte bei jedem Import alles erneut hinzu. Bitte deine
+Administration um eine neuere Version und importiere dieselbe Liste noch einmal, mit eingeschaltetem
+**Auch erledigte Aufgaben importieren**. Das entfernt die doppelten Aufgaben. Eine doppelte Aufgabe, die
+du geändert, erledigt oder zu Mein Tag hinzugefügt hast, bleibt; lösche sie selbst, wenn du sie nicht
+brauchst.
 
 ## Deine Privatsphäre
 

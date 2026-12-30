@@ -213,16 +213,16 @@ source, so far `microsoftTodo`. IDs of lists and tasks "there" are those of the 
 | `POST /imports/<source>/sign-in/check` | Returns `{ "status": "waiting", "interval": 5 }`. `status` is `waiting`, `signedIn`, `declined` or `expired`; wait `interval` seconds before asking again. |
 | `DELETE /imports/<source>/sign-in` | Forgets the access. |
 | `GET /imports/<source>/lists` | The lists there: `[{ "id": "…", "name": "🛒 Groceries", "isDefault": false }]`. |
-| `POST /imports/<source>/lists` | Body `{ "importId", "listId" }`. Makes the list to import into, or takes the caller's *Tasks* for the default list there. Returns `{ "listId": "…" }`, the list in Minnodo. |
-| `POST /imports/<source>/tasks` | Body `{ "importId", "listId", "intoListId", "timeZone", "cursor", "completed" }`. Imports a page of tasks. Returns `{ "imported": 98, "skipped": 0, "withFiles": ["…"], "cursor": "…" }`; `cursor` is null after the last page, and `withFiles` has the tasks there that have files. |
-| `POST /imports/<source>/files` | Body `{ "importId", "listId", "taskId" }`. Imports the files of a task that was imported. Returns `{ "imported": 1, "skipped": ["film.mp4"] }`, with the names of the files that are too large or do not fit. |
+| `POST /imports/<source>/lists` | Body `{ "listId" }`. Makes the list to import into, or takes the caller's *Tasks* for the default list there. Returns `{ "listId": "…" }`, the list in Minnodo. |
+| `POST /imports/<source>/tasks` | Body `{ "listId", "intoListId", "timeZone", "cursor", "completed" }`. Imports a page of tasks. Returns `{ "imported": 98, "skipped": 0, "withFiles": ["…"], "cursor": "…" }`; `cursor` is null after the last page, and `withFiles` has the tasks there that have files. |
+| `POST /imports/<source>/files` | Body `{ "listId", "taskId" }`. Imports the files of a task that was imported. Returns `{ "imported": 1, "skipped": ["film.mp4"] }`, with the names of the files that are too large, do not fit or cannot be fetched. |
 
-- `importId` is a new UUID the client makes for each import. Doing a step again with the same one adds
-  nothing twice; with another one everything is added anew.
+- Doing a step again adds nothing twice, also in a later import: a list or task that was imported
+  before stays as it is, and counts as imported. One the user deleted since then is made anew.
 - `timeZone` is the user's IANA time zone, for due dates and reminders. `completed` is whether
   completed tasks come too (true by default).
 - What is imported reaches every client with `/sync`.
-- After `sourceBusy` the client waits and does the same step again; after `notSignedIn` the user signs
+- After `sourceBusy`, and when there is no answer, the client waits and does the same step again; after `notSignedIn` the user signs
   in again and the import goes on (see [Errors](#errors)).
 
 ## Lists

@@ -331,7 +331,6 @@
         "All lists": "Alle lijsten",
         "{name} (goes into your list Tasks)": "{name} (komt in je lijst Taken)",
         "Import completed tasks too": "Ook voltooide taken importeren",
-        "My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, its tasks are added a second time.": "Mijn dag, groepen, thema’s, het delen en je eigen volgorde van taken gaan niet mee. Importeer je een lijst opnieuw, dan komen de taken er nog een keer bij.",
         "Importing list {number} of {total}: {name}": "Lijst {number} van {total} wordt geïmporteerd: {name}",
         "Keep this page open until the import is done.": "Houd deze pagina open tot de import klaar is.",
         "The import was stopped. What was imported so far is in your lists.": "De import is gestopt. Wat al is geïmporteerd, staat in je lijsten.",
@@ -352,7 +351,6 @@
             "%n taak kon niet worden geïmporteerd.",
             "%n taken konden niet worden geïmporteerd."
         ],
-        "These files were left out, because they are too large or do not fit in your space for attachments:": "Deze bestanden zijn overgeslagen, omdat ze te groot zijn of niet in je ruimte voor bijlagen passen:",
         "Stop": "Stoppen",
         "Try again": "Opnieuw proberen",
         "Close": "Sluiten",
@@ -363,7 +361,15 @@
         "A client ID looks like 00000000-0000-0000-0000-000000000000.": "Een client-ID ziet eruit als 00000000-0000-0000-0000-000000000000.",
         "Without a client ID, nobody sees the import. During an import, this server connects to Microsoft.": "Zonder client-ID ziet niemand de import. Tijdens een import maakt deze server verbinding met Microsoft.",
         "Help with importing": "Hulp bij importeren",
-        "Step-by-step instructions": "Instructies stap voor stap (Engels)"
+        "Step-by-step instructions": "Instructies stap voor stap (Engels)",
+        "My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, tasks that are still in Minnodo stay as they are.": "Mijn dag, groepen, thema’s, het delen en je eigen volgorde van taken gaan niet mee. Importeer je een lijst opnieuw, dan blijven taken die nog in Minnodo staan zoals ze zijn.",
+        "These files were left out, because they are too large, do not fit in your space for attachments or could not be fetched:": "Deze bestanden zijn overgeslagen, omdat ze te groot zijn, niet in je ruimte voor bijlagen passen of niet opgehaald konden worden:",
+        "No answer yet from {name} or the server. Minnodo tries again by itself.": "Nog geen antwoord van {name} of de server. Minnodo probeert het vanzelf opnieuw.",
+        "The import is not complete yet.": "De import is nog niet compleet.",
+        "_The files of %n task could not be fetched._::_The files of %n tasks could not be fetched._": [
+            "De bestanden van %n taak konden niet worden opgehaald.",
+            "De bestanden van %n taken konden niet worden opgehaald."
+        ]
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

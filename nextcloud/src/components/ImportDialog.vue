@@ -12,12 +12,11 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
-import { checkSignIn, fetchImportLists, importFiles, importList, importTasks, signOut, startSignIn } from '../api/imports.ts'
+import { checkSignIn, failureOf, fetchImportLists, importFiles, importList, importTasks, signOut, startSignIn } from '../api/imports.ts'
 import { errorCodeOf } from '../api/share.ts'
 import { importHelpUrl } from '../model/help.ts'
-import { newImportRun, runImport } from '../model/imports.ts'
+import { canPass, isRefusal, newImportRun, runImport } from '../model/imports.ts'
 import { browserTimeZone } from '../model/reminders.ts'
-import { uuidV7 } from '../model/uuid.ts'
 import { useSyncStore } from '../store/sync.ts'
 
 /**
@@ -96,6 +95,9 @@ function warn(event: BeforeUnloadEvent): void {
  * @param error what a call threw
  */
 function fail(error: unknown): void {
+	// For whoever has to find out why.
+	// eslint-disable-next-line no-console
+	console.error('The import failed', error)
 	const name = props.source.name
 	switch (errorCodeOf(error)) {
 		case 'notSignedIn':
@@ -183,7 +185,7 @@ async function signedIn(): Promise<void> {
  */
 function begin(): void {
 	const wanted = lists.value.filter((list) => chosen.value.includes(list.id))
-	run.value = newImportRun(uuidV7(), wanted, completed.value, browserTimeZone())
+	run.value = newImportRun(wanted, completed.value, browserTimeZone())
 	void work()
 }
 
@@ -201,7 +203,8 @@ async function work(): Promise<void> {
 			list: (body) => importList(source, body),
 			tasks: (body) => importTasks(source, body),
 			files: (body) => importFiles(source, body),
-			isBusy: (error) => errorCodeOf(error) === 'sourceBusy',
+			isTemporary: (error) => canPass(failureOf(error)),
+			isRefused: (error) => isRefusal(failureOf(error)),
 			wait: (seconds) => new Promise((resolve) => {
 				setTimeout(resolve, seconds * 1000)
 			}),
@@ -306,7 +309,7 @@ async function copyCode(): Promise<void> {
 						{{ t('minnodo', 'Import completed tasks too') }}
 					</NcCheckboxRadioSwitch>
 					<NcNoteCard type="info">
-						{{ t('minnodo', 'My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, its tasks are added a second time.') }}
+						{{ t('minnodo', 'My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, tasks that are still in Minnodo stay as they are.') }}
 					</NcNoteCard>
 				</template>
 			</template>
@@ -317,6 +320,7 @@ async function copyCode(): Promise<void> {
 					{{ t('minnodo', 'Importing list {number} of {total}: {name}', { number: Math.min(run.listCount + 1, total), total, name: run.lists[0]?.name ?? '' }, undefined, { escape: false, sanitize: false }) }}
 				</p>
 				<p>{{ counts }}</p>
+				<NcNoteCard v-if="run.waiting" type="warning" :text="t('minnodo', 'No answer yet from {name} or the server. Minnodo tries again by itself.', { name: source.name })" />
 				<p class="import-dialog__hint">
 					{{ t('minnodo', 'Keep this page open until the import is done.') }}
 				</p>
@@ -329,8 +333,11 @@ async function copyCode(): Promise<void> {
 				<p v-if="run.skippedTasks > 0">
 					{{ n('minnodo', '%n task could not be imported.', '%n tasks could not be imported.', run.skippedTasks) }}
 				</p>
+				<p v-if="run.tasksWithoutFiles > 0">
+					{{ n('minnodo', 'The files of %n task could not be fetched.', 'The files of %n tasks could not be fetched.', run.tasksWithoutFiles) }}
+				</p>
 				<template v-if="run.skippedFiles.length > 0">
-					<p>{{ t('minnodo', 'These files were left out, because they are too large or do not fit in your space for attachments:') }}</p>
+					<p>{{ t('minnodo', 'These files were left out, because they are too large, do not fit in your space for attachments or could not be fetched:') }}</p>
 					<ul class="import-dialog__skipped">
 						<li v-for="(name, index) in run.skippedFiles" :key="index">
 							{{ name }}
@@ -339,7 +346,12 @@ async function copyCode(): Promise<void> {
 				</template>
 			</template>
 
-			<NcNoteCard v-else-if="step === 'failed'" type="error" :text="problem" />
+			<template v-else-if="step === 'failed'">
+				<NcNoteCard type="error" :text="problem" />
+				<p v-if="run !== null">
+					{{ t('minnodo', 'The import is not complete yet.') }} {{ n('minnodo', '%n list', '%n lists', run.listCount) }}, {{ counts }}
+				</p>
+			</template>
 
 			<a
 				v-if="helpUrl !== null && step !== 'loading'"

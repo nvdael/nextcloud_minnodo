@@ -1,5 +1,8 @@
-import axios from '@nextcloud/axios'
+import type { ImportFailure } from '../model/imports.ts'
+
+import axios, { isAxiosError } from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
+import { errorCodeOf } from './share.ts'
 
 /**
  * The calls for importing from another task app. See docs/api.md#importing.
@@ -44,7 +47,7 @@ export interface ImportedTasks {
 
 export interface ImportedFiles {
 	imported: number
-	/** The names of the files that are too large or do not fit. */
+	/** The names of the files that are too large, do not fit or cannot be fetched. */
 	skipped: string[]
 }
 
@@ -123,12 +126,11 @@ export async function fetchImportLists(source: string): Promise<ImportList[]> {
  * Makes the list a list is imported into.
  *
  * @param source the source's ID
- * @param body the import and the list in the other app
- * @param body.importId the import's ID
+ * @param body the list in the other app
  * @param body.listId the list in the other app
  * @return the list's ID in Minnodo
  */
-export async function importList(source: string, body: { importId: string, listId: string }): Promise<string> {
+export async function importList(source: string, body: { listId: string }): Promise<string> {
 	return (await post<{ listId: string }>(source, '/lists', body)).listId
 }
 
@@ -137,14 +139,13 @@ export async function importList(source: string, body: { importId: string, listI
  *
  * @param source the source's ID
  * @param body which tasks, and where to
- * @param body.importId the import's ID
  * @param body.listId the list in the other app
  * @param body.intoListId the list in Minnodo
  * @param body.timeZone the user's time zone
  * @param body.cursor from the page before; empty for the first
  * @param body.completed whether to import completed tasks too
  */
-export function importTasks(source: string, body: { importId: string, listId: string, intoListId: string, timeZone: string, cursor: string, completed: boolean }): Promise<ImportedTasks> {
+export function importTasks(source: string, body: { listId: string, intoListId: string, timeZone: string, cursor: string, completed: boolean }): Promise<ImportedTasks> {
 	return post(source, '/tasks', body)
 }
 
@@ -152,11 +153,22 @@ export function importTasks(source: string, body: { importId: string, listId: st
  * Imports the files of a task.
  *
  * @param source the source's ID
- * @param body the import and the task
- * @param body.importId the import's ID
+ * @param body the task
  * @param body.listId the list in the other app
  * @param body.taskId the task in the other app
  */
-export function importFiles(source: string, body: { importId: string, listId: string, taskId: string }): Promise<ImportedFiles> {
+export function importFiles(source: string, body: { listId: string, taskId: string }): Promise<ImportedFiles> {
 	return post(source, '/files', body)
+}
+
+/**
+ * Why a call failed, for canPass() and isRefusal().
+ *
+ * @param error what the call threw
+ */
+export function failureOf(error: unknown): ImportFailure {
+	return {
+		code: errorCodeOf(error),
+		status: isAxiosError(error) ? error.response?.status ?? 'noAnswer' : null,
+	}
 }

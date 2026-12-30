@@ -165,15 +165,14 @@ final class ImportController extends OCSController {
 	 * Import a list, without its tasks
 	 *
 	 * Makes a new list, or gives the caller's own list Tasks for the other app's default list.
-	 * Doing it again in the same import gives the same list.
+	 * Doing it again gives the same list, unless the user deleted it.
 	 *
 	 * @param string $source The source
-	 * @param string $importId The import, a UUID the client made
 	 * @param string $listId The list in the other app
 	 * @return DataResponse<Http::STATUS_OK, MinnodoImportedList, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_NOT_FOUND|Http::STATUS_CONFLICT|Http::STATUS_BAD_GATEWAY|Http::STATUS_SERVICE_UNAVAILABLE, MinnodoError, array{}>
 	 *
 	 * 200: The list in Minnodo
-	 * 400: The import's ID is not valid
+	 * 400: The request is not valid
 	 * 404: There is no such source or list
 	 * 409: Not signed in, or the access has expired
 	 * 502: The other app cannot be reached or refused
@@ -181,9 +180,9 @@ final class ImportController extends OCSController {
 	 */
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v1/imports/{source}/lists')]
-	public function importList(string $source, string $importId = '', string $listId = ''): DataResponse {
+	public function importList(string $source, string $listId = ''): DataResponse {
 		try {
-			return new DataResponse(['listId' => $this->imports->list($this->user(), $this->sources->get($source), $importId, $listId)]);
+			return new DataResponse(['listId' => $this->imports->list($this->user(), $this->sources->get($source), $listId)]);
 		} catch (ImportError $e) {
 			return self::error($e);
 		}
@@ -192,11 +191,10 @@ final class ImportController extends OCSController {
 	/**
 	 * Import a page of the tasks of a list
 	 *
-	 * With their steps, reminders and categories, not their files. Doing it again in the same
-	 * import adds nothing twice.
+	 * With their steps, reminders and categories, not their files. Doing it again adds nothing
+	 * twice: a task that was imported before stays as it is.
 	 *
 	 * @param string $source The source
-	 * @param string $importId The import, a UUID the client made
 	 * @param string $listId The list in the other app
 	 * @param string $intoListId The list in Minnodo
 	 * @param string $timeZone The user's IANA time zone, for due dates and reminders
@@ -213,9 +211,9 @@ final class ImportController extends OCSController {
 	 */
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v1/imports/{source}/tasks')]
-	public function importTasks(string $source, string $importId = '', string $listId = '', string $intoListId = '', string $timeZone = '', string $cursor = '', bool $completed = true): DataResponse {
+	public function importTasks(string $source, string $listId = '', string $intoListId = '', string $timeZone = '', string $cursor = '', bool $completed = true): DataResponse {
 		try {
-			return new DataResponse($this->imports->tasks($this->user(), $this->sources->get($source), $importId, $listId, $intoListId, $cursor, $completed, $timeZone));
+			return new DataResponse($this->imports->tasks($this->user(), $this->sources->get($source), $listId, $intoListId, $cursor, $completed, $timeZone));
 		} catch (ImportError $e) {
 			return self::error($e);
 		}
@@ -224,16 +222,15 @@ final class ImportController extends OCSController {
 	/**
 	 * Import the files of an imported task
 	 *
-	 * Doing it again in the same import adds nothing twice.
+	 * Doing it again adds nothing twice.
 	 *
 	 * @param string $source The source
-	 * @param string $importId The import, a UUID the client made
 	 * @param string $listId The list in the other app
 	 * @param string $taskId The task in the other app
 	 * @return DataResponse<Http::STATUS_OK, MinnodoImportedFiles, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_NOT_FOUND|Http::STATUS_CONFLICT|Http::STATUS_BAD_GATEWAY|Http::STATUS_SERVICE_UNAVAILABLE, MinnodoError, array{}>
 	 *
-	 * 200: How many files were imported, and the names of those that were not: they are too large or do not fit
-	 * 400: The import's ID is not valid
+	 * 200: How many files were imported, and the names of those that were not: they are too large, do not fit or cannot be fetched
+	 * 400: The request is not valid
 	 * 404: There is no such source, list or task
 	 * 409: Not signed in, or the access has expired
 	 * 502: The other app cannot be reached or refused
@@ -241,9 +238,9 @@ final class ImportController extends OCSController {
 	 */
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v1/imports/{source}/files')]
-	public function importFiles(string $source, string $importId = '', string $listId = '', string $taskId = ''): DataResponse {
+	public function importFiles(string $source, string $listId = '', string $taskId = ''): DataResponse {
 		try {
-			return new DataResponse($this->imports->files($this->user(), $this->sources->get($source), $importId, $listId, $taskId));
+			return new DataResponse($this->imports->files($this->user(), $this->sources->get($source), $listId, $taskId));
 		} catch (ImportError $e) {
 			return self::error($e);
 		}
