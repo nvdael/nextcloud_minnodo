@@ -246,7 +246,11 @@ Tables with a user in their key (`list_prefs`, `task_prefs`, `settings`, `list_g
   `79e4825a-290e-491e-b125-5d3824de561b`. They are used where two devices must arrive at the same
   ID independently:
   - the next task of a repeating task: name `"<previous task ID>/next"`;
-  - a step of that next task: name `"<next task ID>/<previous step ID>"`.
+  - a step of that next task: name `"<next task ID>/<previous step ID>"`;
+  - what an [import](nextcloud-app.md#importing) makes: name `"<import ID>/<kind>/<ID in the source>"`,
+    `<kind>` being `list`, `task`, `step`, `category` or `file`. A step or file has its task's ID in
+    the source and a slash before its own; a category has its name in lower case. Doing part of an
+    import again then adds nothing twice.
 - The server checks that a new ID is a valid UUID and not in use by another kind of row.
 
 ## Positions
@@ -265,6 +269,9 @@ makes a key between theirs; no other item changes. This is the "fractional index
   part) or `a00` (a fraction ending in `0`): a client cannot place anything next to it.
 - The algorithm is implemented in TypeScript and Kotlin, and both are tested against the same
   cases in `testdata/positions.json`.
+- The server makes keys only for what it imports, from a number instead of two neighbours: a task's
+  from the moment it was created (`h` and eight digits), so the oldest comes first and all come after
+  the tasks that are there; a step's from its index (`b` and two digits).
 - A list that was never moved has no position. When the user drags an item in among such lists,
   the client first gives them positions in the order they are shown.
 

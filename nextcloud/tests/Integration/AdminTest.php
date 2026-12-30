@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  * (docs/nextcloud-app.md#administration-settings).
  */
 final class AdminTest extends TestCase {
-	private const KEYS = [AdminSettings::POLL_INTERVAL_KEY, AdminSettings::MAX_ATTACHMENT_SIZE_KEY, AdminSettings::ATTACHMENT_QUOTA_KEY];
+	private const KEYS = [AdminSettings::POLL_INTERVAL_KEY, AdminSettings::MAX_ATTACHMENT_SIZE_KEY, AdminSettings::ATTACHMENT_QUOTA_KEY, AdminSettings::MICROSOFT_CLIENT_ID_KEY];
 
 	protected function setUp(): void {
 		$this->reset();
@@ -68,6 +68,17 @@ final class AdminTest extends TestCase {
 		$data = $this->controller(['attachmentQuota' => null])->update()->getData();
 		$this->assertNull($data['attachmentQuota']);
 		$this->assertSame(1024, $data['maxAttachmentSize']);
+	}
+
+	public function testTheClientIdForMicrosoftIsSavedAndRemoved(): void {
+		$id = 'ABCDEF01-2222-4333-8444-555555555555';
+		$this->assertNull($this->controller()->show()->getData()['microsoftClientId']);
+		$data = $this->controller(['microsoftClientId' => $id])->update(microsoftClientId: $id)->getData();
+		$this->assertSame(strtolower($id), $data['microsoftClientId']);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller(['microsoftClientId' => 'x'])->update(microsoftClientId: 'x')->getStatus());
+		$this->assertSame(strtolower($id), $this->controller()->update()->getData()['microsoftClientId']);
+		$this->assertNull($this->controller(['microsoftClientId' => null])->update()->getData()['microsoftClientId']);
 	}
 
 	public function testNothingChangesWhenASettingIsNotValid(): void {

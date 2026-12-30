@@ -51,6 +51,7 @@ final class AdminController extends OCSController {
 	 * @param ?int $pollInterval Seconds between syncs while an app is open, from 2 to 60
 	 * @param ?int $maxAttachmentSize The largest attachment, in bytes
 	 * @param ?int $attachmentQuota The bytes a user's attachments may take in total; null for no limit
+	 * @param ?string $microsoftClientId The client ID of the app registered with Microsoft, for importing from Microsoft To Do; null to turn that off
 	 * @return DataResponse<Http::STATUS_OK, MinnodoAdminSettings, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, MinnodoError, array{}>
 	 *
 	 * 200: The settings after the change
@@ -58,9 +59,10 @@ final class AdminController extends OCSController {
 	 */
 	#[AuthorizedAdminSetting(settings: Admin::class)]
 	#[ApiRoute(verb: 'PUT', url: '/api/v1/admin/settings')]
-	public function update(?int $pollInterval = null, ?int $maxAttachmentSize = null, ?int $attachmentQuota = null): DataResponse {
-		// A null attachmentQuota means no limit; left out, the limit stays.
+	public function update(?int $pollInterval = null, ?int $maxAttachmentSize = null, ?int $attachmentQuota = null, ?string $microsoftClientId = null): DataResponse {
+		// A null attachmentQuota means no limit; left out, the limit stays. The client ID likewise.
 		$setQuota = array_key_exists('attachmentQuota', $this->request->getParams());
+		$setClientId = array_key_exists('microsoftClientId', $this->request->getParams());
 		try {
 			if ($pollInterval !== null) {
 				AdminSettings::assertPollInterval($pollInterval);
@@ -69,6 +71,7 @@ final class AdminController extends OCSController {
 				AdminSettings::assertMaxAttachmentSize($maxAttachmentSize);
 			}
 			AdminSettings::assertAttachmentQuota($attachmentQuota);
+			AdminSettings::assertMicrosoftClientId($microsoftClientId);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['error' => 'invalid', 'message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
@@ -81,6 +84,9 @@ final class AdminController extends OCSController {
 		if ($setQuota) {
 			$this->settings->setAttachmentQuota($attachmentQuota);
 		}
+		if ($setClientId) {
+			$this->settings->setMicrosoftClientId($microsoftClientId);
+		}
 		return new DataResponse($this->values());
 	}
 
@@ -92,6 +98,7 @@ final class AdminController extends OCSController {
 			'pollInterval' => $this->settings->pollInterval(),
 			'maxAttachmentSize' => $this->settings->maxAttachmentSize(),
 			'attachmentQuota' => $this->settings->attachmentQuota(),
+			'microsoftClientId' => $this->settings->microsoftClientId(),
 			'phpUploadLimit' => $this->settings->phpUploadLimit(),
 			'backgroundJobsMode' => $this->settings->backgroundJobsMode(),
 		];

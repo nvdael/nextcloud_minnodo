@@ -26,6 +26,7 @@
                     "pollInterval",
                     "maxAttachmentSize",
                     "attachmentQuota",
+                    "microsoftClientId",
                     "phpUploadLimit",
                     "backgroundJobsMode"
                 ],
@@ -41,6 +42,10 @@
                     "attachmentQuota": {
                         "type": "integer",
                         "format": "int64",
+                        "nullable": true
+                    },
+                    "microsoftClientId": {
+                        "type": "string",
                         "nullable": true
                     },
                     "phpUploadLimit": {
@@ -79,7 +84,10 @@
                             "forbidden",
                             "notFound",
                             "tooLarge",
-                            "quotaExceeded"
+                            "quotaExceeded",
+                            "notSignedIn",
+                            "sourceBusy",
+                            "sourceFailed"
                         ]
                     },
                     "message": {
@@ -273,6 +281,12 @@
                                         "nullable": true,
                                         "default": null,
                                         "description": "The bytes a user's attachments may take in total; null for no limit"
+                                    },
+                                    "microsoftClientId": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "default": null,
+                                        "description": "The client ID of the app registered with Microsoft, for importing from Microsoft To Do; null to turn that off"
                                     }
                                 }
                             }
@@ -420,6 +434,10 @@
         {
             "name": "attachment",
             "description": "Uploading and downloading the files of tasks (docs/api.md#attachments). Deleting one is a mutation."
+        },
+        {
+            "name": "import",
+            "description": "Importing from another task app, step by step (docs/api.md#importing). The access to the other app is in the session, so these are for the web client."
         },
         {
             "name": "list",

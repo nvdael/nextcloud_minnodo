@@ -1,24 +1,54 @@
 <script setup lang="ts">
+import type { ImportSource } from '../api/imports.ts'
 import type { SwitchSettingKey } from '../model/settings.ts'
 
 import { t } from '@nextcloud/l10n'
+import { ref, watch } from 'vue'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
 import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection'
 import NcFormBox from '@nextcloud/vue/components/NcFormBox'
 import NcFormBoxSwitch from '@nextcloud/vue/components/NcFormBoxSwitch'
 import CategorySettings from './CategorySettings.vue'
+import ImportSettings from './ImportSettings.vue'
 import ShortcutSettings from './ShortcutSettings.vue'
+import { fetchImportSources } from '../api/imports.ts'
 import { SMART_LIST_SETTINGS, SMART_LISTS } from '../model/smartLists.ts'
 import { useSyncStore } from '../store/sync.ts'
 import { smartListName } from './smartLists.ts'
 
 /**
  * The user's settings (docs/spec.md#your-settings). Each change is saved at once and synced, so
- * it is the same on every device. Settings whose feature is not built yet are left out.
+ * it is the same on every device. Settings whose feature is not built yet are left out. Importing
+ * from another task app shows only when this server offers it.
  */
 const open = defineModel<boolean>('open', { required: true })
 
+const emit = defineEmits<{
+	import: [source: ImportSource]
+}>()
+
 const store = useSyncStore()
+
+const importSources = ref<ImportSource[]>([])
+watch(open, async (isOpen) => {
+	if (isOpen) {
+		try {
+			importSources.value = await fetchImportSources()
+		} catch {
+			// The other settings work without it; the next time the settings open it is tried again.
+		}
+	}
+}, { immediate: true })
+
+/**
+ * Makes way for the import, which has a dialog of its own.
+ *
+ * @param source the app to import from
+ */
+function startImport(source: ImportSource): void {
+	open.value = false
+	emit('import', source)
+}
 
 const general: { key: SwitchSettingKey, label: string }[] = [
 	{ key: 'confirmDelete', label: t('minnodo', 'Confirm before deleting') },
@@ -91,6 +121,10 @@ const smartLists = SMART_LISTS.flatMap((smartList) => {
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="shortcuts" :name="t('minnodo', 'Keyboard shortcuts')">
 			<ShortcutSettings />
+		</NcAppSettingsSection>
+		<!-- Last: the dialog lists the sections in the order they come, and this one comes later. -->
+		<NcAppSettingsSection v-if="importSources.length > 0" id="import" :name="t('minnodo', 'Import')">
+			<ImportSettings :sources="importSources" @import="startImport" />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>

@@ -51,6 +51,15 @@ export function isValidAttachmentQuota(gigabytes: number): boolean {
 }
 
 /**
+ * Whether a client ID of Microsoft may be saved: a UUID, as Microsoft shows it.
+ *
+ * @param id the client ID
+ */
+export function isValidClientId(id: string): boolean {
+	return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+}
+
+/**
  * Bytes as MB, rounded to whole MB.
  *
  * @param bytes the size

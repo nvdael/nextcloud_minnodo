@@ -4,6 +4,7 @@ Everything about Minnodo: what it does, how it is built, and how to work on it.
 
 ## Where to start
 
+- **Using Minnodo?** The help: [import from Microsoft To Do](help/import-microsoft-to-do.md).
 - **New to Minnodo?** Read the [specification](spec.md), then the [architecture](architecture.md).
 - **Working on the server or web client?** Then [the Nextcloud app](nextcloud-app.md), the
   [API](api.md) and [development](development.md).
@@ -25,6 +26,7 @@ Everything about Minnodo: what it does, how it is built, and how to work on it.
 | [android.md](android.md) | The Android modules, login, local database, reminders, notifications, screens, widget. |
 | [development.md](development.md) | Setting up a local Nextcloud, building, testing, working agreements. |
 | [releasing.md](releasing.md) | Versions, commit messages, workflows, releases, the App Store. |
+| [help/](help/) | Help for the people who use Minnodo, in every language of the app. |
 | [translations.md](translations.md) | Languages, how texts are translated in each part, and the terms. |
 
 ## Words used in these documents

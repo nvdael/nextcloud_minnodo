@@ -54,7 +54,27 @@ final class MutationService {
 	 */
 	private function applyOne(string $userId, string $deviceId, mixed $raw): array {
 		try {
-			$mutation = Mutation::parse($raw, $deviceId);
+			return $this->run($userId, Mutation::parse($raw, $deviceId));
+		} catch (Rejected $e) {
+			return ['status' => 'rejected', 'reason' => $e->reason];
+		}
+	}
+
+	/**
+	 * Applies a mutation the server makes itself for a user, such as for an imported task
+	 * (Mutation::server()), under the same rules as one from a client.
+	 *
+	 * @return MinnodoMutationResult
+	 */
+	public function applyServer(string $userId, Mutation $mutation): array {
+		return $this->run($userId, $mutation);
+	}
+
+	/**
+	 * @return MinnodoMutationResult
+	 */
+	private function run(string $userId, Mutation $mutation): array {
+		try {
 			$handler = $this->handler($mutation->type);
 			$changed = $this->atomic(function () use ($handler, $userId, $mutation): bool {
 				// Taking a number first locks the counter before anything is read, so mutations

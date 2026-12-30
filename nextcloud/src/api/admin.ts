@@ -12,13 +12,15 @@ export interface AdminSettings {
 	maxAttachmentSize: number
 	/** The bytes a user's attachments may take in total; null for no limit. */
 	attachmentQuota: number | null
+	/** The client ID of the app registered with Microsoft, for importing from Microsoft To Do; null without one. */
+	microsoftClientId: string | null
 	/** The largest upload PHP accepts, in bytes; null when PHP sets no limit. */
 	phpUploadLimit: number | null
 	/** How Nextcloud runs background jobs: ajax, webcron or cron. */
 	backgroundJobsMode: string
 }
 
-export type AdminSettingsChange = Partial<Pick<AdminSettings, 'pollInterval' | 'maxAttachmentSize' | 'attachmentQuota'>>
+export type AdminSettingsChange = Partial<Pick<AdminSettings, 'pollInterval' | 'maxAttachmentSize' | 'attachmentQuota' | 'microsoftClientId'>>
 
 interface OcsResponse<T> {
 	ocs: { data: T }

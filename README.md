@@ -14,7 +14,8 @@ This repository holds:
 
 **Status:** version 1.0.0; it is not in the Nextcloud App Store yet. The web client has lists and
 groups, My Day, the smart lists, steps, repeating tasks, reminders, themes, categories, files,
-search, keyboard shortcuts, sharing with notifications of what others do, and settings, and
+search, keyboard shortcuts, sharing with notifications of what others do, importing from Microsoft
+To Do, and settings, and
 Nextcloud shows My Day on its dashboard, finds tasks in its search and
 has an administration page for Minnodo; the Android app logs in, takes your Nextcloud's colours,
 works offline, and shows the lists and smart lists, where you add tasks with a due date, reminder
@@ -55,6 +56,7 @@ else; the planned tasks; My Day on Nextcloud's dashboard; and dark mode.
 
 Start with the [index](docs/README.md).
 
+- Help: [import from Microsoft To Do](docs/help/import-microsoft-to-do.md).
 - [Specification](docs/spec.md): what Minnodo does.
 - [Architecture](docs/architecture.md): how the parts fit together, and why.
 - [Data model](docs/data-model.md), [sync protocol](docs/sync.md) and [API](docs/api.md).

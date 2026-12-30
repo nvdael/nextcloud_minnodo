@@ -13,6 +13,7 @@ Nextcloud app `minnodo`: on a server it is installed as `custom_apps/minnodo`.
 - [Reacting to Nextcloud](#reacting-to-nextcloud)
 - [Dashboard widget](#dashboard-widget)
 - [Unified search](#unified-search)
+- [Importing](#importing)
 - [Administration settings](#administration-settings)
 - [Web client](#web-client)
 - [Tests and code style](#tests-and-code-style)
@@ -44,10 +45,11 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | Folder | Holds |
 |---|---|
 | `AppInfo/` | `Application`, which registers everything with Nextcloud (`IBootstrap`): capabilities, notifier, dashboard widget, search provider and event listeners. |
-| `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `ListController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
+| `Controller/` | Thin OCS controllers, one per area of the [API](api.md): `SyncController`, `ShareController` (also the invite links), `AttachmentController`, `TaskController`, `ListController`, `ImportController`, `AdminController`; and `PageController`, which serves the web client. Routes are declared with attributes on the methods. |
 | `Service/` | The logic, see below. |
 | `Db/` | The synced tables, declared once (`Tables`: per field its column, kind, limit and whether clients may write it); reading and writing their rows (`RowStore`); the access table (`AccessStore`); the task moves (`TaskMoveStore`); the events of activity (`EventStore`); the reminders that are due (`ReminderStore`); the space a user's attachments take (`AttachmentStore`); the change counter (`ChangeCounter`); removing tombstones for good (`TombstoneStore`); and the stored form of repeat rules and categories. See [Database](#database). |
-| `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, the next due date of a repeating task (`Repeat`), moving a reminder (`ReminderTime`), and the reasons a mutation is rejected. Also rules the clients share that the server needs: which open tasks My Day shows and in which order (`MyDay`), and which tasks search finds (`Search`). |
+| `Sync/` | The parts of the [sync protocol](sync.md) that need no database: clocks and field clocks, parsing a mutation, the cursor, timestamps, UUIDs, the next due date of a repeating task (`Repeat`), moving a reminder (`ReminderTime`), the positions of imported tasks (`Position`), and the reasons a mutation is rejected. Also rules the clients share that the server needs: which open tasks My Day shows and in which order (`MyDay`), and which tasks search finds (`Search`). |
+| `Import/` | The task apps to import from, see [Importing](#importing). |
 | `Notification/` | `Notifier`, which turns stored notifications into texts in the user's language. |
 | `Dashboard/` | `MyDayWidget`. |
 | `Search/` | `TaskSearchProvider`. |
@@ -76,6 +78,7 @@ never the server's internal classes, so it keeps working across Nextcloud versio
 | `DirectoryService` | Follows Nextcloud's users and groups: rebuilds access when someone joins or leaves a group, removes a deleted group's member rows, and hands over or deletes the lists of a deleted user and removes the rest of their data. |
 | `NewUserService` | Creates what a user starts with the first time they sync: the default list *Tasks* and To Do's six categories, named in the user's language. |
 | `TombstoneService` | Notes the change counter on every run of `CleanupJob`, keeps the notes of the last 90 days in the app's configuration (`tombstone_counter_notes`), and removes the tombstones up to the number it noted 90 days before. See [sync.md](sync.md#tombstones-and-full-resync). |
+| `ImportService` | Writes what is imported from another task app, see [Importing](#importing). |
 | `AdminSettings` | The administrator's settings, see [Administration settings](#administration-settings). |
 | `MyDayService` | A user's My Day on the server, for the [dashboard widget](#dashboard-widget). |
 | `ListName` | A list's name as the user sees it outside the app: the default list is *Tasks* in their language. |
@@ -200,6 +203,49 @@ With AJAX or webcron, reminders on the web arrive late or not at all; Android is
 - inside Minnodo it comes first among the search providers;
 - pages through the results with an offset as the cursor.
 
+## Importing
+
+What importing does is in the [specification](spec.md#importing), its requests in
+[api.md](api.md#importing).
+
+- `Import/ImportSource` is what a task app to import from offers: its lists, a page of the tasks of a
+  list, and the files of a task, as the neutral classes `ImportedList`, `ImportedTask`,
+  `ImportedStep` and `ImportedFile`. `Import/CodeSignIn` is signing in with a code. `ImportSources`
+  lists the sources.
+- `ImportService` writes them, whatever the source: as mutations the server makes
+  (`MutationService::applyServer()`), so the rules and limits of any change apply, and the files with
+  `AttachmentService`. It shortens texts that are too long, adds missing categories and leaves out
+  reminders of the past. A task's clock is the moment it was created, so `createdAt` is right and any
+  later change wins.
+- The client asks for one list, page or task with files at a time, so no request takes long and the
+  user sees how far it is. Nothing about an import is stored: the IDs are
+  [derived](data-model.md#identifiers), so a step can be done again.
+
+**Another source** is a class in `Import/` that implements `ImportSource` and `CodeSignIn`, added to
+`ImportSources`, with a help article in `docs/help/`, added to `src/model/help.ts`. The API and the web client then offer it by themselves. A source that gets its data
+another way, such as from a file, needs an interface of its own next to `CodeSignIn`, and a first step
+for it in `ImportDialog.vue`.
+
+### Microsoft To Do
+
+`MicrosoftTodo` talks to Microsoft Graph with Nextcloud's HTTP client, and `MicrosoftTask` turns a
+task of Graph into an `ImportedTask`. It asks only for the permission `Tasks.Read`. The access lasts
+about an hour and is not renewed; when it ends during an import, the user signs in again and the
+import goes on.
+
+An administrator sets it up once:
+
+1. In [Microsoft Entra](https://entra.microsoft.com), under *App registrations*, make a new
+   registration, with any name; users see it when they sign in. As supported account types choose
+   *Any Entra ID Tenant + Personal Microsoft accounts*. A redirect URI is not needed.
+2. In the registration, under *Authentication*, allow public client flows. A client secret is not
+   needed.
+3. Copy the *Application (client) ID* to Minnodo's administration page.
+
+The Nextcloud server must be able to reach `login.microsoftonline.com` and `graph.microsoft.com`. When
+Microsoft refuses, Nextcloud's log has its reason. An organisation can forbid signing in with a code,
+or apps its administrator did not approve; its users then cannot import from their work account.
+
 ## Administration settings
 
 A section "Minnodo" under Administration settings (`Settings/AdminSection`) with one page
@@ -210,6 +256,8 @@ A section "Minnodo" under Administration settings (`Settings/AdminSection`) with
 - the largest attachment, in MB (default 25), with a warning when PHP's upload limit is lower;
 - the space a user's attachments may take in total, in GB, with a switch for no limit (the
   default);
+- the client ID for importing from [Microsoft To Do](#microsoft-to-do), with a link to where to get
+  one;
 - a warning when background jobs do not run with the system cron, with a link to the basic
   settings.
 
@@ -218,7 +266,8 @@ Nextcloud's own pages: `AdminController` lets the members of that group in too
 (`#[AuthorizedAdminSetting]`).
 
 `AdminSettings` keeps the values in the app's configuration (`IAppConfig`), in seconds and bytes:
-`poll_interval`, `max_attachment_size` and `attachment_quota`, which is left out for no limit.
+`poll_interval`, `max_attachment_size` and `attachment_quota`, which is left out for no limit; and `microsoft_client_id`, which is left out for no
+import from Microsoft To Do.
 `occ config:app:set` can set them too; a value set as text is read as a number.
 
 A file larger than PHP's `upload_max_filesize` or `post_max_size`, or than a web server in front
@@ -241,7 +290,7 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
 | `src/api/` | Calls to the API, with `@nextcloud/axios` and `@nextcloud/router`, and the types of its data. |
 | `src/model/` | Rules without Vue: merging server rows and mutations, the clock, UUIDs, positions, the order of the navigation, sorting, dates, repeat rules, the smart lists, the My Day suggestions, the themes, the categories and search. The rules shared with Android are tested against `testdata/`. |
 | `src/views/` | The screens: smart lists, a list, search, joining with a link; and the administration page. |
-| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, assign menu, the files of a task (`AttachmentList.vue`, with `attachments.ts`), the list of keyboard shortcuts; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
+| `src/components/` | Navigation and its search field, task row and task menu, task sidebar, suggestions panel, add-task bar, sort menu and sort bar, share dialog, settings dialog, theme dialog and theme background, print view, date and repeat menus, category menu, labels and settings, assign menu, the files of a task (`AttachmentList.vue`, with `attachments.ts`), the list of keyboard shortcuts, the import dialog; `drag.ts`, the dragging they share; `shortcuts.ts`, the keyboard shortcuts. |
 
 ### Addresses
 
@@ -413,6 +462,14 @@ The web client is a single-page app in `src/`, built with Vite into `js/` and `c
   are downloaded. `PageController` dispatches the Viewer's `LoadViewer` event when the Viewer is
   installed, as Mail does, so its scripts are on the page. The icons are Nextcloud's own for each
   type (`OC.MimeType.getIconUrl`).
+- *Import* in the settings (`ImportSettings.vue`) shows when `GET /imports` has a source. It opens
+  `ImportDialog.vue`, which shows the code and checks whether the user has signed in, lets them choose
+  lists, and then goes through the import with `src/model/imports.ts`. That keeps how far it is and
+  moves on only after a step succeeded, so *Try again* goes on where it was. While it runs the dialog
+  has no close button, and the browser asks before the page is left. The new tasks come with the
+  usual polling. Closing the dialog makes the server forget the access.
+  *Help with importing* opens the article in [`help/`](help/) in the user's language, on GitHub;
+  `src/model/help.ts` has the addresses, and its test checks that the files exist.
 - The completion sound is made in code with the Web Audio API (`src/sound.ts`): two short rising
   tones, so there is no sound file to ship or license. It plays when the user completes a task
   that was open. The theme backgrounds are drawn in code too; see [Themes](data-model.md#themes).

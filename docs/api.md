@@ -199,6 +199,32 @@ must allow the administrator's limit; the administration page warns when they do
 An upload above the largest attachment gets `tooLarge`; one that does not fit in the user's
 attachment quota gets `quotaExceeded` (see [Errors](#errors)). Clients do not retry those.
 
+## Importing
+
+Importing from another task app (see the [specification](spec.md#importing)), in small steps that the
+client asks for one after another. The access to the other app is in the Nextcloud session, so these
+are for the web client: a client with an app password may have no session. `<source>` is the ID of a
+source, so far `microsoftTodo`. IDs of lists and tasks "there" are those of the other app.
+
+| Request | Does |
+|---|---|
+| `GET /imports` | The sources this server offers: `[{ "id": "microsoftTodo", "name": "Microsoft To Do" }]`. Empty when the administrator set none up. |
+| `POST /imports/<source>/sign-in` | Starts signing in. Returns `{ "code": "ABCD1234", "url": "https://…", "interval": 5 }`: the user enters the code at the address. |
+| `POST /imports/<source>/sign-in/check` | Returns `{ "status": "waiting", "interval": 5 }`. `status` is `waiting`, `signedIn`, `declined` or `expired`; wait `interval` seconds before asking again. |
+| `DELETE /imports/<source>/sign-in` | Forgets the access. |
+| `GET /imports/<source>/lists` | The lists there: `[{ "id": "…", "name": "🛒 Groceries", "isDefault": false }]`. |
+| `POST /imports/<source>/lists` | Body `{ "importId", "listId" }`. Makes the list to import into, or takes the caller's *Tasks* for the default list there. Returns `{ "listId": "…" }`, the list in Minnodo. |
+| `POST /imports/<source>/tasks` | Body `{ "importId", "listId", "intoListId", "timeZone", "cursor", "completed" }`. Imports a page of tasks. Returns `{ "imported": 98, "skipped": 0, "withFiles": ["…"], "cursor": "…" }`; `cursor` is null after the last page, and `withFiles` has the tasks there that have files. |
+| `POST /imports/<source>/files` | Body `{ "importId", "listId", "taskId" }`. Imports the files of a task that was imported. Returns `{ "imported": 1, "skipped": ["film.mp4"] }`, with the names of the files that are too large or do not fit. |
+
+- `importId` is a new UUID the client makes for each import. Doing a step again with the same one adds
+  nothing twice; with another one everything is added anew.
+- `timeZone` is the user's IANA time zone, for due dates and reminders. `completed` is whether
+  completed tasks come too (true by default).
+- What is imported reaches every client with `/sync`.
+- After `sourceBusy` the client waits and does the same step again; after `notSignedIn` the user signs
+  in again and the import goes on (see [Errors](#errors)).
+
 ## Lists
 
 | Request | Does |
@@ -221,8 +247,8 @@ to. Others get 403.
 
 | Request | Does |
 |---|---|
-| `GET /admin/settings` | Returns `{ "pollInterval": 5, "maxAttachmentSize": 26214400, "attachmentQuota": null, "phpUploadLimit": 536870912, "backgroundJobsMode": "cron" }`. |
-| `PUT /admin/settings` | Body with `pollInterval` (2–60), `maxAttachmentSize` (bytes, at least 1) and/or `attachmentQuota` (bytes per user, or `null` for no limit). A setting left out stays as it is. Returns the settings as `GET` does. 400 `invalid` when one of them is not valid; nothing changes then. |
+| `GET /admin/settings` | Returns `{ "pollInterval": 5, "maxAttachmentSize": 26214400, "attachmentQuota": null, "microsoftClientId": null, "phpUploadLimit": 536870912, "backgroundJobsMode": "cron" }`. |
+| `PUT /admin/settings` | Body with `pollInterval` (2–60), `maxAttachmentSize` (bytes, at least 1), `attachmentQuota` (bytes per user, or `null` for no limit) and/or `microsoftClientId` (the UUID of the app registered with Microsoft, or `null` for no import from Microsoft To Do). A setting left out stays as it is. Returns the settings as `GET` does. 400 `invalid` when one of them is not valid; nothing changes then. |
 
 - `phpUploadLimit` is the largest upload PHP accepts, in bytes (the lower of
   `upload_max_filesize` and `post_max_size`), or `null` when PHP sets no limit. A web server in
@@ -242,8 +268,11 @@ Errors use the HTTP status, with an OCS envelope whose `data` has `error` (a fix
 | 401 | | Not logged in, or the app password was revoked. Android then asks to log in again. |
 | 403 | `forbidden` | The caller has no access, or is not the owner. |
 | 404 | `notFound` | The list, task, attachment or invite does not exist, or the caller may not know it exists. |
+| 409 | `notSignedIn` | Importing: the user has not signed in to the other app, or the access has expired. |
 | 413 | `tooLarge` | The attachment is above the limit. |
 | 429 | | Too many attempts (brute-force protection). |
+| 502 | `sourceFailed` | Importing: the other app cannot be reached or refused. The server's log says why. |
+| 503 | `sourceBusy` | Importing: the other app asks to try again later. |
 | 507 | `quotaExceeded` | The attachment does not fit in the user's attachment quota. |
 
 Problems with single mutations in `POST /sync` are not HTTP errors: the request returns 200 and

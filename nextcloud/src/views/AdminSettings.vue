@@ -15,6 +15,7 @@ import {
 	fromGigabytes,
 	fromMegabytes,
 	isValidAttachmentQuota,
+	isValidClientId,
 	isValidMaxAttachmentSize,
 	isValidPollInterval,
 	MAX_POLL_INTERVAL,
@@ -24,18 +25,19 @@ import {
 	toMegabytes,
 } from '../model/admin.ts'
 import { formatSize } from '../model/files.ts'
+import { MICROSOFT_SETUP_URL } from '../model/help.ts'
 
 /**
  * The administration page (docs/nextcloud-app.md#administration-settings). A field is saved when
  * it is left or Enter is pressed, if its value is valid; the switch is saved at once.
  */
-type Field = 'pollInterval' | 'maxAttachmentSize' | 'attachmentQuota'
+type Field = 'pollInterval' | 'maxAttachmentSize' | 'attachmentQuota' | 'microsoftClientId'
 
 const settings = ref<AdminSettings | null>(null)
 const loadFailed = ref(false)
-const text = reactive<Record<Field, string>>({ pollInterval: '', maxAttachmentSize: '', attachmentQuota: '' })
-const invalid = reactive<Record<Field, boolean>>({ pollInterval: false, maxAttachmentSize: false, attachmentQuota: false })
-const saved = reactive<Record<Field, boolean>>({ pollInterval: false, maxAttachmentSize: false, attachmentQuota: false })
+const text = reactive<Record<Field, string>>({ pollInterval: '', maxAttachmentSize: '', attachmentQuota: '', microsoftClientId: '' })
+const invalid = reactive<Record<Field, boolean>>({ pollInterval: false, maxAttachmentSize: false, attachmentQuota: false, microsoftClientId: false })
+const saved = reactive<Record<Field, boolean>>({ pollInterval: false, maxAttachmentSize: false, attachmentQuota: false, microsoftClientId: false })
 const noLimit = ref(true)
 const quotaField = useTemplateRef<InstanceType<typeof NcInputField>>('quotaField')
 
@@ -74,6 +76,7 @@ function show(value: AdminSettings): void {
 	text.pollInterval = String(value.pollInterval)
 	text.maxAttachmentSize = String(toMegabytes(value.maxAttachmentSize))
 	text.attachmentQuota = value.attachmentQuota === null ? '' : String(toGigabytes(value.attachmentQuota))
+	text.microsoftClientId = value.microsoftClientId ?? ''
 	noLimit.value = value.attachmentQuota === null
 	for (const field of Object.keys(invalid) as Field[]) {
 		invalid[field] = false
@@ -109,6 +112,13 @@ function changeOf(field: Field, current: AdminSettings): AdminSettingsChange | n
 				return null
 			}
 			return fromGigabytes(value) === current.attachmentQuota ? {} : { attachmentQuota: fromGigabytes(value) }
+		case 'microsoftClientId': {
+			const id = text.microsoftClientId.trim().toLowerCase()
+			if (id !== '' && !isValidClientId(id)) {
+				return null
+			}
+			return id === (current.microsoftClientId ?? '') ? {} : { microsoftClientId: id === '' ? null : id }
+		}
 	}
 }
 
@@ -224,6 +234,34 @@ async function save(change: AdminSettingsChange, field: Field | null): Promise<v
 				:success="saved.attachmentQuota"
 				@change="onChange('attachmentQuota')" />
 
+			<h3 class="minnodo-admin__heading">
+				{{ t('minnodo', 'Import from {name}', { name: 'Microsoft To Do' }) }}
+			</h3>
+			<p>
+				{{ t('minnodo', 'To let everyone import their lists, register an app with Microsoft and enter its client ID here. In Microsoft Entra, choose “Any Entra ID Tenant + Personal Microsoft accounts” and allow public client flows. A client secret is not needed.') }}
+				<a
+					href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="minnodo-admin__link">{{ t('minnodo', 'Open Microsoft Entra') }}</a>
+				·
+				<a
+					:href="MICROSOFT_SETUP_URL"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="minnodo-admin__link">{{ t('minnodo', 'Step-by-step instructions') }}</a>
+			</p>
+			<NcInputField
+				v-model="text.microsoftClientId"
+				type="text"
+				autocomplete="off"
+				spellcheck="false"
+				:label="t('minnodo', 'Client ID')"
+				:helperText="invalid.microsoftClientId ? t('minnodo', 'A client ID looks like 00000000-0000-0000-0000-000000000000.') : t('minnodo', 'Without a client ID, nobody sees the import. During an import, this server connects to Microsoft.')"
+				:error="invalid.microsoftClientId"
+				:success="saved.microsoftClientId"
+				@change="onChange('microsoftClientId')" />
+
 			<NcNoteCard v-if="cronMissing" type="warning">
 				{{ t('minnodo', 'Background jobs do not run with cron, so reminders may come late.') }}
 				<a :href="basicSettingsUrl" class="minnodo-admin__link">{{ t('minnodo', 'Open the basic settings') }}</a>
@@ -238,6 +276,12 @@ async function save(change: AdminSettingsChange, field: Field | null): Promise<v
 	flex-direction: column;
 	gap: calc(2 * var(--default-grid-baseline));
 	max-width: 500px;
+}
+
+.minnodo-admin__heading {
+	margin: calc(4 * var(--default-grid-baseline)) 0 0;
+	font-size: var(--default-font-size);
+	font-weight: bold;
 }
 
 .minnodo-admin__link {

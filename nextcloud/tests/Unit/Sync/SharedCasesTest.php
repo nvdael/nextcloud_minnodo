@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Minnodo\Tests\Unit\Sync;
 
+use OCA\Minnodo\Db\Categories;
 use OCA\Minnodo\Sync\MyDay;
 use OCA\Minnodo\Sync\ReminderTime;
 use OCA\Minnodo\Sync\Repeat;
@@ -15,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The rules the server shares with the clients, against the cases of testdata/: repeating tasks,
- * moving reminders, search, and My Day for the dashboard widget.
+ * moving reminders, the colour of a new category, search, and My Day for the dashboard widget.
  *
  * @psalm-import-type MinnodoRepeat from \OCA\Minnodo\ResponseDefinitions
  */
@@ -142,6 +143,12 @@ final class SharedCasesTest extends TestCase {
 			($settings['starredToTop'] ?? true) === true,
 			($settings['dueTodayInMyDay'] ?? false) === true,
 		));
+	}
+
+	public function testTheColourOfANewCategory(): void {
+		foreach (self::list(TestData::load('categories')['nextColor'] ?? null) as $case) {
+			$this->assertSame($case['color'], Categories::nextColor(self::strings($case['used'] ?? null)));
+		}
 	}
 
 	/**

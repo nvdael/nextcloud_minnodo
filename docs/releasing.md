@@ -103,6 +103,9 @@ releases and their archives, so that the archive can be downloaded from there (s
 [The Nextcloud App Store](#the-nextcloud-app-store)). The work is done on Forgejo only: the copy
 is overwritten with what Forgejo has, so a change made on GitHub is lost.
 
+The app links to documents in this copy, on `main` (`nextcloud/src/model/help.ts`). Installed versions
+keep those links, so do not move or rename those files or their headings.
+
 - The branches and tags get there through a push mirror in the repository's settings on Forgejo
   (*Settings → Repository → Mirror settings*), which pushes on every push.
 - The releases get there through the last step of `release.yml`, "Copy the releases to GitHub"

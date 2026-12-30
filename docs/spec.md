@@ -23,6 +23,7 @@ Where this specification says nothing, Minnodo does what Microsoft To Do does.
 - [Sharing and assigning](#sharing-and-assigning)
 - [Reminders and notifications](#reminders-and-notifications)
 - [Search](#search)
+- [Importing](#importing)
 - [Settings](#settings)
 - [Web client](#web-client)
 - [Android app](#android-app)
@@ -45,7 +46,8 @@ Where this specification says nothing, Minnodo does what Microsoft To Do does.
   CalDAV calendars. Other task apps cannot see them. Showing tasks in a calendar may come
   later (see [Later](#later)).
 - **Decided:** no analytics, no tracking, and no calls to servers other than the user's own
-  Nextcloud.
+  Nextcloud. The one exception is [importing](#importing): while a user imports from another app,
+  the Nextcloud server reads from that app.
 
 ## The parts
 
@@ -469,6 +471,33 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
   ends the search. The results have their own address, so Back and Forward work.
 - **Decided:** on Android search works without a connection.
 
+## Importing
+
+- **Decided:** a user can import lists and tasks from another task app. **Microsoft To Do** is the
+  first; the import is built so that others can be added.
+- **Decided:** for Microsoft To Do the user signs in with a code on Microsoft's own page. Minnodo
+  never sees the password, can only read, and forgets the access when the import closes. The
+  Nextcloud server connects to Microsoft only during an import a user started.
+- **Decided:** an administrator first registers an app with Microsoft and enters its client ID (see
+  [Administrator settings](#administrator-settings)). Until then nobody sees the import.
+- **Proposed:** *Import* is in the settings of the web client. Android has no import of its own; what
+  was imported arrives there with the next sync.
+- **Proposed:** the user chooses which lists to import, and whether completed tasks come too; both
+  start with everything. The dialog shows how far it is. *Stop* keeps what was imported so far, and
+  after a failure *Try again* goes on where it was.
+- **Proposed:** what comes along: a list's name; a task's title, note, star, due date, repeat,
+  categories, steps, files, when it was created and when it was completed; and reminders still to
+  come. A category the user does not have is added.
+- **Proposed:** To Do's list *Tasks* goes into the user's own *Tasks*; every other list becomes a new
+  list. Importing a list again adds its tasks a second time.
+- **Proposed:** Microsoft does not give My Day, list groups, themes, assignments and the order of
+  tasks, so those do not come along; tasks come with the oldest first. A shared list becomes a list
+  of the user alone. *Flagged email* is not offered.
+- **Proposed:** a repeat that To Do itself cannot make, such as the second Tuesday of every month,
+  becomes monthly or yearly. A completed task comes without its repeat.
+- **Proposed:** a file above the largest attachment, or that does not fit in the user's space for
+  attachments, is left out, and the dialog names it at the end.
+
 ## Settings
 
 ### Your settings
@@ -511,7 +540,9 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 - **Decided:** on it:
   - **sync interval** while an app is open: 5 seconds by default, from 2 to 60;
   - **largest attachment**, in MB: 25 MB by default;
-  - **attachments per user**, in total, in GB: no limit by default.
+  - **attachments per user**, in total, in GB: no limit by default;
+  - the **client ID** of the app registered with Microsoft, for [importing](#importing) from Microsoft
+    To Do: none by default.
 - **Decided:** a change is saved as soon as you leave the field. A value that is not valid is not
   saved, and the field says why.
 - **Decided:** the page warns when PHP accepts smaller uploads than the largest attachment, and
@@ -627,7 +658,7 @@ Smart lists collect tasks from all lists. Nobody can rename, delete or share the
 
 Not in the first version, but expected:
 
-- importing lists and tasks from Microsoft To Do;
+- importing from other task apps than Microsoft To Do;
 - showing tasks in a calendar;
 - more than one account in the Android app;
 - push notifications (UnifiedPush), so that changes reach a closed app within seconds;
@@ -641,7 +672,8 @@ Not in the first version, but expected:
 
 ## Never
 
-- Anything tied to Microsoft: Flagged email, Planner, Outlook, Microsoft accounts.
+- Anything tied to Microsoft: Flagged email, Planner, Outlook, Microsoft accounts. Signing in to
+  [import](#importing) from Microsoft To Do is the exception.
 - Sharing with other servers (federation) and public links without an account.
 - Analytics and tracking.
 

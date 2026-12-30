@@ -7,6 +7,11 @@ Each part uses its platform's own system, so the server and web client work like
 app, and Android like any Android app. The [terms](#terms) below keep the same thing called the
 same everywhere.
 
+The articles in [`help/`](help/) are for the people who use Minnodo, so they are in all three languages
+too: `<article>.md` in English, `<article>.nl.md` and `<article>.de.md`. They call buttons what the app
+calls them; a change of such a text changes the articles in the same commit. The other documentation is
+in English only.
+
 ## Writing style
 
 - Short and plain, as in To Do: "Add a task", not "Click here to create a new task".
@@ -146,5 +151,6 @@ The same words in the web client, the notifications and the Android app.
 | Due today / Due tomorrow (menu of a task) | Vervalt vandaag / Vervalt morgen | Heute fällig / Morgen fällig |
 | Move task to… / Copy task to… | Taak verplaatsen naar… / Taak kopiëren naar… | Aufgabe verschieben nach… / Aufgabe kopieren nach… |
 | Create new list from this task | Nieuwe lijst maken van deze taak | Neue Liste aus dieser Aufgabe erstellen |
+| Import / Import from {name} | Importeren / Importeren uit {name} | Importieren / Aus {name} importieren |
 
 Add a row when a new term appears in more than one place.

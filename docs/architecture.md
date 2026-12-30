@@ -149,6 +149,22 @@ name, icon, signing and store listing.
 - **Why:** this repository stays the open-source core and can be developed and tested on its own,
   without anything that belongs to a published app.
 
+### Importing from other apps
+
+The server reads from the other app and writes what it finds as ordinary changes. For Microsoft To
+Do it uses Microsoft Graph, with an app the administrator registers and OAuth's sign-in with a code.
+
+- **Why Graph:** To Do has no useful export to a file, and only Graph has all of a task's fields and
+  its files.
+- **Why an app per server:** a client ID in this repository would tie every installation to one
+  Microsoft account, and Microsoft could turn it off for all.
+- **Why a code:** it needs no client secret and no redirect address, which differ per server. The
+  price: an organisation can forbid this way of signing in to its work accounts.
+- **Why through the server:** the access never reaches the browser, and the server applies the same
+  rules and limits as to any change.
+- **Other apps:** a source only turns the other app's data into neutral lists, tasks, steps and
+  files; writing them is shared. See [nextcloud-app.md](nextcloud-app.md#importing).
+
 ### Separate translations per part
 
 The server and web client use Nextcloud's `l10n` files; Android uses string resources.
@@ -169,7 +185,8 @@ The server and web client use Nextcloud's `l10n` files; Android uses string reso
   the built JavaScript in a release contains AGPL code. That is fine for a Nextcloud app, which is
   open source anyway.
 - **Everywhere:** no analytics, tracking or crash-reporting services, and no calls to servers
-  other than the user's Nextcloud.
+  other than the user's Nextcloud, except by the server during an [import](#importing-from-other-apps)
+  the user started.
 - **Images, sounds and other assets:** only with a licence that allows redistribution, recorded
   next to the file. The theme backgrounds are drawn in code and need none.
 
@@ -202,6 +219,9 @@ second look.
   access to, and only the owner manages access and deletes a list.
 - **Invite links** contain a random token of 32 characters. Joining is protected by Nextcloud's
   brute-force protection.
+- **Importing**: the access to the other app is only in the user's Nextcloud session, which
+  Nextcloud stores encrypted, and is removed when the import closes. It is sent to that app's own
+  servers only, and can only read.
 - **Attachments** are served only to members of the list, with `Content-Disposition: attachment`
   and a type the server gave from the file's name, so they never run as a page in the browser.
   The web client shows images, videos, audio and PDFs in Nextcloud's Viewer, which loads them

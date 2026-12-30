@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Minnodo\Service;
 
 use OCA\Minnodo\AppInfo\Application;
+use OCA\Minnodo\Sync\Uuid;
 use OCP\Exceptions\AppConfigTypeConflictException;
 use OCP\IAppConfig;
 use OCP\Util;
@@ -12,13 +13,16 @@ use OCP\Util;
 /**
  * The administrator's settings (docs/spec.md#administrator-settings), in the app's configuration:
  * the sync interval while an app is open, the largest attachment and the space a user's
- * attachments may take in total. Set on the administration page or with occ.
+ * attachments may take in total; and the app registered with Microsoft for importing from Microsoft
+ * To Do. Set on the administration page or with occ.
  */
 final class AdminSettings {
 	public const POLL_INTERVAL_KEY = 'poll_interval';
 	public const MAX_ATTACHMENT_SIZE_KEY = 'max_attachment_size';
 	/** Without it there is no limit. */
 	public const ATTACHMENT_QUOTA_KEY = 'attachment_quota';
+	/** Without it nobody can import from Microsoft To Do. */
+	public const MICROSOFT_CLIENT_ID_KEY = 'microsoft_client_id';
 
 	public const DEFAULT_POLL_INTERVAL = 5;
 	public const MIN_POLL_INTERVAL = 2;
@@ -52,6 +56,18 @@ final class AdminSettings {
 		return $this->config->hasKey(Application::APP_ID, self::ATTACHMENT_QUOTA_KEY)
 			? max(0, $this->number(self::ATTACHMENT_QUOTA_KEY, 0))
 			: null;
+	}
+
+	/**
+	 * The client ID of the app the administrator registered with Microsoft, or null without one.
+	 */
+	public function microsoftClientId(): ?string {
+		try {
+			$id = strtolower(trim($this->config->getValueString(Application::APP_ID, self::MICROSOFT_CLIENT_ID_KEY)));
+		} catch (AppConfigTypeConflictException) {
+			return null;
+		}
+		return Uuid::isValid($id) ? $id : null;
 	}
 
 	/**
@@ -99,6 +115,15 @@ final class AdminSettings {
 	}
 
 	/**
+	 * @throws \InvalidArgumentException when it is not a UUID, as every client ID of Microsoft is
+	 */
+	public static function assertMicrosoftClientId(?string $id): void {
+		if ($id !== null && !Uuid::isValid(strtolower($id))) {
+			throw new \InvalidArgumentException('microsoftClientId must be a UUID');
+		}
+	}
+
+	/**
 	 * @throws \InvalidArgumentException when it is not from 2 to 60
 	 */
 	public function setPollInterval(int $seconds): void {
@@ -125,6 +150,19 @@ final class AdminSettings {
 			return;
 		}
 		$this->store(self::ATTACHMENT_QUOTA_KEY, $bytes);
+	}
+
+	/**
+	 * @param ?string $id null to stop importing from Microsoft To Do
+	 * @throws \InvalidArgumentException when it is not a UUID
+	 */
+	public function setMicrosoftClientId(?string $id): void {
+		self::assertMicrosoftClientId($id);
+		if ($id === null) {
+			$this->config->deleteKey(Application::APP_ID, self::MICROSOFT_CLIENT_ID_KEY);
+			return;
+		}
+		$this->config->setValueString(Application::APP_ID, self::MICROSOFT_CLIENT_ID_KEY, strtolower($id));
 	}
 
 	/**

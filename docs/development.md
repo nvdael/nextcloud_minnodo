@@ -159,7 +159,8 @@ Check performance on a low-spec emulator (little memory, a slow CPU), not only o
 Each case has an input and the expected result. The TypeScript tests (`nextcloud/src/model/`) and
 the Kotlin tests (`android/model/`) both run every case. To change a rule, change the cases first,
 then both implementations. The server's PHP tests run the cases of repeating tasks and of moving
-reminders too, because the server completes tasks from a reminder's button.
+reminders too, because the server completes tasks from a reminder's button, and those of the colour of
+a new category, because it adds categories when it imports.
 
 ## Working agreements
 

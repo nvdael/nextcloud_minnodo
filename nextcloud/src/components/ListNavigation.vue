@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ImportSource } from '../api/imports.ts'
 import type { ListGroup, TaskList } from '../api/types.ts'
 import type { SmartListId } from '../model/smartLists.ts'
 import type { DragItem } from './drag.ts'
@@ -15,6 +16,7 @@ import NcAppNavigationNewItem from '@nextcloud/vue/components/NcAppNavigationNew
 import NcCounterBubble from '@nextcloud/vue/components/NcCounterBubble'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ConfirmDialog from './ConfirmDialog.vue'
+import ImportDialog from './ImportDialog.vue'
 import NavigationListItem from './NavigationListItem.vue'
 import NavigationSearch from './NavigationSearch.vue'
 import RenameDialog from './RenameDialog.vue'
@@ -65,6 +67,7 @@ const deleting = ref<TaskList | null>(null)
 const sharing = ref<TaskList | null>(null)
 const leaving = ref<TaskList | null>(null)
 const settingsOpen = ref(false)
+const importing = ref<ImportSource | null>(null)
 const newList = useTemplateRef<InstanceType<typeof NcAppNavigationNewItem>>('newList')
 
 useShortcut(SHORTCUTS.newList, async () => {
@@ -474,7 +477,9 @@ function hintClass(id: string): Record<string, boolean> {
 		</template>
 	</NcAppNavigation>
 
-	<SettingsDialog v-model:open="settingsOpen" />
+	<SettingsDialog v-model:open="settingsOpen" @import="(source) => importing = source" />
+
+	<ImportDialog v-if="importing" :source="importing" @close="importing = null" />
 
 	<RenameDialog
 		v-if="renaming"

@@ -8,7 +8,7 @@ namespace OCA\Minnodo;
  * The shapes of the API, for Psalm and for openapi.json. See docs/api.md.
  *
  * @psalm-type MinnodoError = array{
- *     error: 'invalid'|'defaultList'|'forbidden'|'notFound'|'tooLarge'|'quotaExceeded',
+ *     error: 'invalid'|'defaultList'|'forbidden'|'notFound'|'tooLarge'|'quotaExceeded'|'notSignedIn'|'sourceBusy'|'sourceFailed',
  *     message: string,
  * }
  *
@@ -251,8 +251,47 @@ namespace OCA\Minnodo;
  *     pollInterval: int,
  *     maxAttachmentSize: int,
  *     attachmentQuota: ?int,
+ *     microsoftClientId: ?string,
  *     phpUploadLimit: ?int,
  *     backgroundJobsMode: string,
+ * }
+ *
+ * @psalm-type MinnodoImportSource = array{
+ *     id: string,
+ *     name: string,
+ * }
+ *
+ * @psalm-type MinnodoImportCode = array{
+ *     code: string,
+ *     url: string,
+ *     interval: int,
+ * }
+ *
+ * @psalm-type MinnodoImportSignIn = array{
+ *     status: 'waiting'|'signedIn'|'declined'|'expired',
+ *     interval: int,
+ * }
+ *
+ * @psalm-type MinnodoImportList = array{
+ *     id: string,
+ *     name: string,
+ *     isDefault: bool,
+ * }
+ *
+ * @psalm-type MinnodoImportedList = array{
+ *     listId: string,
+ * }
+ *
+ * @psalm-type MinnodoImportedTasks = array{
+ *     imported: int,
+ *     skipped: int,
+ *     withFiles: list<string>,
+ *     cursor: ?string,
+ * }
+ *
+ * @psalm-type MinnodoImportedFiles = array{
+ *     imported: int,
+ *     skipped: list<string>,
  * }
  *
  * @psalm-suppress UnusedClass It only holds the types, which the other classes import.

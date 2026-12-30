@@ -310,7 +310,60 @@
         "A number of GB above 0, with at most one decimal.": "Een aantal GB boven 0, met hoogstens één decimaal.",
         "No limit until you enter a size.": "Geen limiet totdat je een grootte invult.",
         "Background jobs do not run with cron, so reminders may come late.": "Achtergrondtaken draaien niet met cron, dus herinneringen kunnen te laat komen.",
-        "Open the basic settings": "Basisinstellingen openen"
+        "Open the basic settings": "Basisinstellingen openen",
+        "Import": "Importeren",
+        "Import from {name}": "Importeren uit {name}",
+        "Bring your lists and tasks from another app to Minnodo. Nothing changes in the other app.": "Haal je lijsten en taken uit een andere app naar Minnodo. In de andere app verandert niets.",
+        "You are no longer signed in to {name}. Sign in again to go on.": "Je bent niet meer aangemeld bij {name}. Meld je opnieuw aan om verder te gaan.",
+        "{name} is busy. Try again in a few minutes.": "{name} heeft het druk. Probeer het over een paar minuten opnieuw.",
+        "{name} cannot be reached or refused. If this keeps happening, ask your administrator to check the settings.": "{name} is niet bereikbaar of weigerde. Blijft dit gebeuren, vraag je beheerder dan om de instellingen te controleren.",
+        "Something went wrong. Check your connection and try again.": "Er ging iets mis. Controleer je verbinding en probeer het opnieuw.",
+        "You did not give Minnodo access.": "Je hebt Minnodo geen toegang gegeven.",
+        "The code has expired.": "De code is verlopen.",
+        "Code copied": "Code gekopieerd",
+        "The code could not be copied. Select it and copy it yourself.": "De code kon niet worden gekopieerd. Selecteer en kopieer hem zelf.",
+        "Open the page of {name}, enter this code and sign in. Minnodo can then read your tasks until the import is done; it never sees your password.": "Open de pagina van {name}, vul deze code in en meld je aan. Minnodo kan dan je taken lezen tot de import klaar is; je wachtwoord ziet het nooit.",
+        "Copy code": "Code kopiëren",
+        "Open the page": "Pagina openen",
+        "Waiting until you have signed in…": "Wachten tot je je hebt aangemeld…",
+        "There are no lists to import.": "Er zijn geen lijsten om te importeren.",
+        "Which lists do you want to import?": "Welke lijsten wil je importeren?",
+        "All lists": "Alle lijsten",
+        "{name} (goes into your list Tasks)": "{name} (komt in je lijst Taken)",
+        "Import completed tasks too": "Ook voltooide taken importeren",
+        "My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, its tasks are added a second time.": "Mijn dag, groepen, thema’s, het delen en je eigen volgorde van taken gaan niet mee. Importeer je een lijst opnieuw, dan komen de taken er nog een keer bij.",
+        "Importing list {number} of {total}: {name}": "Lijst {number} van {total} wordt geïmporteerd: {name}",
+        "Keep this page open until the import is done.": "Houd deze pagina open tot de import klaar is.",
+        "The import was stopped. What was imported so far is in your lists.": "De import is gestopt. Wat al is geïmporteerd, staat in je lijsten.",
+        "The import is done.": "De import is klaar.",
+        "_%n list_::_%n lists_": [
+            "%n lijst",
+            "%n lijsten"
+        ],
+        "_%n task_::_%n tasks_": [
+            "%n taak",
+            "%n taken"
+        ],
+        "_%n file_::_%n files_": [
+            "%n bestand",
+            "%n bestanden"
+        ],
+        "_%n task could not be imported._::_%n tasks could not be imported._": [
+            "%n taak kon niet worden geïmporteerd.",
+            "%n taken konden niet worden geïmporteerd."
+        ],
+        "These files were left out, because they are too large or do not fit in your space for attachments:": "Deze bestanden zijn overgeslagen, omdat ze te groot zijn of niet in je ruimte voor bijlagen passen:",
+        "Stop": "Stoppen",
+        "Try again": "Opnieuw proberen",
+        "Close": "Sluiten",
+        "Untitled": "Zonder titel",
+        "To let everyone import their lists, register an app with Microsoft and enter its client ID here. In Microsoft Entra, choose “Any Entra ID Tenant + Personal Microsoft accounts” and allow public client flows. A client secret is not needed.": "Registreer een app bij Microsoft en vul hier de client-ID in, dan kan iedereen lijsten importeren. Kies in Microsoft Entra “Any Entra ID Tenant + Personal Microsoft accounts” en sta openbare clientstromen toe. Een clientgeheim is niet nodig.",
+        "Open Microsoft Entra": "Microsoft Entra openen",
+        "Client ID": "Client-ID",
+        "A client ID looks like 00000000-0000-0000-0000-000000000000.": "Een client-ID ziet eruit als 00000000-0000-0000-0000-000000000000.",
+        "Without a client ID, nobody sees the import. During an import, this server connects to Microsoft.": "Zonder client-ID ziet niemand de import. Tijdens een import maakt deze server verbinding met Microsoft.",
+        "Help with importing": "Hulp bij importeren",
+        "Step-by-step instructions": "Instructies stap voor stap (Engels)"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

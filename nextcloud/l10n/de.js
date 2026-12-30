@@ -311,7 +311,60 @@ OC.L10N.register(
         "A number of GB above 0, with at most one decimal.": "Eine Zahl in GB über 0, mit höchstens einer Nachkommastelle.",
         "No limit until you enter a size.": "Kein Limit, bis du eine Größe eingibst.",
         "Background jobs do not run with cron, so reminders may come late.": "Hintergrundaufgaben laufen nicht mit Cron, daher können Erinnerungen zu spät kommen.",
-        "Open the basic settings": "Grundeinstellungen öffnen"
+        "Open the basic settings": "Grundeinstellungen öffnen",
+        "Import": "Importieren",
+        "Import from {name}": "Aus {name} importieren",
+        "Bring your lists and tasks from another app to Minnodo. Nothing changes in the other app.": "Hole deine Listen und Aufgaben aus einer anderen App in Minnodo. In der anderen App ändert sich nichts.",
+        "You are no longer signed in to {name}. Sign in again to go on.": "Du bist nicht mehr bei {name} angemeldet. Melde dich erneut an, um fortzufahren.",
+        "{name} is busy. Try again in a few minutes.": "{name} ist ausgelastet. Versuche es in ein paar Minuten erneut.",
+        "{name} cannot be reached or refused. If this keeps happening, ask your administrator to check the settings.": "{name} ist nicht erreichbar oder hat abgelehnt. Wenn das weiterhin passiert, bitte deine Administration, die Einstellungen zu prüfen.",
+        "Something went wrong. Check your connection and try again.": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut.",
+        "You did not give Minnodo access.": "Du hast Minnodo keinen Zugriff gegeben.",
+        "The code has expired.": "Der Code ist abgelaufen.",
+        "Code copied": "Code kopiert",
+        "The code could not be copied. Select it and copy it yourself.": "Der Code konnte nicht kopiert werden. Markiere und kopiere ihn selbst.",
+        "Open the page of {name}, enter this code and sign in. Minnodo can then read your tasks until the import is done; it never sees your password.": "Öffne die Seite von {name}, gib diesen Code ein und melde dich an. Minnodo kann dann deine Aufgaben lesen, bis der Import fertig ist; dein Passwort sieht es nie.",
+        "Copy code": "Code kopieren",
+        "Open the page": "Seite öffnen",
+        "Waiting until you have signed in…": "Warten, bis du dich angemeldet hast…",
+        "There are no lists to import.": "Es gibt keine Listen zum Importieren.",
+        "Which lists do you want to import?": "Welche Listen möchtest du importieren?",
+        "All lists": "Alle Listen",
+        "{name} (goes into your list Tasks)": "{name} (kommt in deine Liste Aufgaben)",
+        "Import completed tasks too": "Auch erledigte Aufgaben importieren",
+        "My Day, groups, themes, sharing and your own order of tasks do not come along. If you import a list again, its tasks are added a second time.": "Mein Tag, Gruppen, Designs, Freigaben und deine eigene Reihenfolge der Aufgaben werden nicht übernommen. Wenn du eine Liste erneut importierst, werden ihre Aufgaben ein zweites Mal hinzugefügt.",
+        "Importing list {number} of {total}: {name}": "Liste {number} von {total} wird importiert: {name}",
+        "Keep this page open until the import is done.": "Lass diese Seite geöffnet, bis der Import fertig ist.",
+        "The import was stopped. What was imported so far is in your lists.": "Der Import wurde gestoppt. Was bereits importiert wurde, ist in deinen Listen.",
+        "The import is done.": "Der Import ist fertig.",
+        "_%n list_::_%n lists_": [
+            "%n Liste",
+            "%n Listen"
+        ],
+        "_%n task_::_%n tasks_": [
+            "%n Aufgabe",
+            "%n Aufgaben"
+        ],
+        "_%n file_::_%n files_": [
+            "%n Datei",
+            "%n Dateien"
+        ],
+        "_%n task could not be imported._::_%n tasks could not be imported._": [
+            "%n Aufgabe konnte nicht importiert werden.",
+            "%n Aufgaben konnten nicht importiert werden."
+        ],
+        "These files were left out, because they are too large or do not fit in your space for attachments:": "Diese Dateien wurden ausgelassen, weil sie zu groß sind oder nicht in deinen Speicherplatz für Anhänge passen:",
+        "Stop": "Stoppen",
+        "Try again": "Erneut versuchen",
+        "Close": "Schließen",
+        "Untitled": "Ohne Titel",
+        "To let everyone import their lists, register an app with Microsoft and enter its client ID here. In Microsoft Entra, choose “Any Entra ID Tenant + Personal Microsoft accounts” and allow public client flows. A client secret is not needed.": "Registriere eine App bei Microsoft und gib hier ihre Client-ID ein, dann können alle ihre Listen importieren. Wähle in Microsoft Entra „Any Entra ID Tenant + Personal Microsoft accounts“ und erlaube öffentliche Clientflows. Ein geheimer Clientschlüssel ist nicht nötig.",
+        "Open Microsoft Entra": "Microsoft Entra öffnen",
+        "Client ID": "Client-ID",
+        "A client ID looks like 00000000-0000-0000-0000-000000000000.": "Eine Client-ID sieht aus wie 00000000-0000-0000-0000-000000000000.",
+        "Without a client ID, nobody sees the import. During an import, this server connects to Microsoft.": "Ohne Client-ID sieht niemand den Import. Während eines Imports verbindet sich dieser Server mit Microsoft.",
+        "Help with importing": "Hilfe zum Importieren",
+        "Step-by-step instructions": "Anleitung Schritt für Schritt (Englisch)"
     },
     "nplurals=2; plural=(n != 1);"
 );

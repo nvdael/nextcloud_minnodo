@@ -12,6 +12,23 @@ use OCA\Minnodo\Sync\Rejected;
 final class Categories {
 	public const MAX_COUNT = 25;
 	public const MAX_NAME_LENGTH = 100;
+	/** The palette, in its order (docs/data-model.md#themes). */
+	private const COLORS = ['blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray', 'brown'];
+
+	/**
+	 * The colour a new category gets: the first of the palette not in use, or else the palette again
+	 * from the start, by the number of categories. The clients do the same.
+	 *
+	 * @param list<string> $used the colours of the user's categories
+	 */
+	public static function nextColor(array $used): string {
+		foreach (self::COLORS as $color) {
+			if (!in_array($color, $used, true)) {
+				return $color;
+			}
+		}
+		return self::COLORS[count($used) % count(self::COLORS)];
+	}
 
 	/**
 	 * @param array<array-key, mixed> $names
