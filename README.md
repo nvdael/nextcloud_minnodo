@@ -12,7 +12,7 @@ This repository holds:
 | [`android/`](android/) | The Android app as libraries, plus **Minnodo Dev**, an app to develop and test them with. |
 | [`docs/`](docs/) | The specification and all other documentation. |
 
-**Status:** version 1.1.0; it is not in the Nextcloud App Store yet. The web client has lists and
+**Status:** version 1.1.1; it is not in the Nextcloud App Store yet. The web client has lists and
 groups, My Day, the smart lists, steps, repeating tasks, reminders, themes, categories, files,
 search, keyboard shortcuts, sharing with notifications of what others do, importing from Microsoft
 To Do, and settings, and
