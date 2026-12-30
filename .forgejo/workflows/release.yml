@@ -89,7 +89,8 @@ jobs:
           done
 
       # The archive and its checksum go with the release of this tag. A re-run attaches what is
-      # still missing.
+      # still missing. When the archive is there already, it takes the place of the one just built:
+      # that one has other timestamps and so another checksum, and GitHub must get the same file.
       - name: Attach the app archive
         env:
           TOKEN: ${{ github.token }}
@@ -99,6 +100,13 @@ jobs:
           release=$(curl -fsS -H "Authorization: token $TOKEN" "$API/releases/tags/$GITHUB_REF_NAME")
           id=$(RELEASE="$release" node -p 'JSON.parse(process.env.RELEASE).id')
           attached=" $(RELEASE="$release" node -p 'JSON.parse(process.env.RELEASE).assets.map(a => a.name).join(" ")') "
+          archive="minnodo-${GITHUB_REF_NAME#v}.tar.gz"
+          case "$attached" in *" $archive "*)
+            url=$(RELEASE="$release" ARCHIVE="$archive" node -p 'JSON.parse(process.env.RELEASE).assets.find(a => a.name === process.env.ARCHIVE).browser_download_url')
+            curl -fsSL -H "Authorization: token $TOKEN" -o "dist/$archive" "$url"
+            (cd dist && sha256sum "$archive" > "$archive.sha256")
+            echo "Using the $archive of the release" ;;
+          esac
           for file in dist/*; do
             name=$(basename "$file")
             case "$attached" in *" $name "*) echo "$name is already attached"; continue ;; esac

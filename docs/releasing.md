@@ -117,6 +117,8 @@ keep those links, so do not move or rename those files or their headings.
 - That step needs the repository secret `MIRROR_GITHUB_TOKEN`; without it the release job fails
   there, after the Forgejo release is published. The mirror needs a token too. Each is a
   fine-grained GitHub token for that repository only, with *Contents: Read and write*.
+- When the release job runs again, it uses the archive that is already on the Forgejo release
+  instead of the one it just built, so both release pages have the same file with the same checksum.
 - GitHub tokens expire. An expired token stops the mirror without a message anywhere but in its
   settings, so renew both tokens before they expire.
 
